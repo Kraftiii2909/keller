@@ -235,9 +235,11 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
   #printArea{display:block;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#000;font-size:9.5pt}
   .ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.5pt solid #000;padding-bottom:6px;margin-bottom:10px}
   .ph h1{font-size:16pt;margin:0}.psub{font-size:9pt;color:#333;margin-top:2px}.pb{text-align:right;font-size:10pt;font-weight:600}.pb small{font-weight:400;color:#555}
-  #printArea h2{font-size:11.5pt;margin:14px 0 6px}
-  .pt{width:100%;border-collapse:collapse}.pt th,.pt td{border:.5pt solid #888;padding:3px 4px;text-align:left;vertical-align:top}
-  .pt th{background:#eee;font-weight:600}.pt tfoot td{font-weight:700;border-top:1.2pt solid #000}.pt tr{page-break-inside:avoid}.pt thead{display:table-header-group}
+  #printArea h2{font-size:11.5pt;margin:16px 0 4px;color:#6B1E2E}
+  .pt{width:100%;border-collapse:collapse;margin-bottom:8px}.pt th,.pt td{border-bottom:.5pt solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}
+  .pt th{background:#F2E9EA;font-weight:600;border-bottom:1pt solid #6B1E2E}.pt tbody tr:nth-child(even) td{background:#F8F6F3}.pt td.r,.pt th.r{text-align:right}
+  .pinfo{font-size:8.5pt;color:#444;margin:0 0 6px}.pq{page-break-inside:avoid}
+  @page{size:A4;margin:12mm}.pt tfoot td{font-weight:700;border-top:1.2pt solid #000}.pt tr{page-break-inside:avoid}.pt thead{display:table-header-group}
   .pt small{color:#555}
   .pkv{border-collapse:collapse;margin-bottom:10px}.pkv th{text-align:left;padding:2px 14px 2px 0;font-weight:600}.pkv td{padding:2px 0}
   .paddr{margin:4px 0 14px;font-size:11pt}.pnote{margin-top:10px}.psign{margin-top:36px;width:60%}.psign .line{border-bottom:.8pt solid #000;height:28px}
@@ -2757,14 +2759,18 @@ const App = (() => {
   /* =====================================================================
      DRUCKEN / PDF
      ===================================================================== */
-  function printDoc(title, sub, body){
-    const el = $('#printArea');
+  function printDoc(title, sub, body, quer){
+    const el = $('#printArea'); el.dataset.quer = quer ? '1' : '';
+    let ps = document.getElementById('pageStyle'); if (!ps) { ps = document.createElement('style'); ps.id = 'pageStyle'; document.head.appendChild(ps); } ps.textContent = quer ? '@page{size:A4 landscape;margin:10mm}' : '';
     el.innerHTML = `<div class="ph"><div><h1>${esc(title)}</h1><div class="psub">${sub || ''}</div></div><div class="pb">${esc(S.ui.betrieb || '')}<br><small>erstellt ${fmtDate(today())}${S.name ? ' von ' + esc(S.name) : ''}</small></div></div>${body}`;
     closeSheet();
     if (isIOS() || S.ui.pdfMode) return pdfShow(title);
     try { window.print(); } catch (e) { pdfShow(title); }
   }
-  const ptable = (head, rows, foot) => `<table class="pt"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(c => `<td>${c == null ? '' : c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${head.length}"><i>keine Einträge</i></td></tr>`}</tbody>${foot ? `<tfoot><tr>${foot.map(c => `<td>${c == null ? '' : c}</td>`).join('')}</tr></tfoot>` : ''}</table>`;
+  const isNumCell = c => !/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(String(c == null ? '' : c).replace(/<[^>]+>/g, '').trim()) && /^-?[\d.,]+( ?(kg|L|l|ha|%|€|m|g|ml|bar|km\/h|L\/ha|kg\/ha))?$/.test(String(c == null ? '' : c).replace(/<[^>]+>/g, '').trim()) && String(c).trim() !== '';
+  const ptable = (head, rows, foot) => { const nc = head.map((h, i) => rows.length && rows.every(r => r[i] == null || r[i] === '' || isNumCell(r[i])) && rows.some(r => isNumCell(r[i])));
+    const td = (c, i, tag = 'td') => `<${tag}${nc[i] ? ' class="r"' : ''}>${c == null ? '' : c}</${tag}>`;
+    return `<table class="pt"><thead><tr>${head.map((h, i) => td(h, i, 'th')).join('')}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map((c, i) => td(c, i)).join('')}</tr>`).join('') : `<tr><td colspan="${head.length}"><i>keine Einträge</i></td></tr>`}</tbody>${foot ? `<tfoot><tr>${foot.map((c, i) => td(c, i)).join('')}</tr></tfoot>` : ''}</table>`; };
   const zr = (v, b) => v === '0000' ? 'gesamter Zeitraum' : `Zeitraum ${fmtDate(v)} – ${fmtDate(b)}`;
   function printMenu(){
     loadQRLib().catch(() => {});
@@ -2802,11 +2808,11 @@ const App = (() => {
         r.Stoff ? esc(r.Stoff) + (r.Stoffmenge ? ' ' + esc(r.Stoffmenge) + ' ' + esc((stoff(r.Stoff) || {}).Einheit || '') : '') : '',
         esc([r.Flaschen_Anzahl ? r.Flaschen_Anzahl + ' × ' + String(r.Nennfuellmenge_L).replace('.', ',') + ' l' : '', r.Analysewerte, r.Partner_Name_Anschrift, r.Notiz].filter(Boolean).join(' · ')), esc(r.Erfasst_von && r.Erfasst_von !== 'Web-App' ? r.Erfasst_von : '')]),
         ['', '', '', 'Summe', fmtNum(rows.reduce((s, r) => s + (num(r.Zugang_L) || 0), 0), 1), fmtNum(rows.reduce((s, r) => s + (num(r.Abgang_L) || 0), 0), 1), '', '', '']);
-      if (k === 'kellerbuch') return printDoc('Kellerbuch', sub + (W ? ' · ' + esc(W + ' ' + weinName(W)) : ''), body);
+      if (k === 'kellerbuch') return printDoc('Kellerbuch', sub + (W ? ' · ' + esc(W + ' ' + weinName(W)) : ''), body, true);
       const p = wein(W) || {};
       const kv = [['Weinnummer', p.Weinnummer], ['Bezeichnung', p.Bezeichnung], ['Kategorie', p.Erzeugniskategorie], ['Jahrgang', p.Jahrgang], ['Rebsorte', p.Rebsorte], ['Herkunft', p.Herkunft], ['Lesedatum', fmtDate(p.Lesedatum)],
         ['Mostgewicht', p.Mostgewicht_Oe ? p.Mostgewicht_Oe + ' °Oe' : ''], ['Bestand laut Kellerbuch', fmtL(bestand(W))], ['Im Fass', weinInFaessern(W).map(f => f.Behaelter_Nr + ' (' + fmtL(num(f.Fuellstand_L)) + ')').join(', ')]].filter(x => x[1]);
-      return printDoc('Weinkonto ' + W, esc(p.Bezeichnung || '') + ' · ' + sub, `<table class="pkv">${kv.map(x => `<tr><th>${x[0]}</th><td>${esc(x[1])}</td></tr>`).join('')}</table>` + body);
+      return printDoc('Weinkonto ' + W, esc(p.Bezeichnung || '') + ' · ' + sub, `<table class="pkv">${kv.map(x => `<tr><th>${x[0]}</th><td>${esc(x[1])}</td></tr>`).join('')}</table>` + body, true);
     }
     if (k === 'faesser') {
       const list = [...S.snap.behaelter].sort((a, b) => a.Behaelter_Nr.localeCompare(b.Behaelter_Nr, 'de', { numeric: true }));
@@ -2818,19 +2824,16 @@ const App = (() => {
       l.map(a => ['☐', esc(a.Weinberg || ''), a.Reihe || '', esc(a.Text), a.Prio === 'dringend' ? 'dringend' : '', fmtDate(a.Faellig), fmtDate(a.Erstellt_am) + (a.Erstellt_von ? ' ' + esc(a.Erstellt_von) : '')]))); }
     if (k === 'kaufg') { const l = offeneAufg(); return printDoc('Offene Aufgaben im Keller', 'Stand ' + fmtDate(today()), ptable(['✓', 'Wein', 'Fass', 'Was', 'Von wem', 'bis'],
       l.map(a => ['☐', esc(a.Weinnummer ? weinName(a.Weinnummer) : ''), esc(aufgWo(a).join(', ')), esc(a.Text), esc(a.Quelle || ''), fmtDate(a.Faellig)]))); }
-    if (k === 'ps') {
-      const rows = S.snap.ps.filter(r => R.in(r.Datum)).sort((a, b) => String(a.Beginn || a.Datum).localeCompare(String(b.Beginn || b.Datum)));
-      const t = v => String(v || '').slice(11, 16);
-      return printDoc('Aufzeichnung Pflanzenschutzmittel-Anwendungen', sub + ' · Kultur: ' + KULTUR, ptable(['Datum', 'Zeit', 'Weinberg / Flurstück', 'Fläche ha', 'Mittel', 'Zul.-Nr.', 'Aufwand je ha', 'Menge', 'BBCH', 'Schaderreger', 'Anwender', 'Gerät'],
-        rows.map(r => [fmtDate(r.Datum), t(r.Beginn) + (r.Ende ? '–' + t(r.Ende) : ''), esc(r.Weinberg || '') + (r.Flurstueck ? '<br><small>' + esc(r.Flurstueck) + '</small>' : ''), fmtNum(r.Flaeche_ha, 4), esc(r.Mittel), esc(r.Zulassungsnummer || ''),
-          fmtNum(r.Aufwand_je_ha, 3) + ' ' + esc(r.Einheit || ''), fmtNum(r.Menge, 3) + ' ' + esc(r.Einheit || ''), esc(r.Entwicklungsstadium || ''), esc(r.Schaderreger || ''), esc(r.Anwender || ''), esc(r.Geraet || '')])));
-    }
+    if (k === 'ps') return printPS(R, sub);
     if (k === 'tagebuch') {
       const rows = S.snap.arbeiten.filter(a => R.in(a.Datum)).sort((a, b) => String(a.Datum).localeCompare(String(b.Datum)));
       const h = new Map(); rows.forEach(a => { const key = a.Weinberg || ''; h.set(key, (h.get(key) || 0) + (num(a.Stunden) || 0)); });
-      return printDoc('Weinberg-Tagebuch', sub, ptable(['Datum', 'Weinberg', 'Arbeit', 'Art', 'Anteil', 'Stunden', 'Person', 'Notiz'],
-        rows.map(a => [fmtDate(a.Datum), esc(a.Weinberg || ''), esc(a.Arbeit), isSchlepper(a.Arbeit) ? 'Schlepper' : 'Hand', fmtNum(a.Anteil_Prozent, 0) + ' %', num(a.Stunden) ? fmtNum(a.Stunden) : '', esc(a.Person || ''), esc(a.Notiz || '')]))
-        + '<h2>Stunden je Weinberg</h2>' + ptable(['Weinberg', 'Stunden'], [...h.entries()].map(([k2, v]) => [esc(k2), fmtNum(v)]), ['Summe', fmtNum([...h.values()].reduce((s, v) => s + v, 0))]));
+      const byWb = [...h.keys()].sort((a, b) => a.localeCompare(b, 'de'));
+      return printDoc('Weinberg-Tagebuch', sub, byWb.map(wn => { const rs = rows.filter(a => (a.Weinberg || '') === wn), w = S.snap.weinberge.find(x => x.Name === wn && rs.some(a => a.Weinberg_ID === x.Weinberg_ID));
+        return `<div class="pq"><h2>${esc(wn || 'ohne Weinberg')}${w && w.Rebsorte ? ' · ' + esc(w.Rebsorte) : ''}</h2>` + ptable(['Datum', 'Arbeit', 'Art', 'Anteil', 'Stunden', 'Person', 'Notiz'],
+          rs.map(a => [fmtDate(a.Datum), esc(a.Arbeit) + (isFertig(a) ? ' ✓' : ''), isSchlepper(a.Arbeit) ? 'Schlepper' : 'Hand', fmtNum(a.Anteil_Prozent, 0) + ' %', num(a.Stunden) ? fmtNum(a.Stunden) : '', esc(a.Person || ''), esc(a.Notiz || '')]),
+          h.get(wn) ? ['Summe', '', '', '', fmtNum(h.get(wn)), '', ''] : null) + '</div>'; }).join('')
+        + '<h2>Stunden je Weinberg</h2>' + ptable(['Weinberg', 'Stunden'], byWb.map(k2 => [esc(k2), fmtNum(h.get(k2))]), ['Summe', fmtNum([...h.values()].reduce((s, v) => s + v, 0))]));
     }
     if (k === 'lese') {
       const rows = S.snap.lesegut.filter(l => l.Lese_ID && R.in(l.Datum)).sort((a, b) => String(a.Datum).localeCompare(String(b.Datum)));
@@ -2851,6 +2854,32 @@ const App = (() => {
         rows.map(b => [fmtDate(b.Datum), esc(b.Kunde || ''), bestPos(b).map(p => `${p.n}× ${esc(p.name || artName(p.a))}`).join('<br>'), fmtEur(b.Summe), STATUS_TXT[bestStatus(b)], fmtDate(b.Abgeholt_am), fmtDate(b.Bezahlt_am)]),
         ['', 'Summe (ohne storniert)', '', fmtEur(rows.filter(b => !b.Storniert_am).reduce((s, b) => s + (num(b.Summe) || 0), 0)), '', '', '']));
     }
+  }
+  /* Pflanzenschutz: je Spritzung ein Block – Kopfdaten, Mittel, Weinberge */
+  function printPS(R, sub){
+    const rows = S.snap.ps.filter(r => R.in(r.Datum)).sort((a, b) => String(a.Beginn || a.Datum).localeCompare(String(b.Beginn || b.Datum)));
+    const t = v => String(v || '').slice(11, 16), groups = new Map();
+    rows.forEach(r => { const k = r.Spritzung_ID || r.PS_ID; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    const ges = new Map();
+    const blocks = [...groups.values()].map((rs, gi) => {
+      const r0 = rs[0], mittel = [], wbs = [];
+      rs.forEach(r => { let m = mittel.find(x => x.n === r.Mittel); if (!m) mittel.push(m = { n: r.Mittel, z: r.Zulassungsnummer, a: num(r.Aufwand_je_ha), e: r.Einheit || '', menge: 0, var: false }); if (Math.abs((num(r.Aufwand_je_ha) || 0) - (m.a || 0)) > 1e-6) m.var = true; m.menge += num(r.Menge) || 0;
+        let w = wbs.find(x => x.id === r.Weinberg_ID); if (!w) wbs.push(w = { id: r.Weinberg_ID, n: r.Weinberg, f: r.Flurstueck, ha: num(r.Flaeche_ha), b: r.Beginn, e: r.Ende, m: {} }); w.m[r.Mittel] = (w.m[r.Mittel] || 0) + (num(r.Menge) || 0);
+        const g = ges.get(r.Mittel) || { z: r.Zulassungsnummer, e: r.Einheit || '', menge: 0, sp: new Set() }; g.menge += num(r.Menge) || 0; g.sp.add(r.Spritzung_ID || r.PS_ID); ges.set(r.Mittel, g); });
+      const beg = rs.map(r => String(r.Beginn || '')).filter(Boolean).sort(), end = rs.map(r => String(r.Ende || '')).filter(Boolean).sort();
+      const info = [r0.Anwender ? 'Anwender: ' + esc(r0.Anwender) : '', r0.Entwicklungsstadium ? 'BBCH ' + esc(r0.Entwicklungsstadium) : '', r0.Schaderreger ? 'gegen ' + esc(r0.Schaderreger) : '',
+        num(r0.Wasser_L_je_ha) ? 'Wasser ' + fmtNum(r0.Wasser_L_je_ha, 0) + ' L/ha' : '', r0.Geraet ? esc(r0.Geraet) : '', r0.Duesen ? esc(r0.Duesen) : '', num(r0.Druck_bar) ? fmtNum(r0.Druck_bar, 1) + ' bar' : '', num(r0.Geschwindigkeit_kmh) ? fmtNum(r0.Geschwindigkeit_kmh, 1) + ' km/h' : ''].filter(Boolean).join(' · ');
+      const notes = [...new Set(rs.map(r => String(r.Notiz || '').split(' · ')).flat().map(x => x.trim()).filter(x => x && x !== 'nachgetragen'))];
+      const haSum = wbs.reduce((s, w) => s + (w.ha || 0), 0);
+      return `<div class="pq"><h2>${gi + 1}. Anwendung · ${fmtDate(r0.Datum)}${beg.length ? ` · ${t(beg[0])}–${t(end[end.length - 1] || '')} Uhr` : ''}</h2><p class="pinfo">${info}</p>`
+        + ptable(['Mittel', 'Zul.-Nr.', 'Aufwand je ha', 'Menge gesamt'], mittel.map(m => [esc(m.n), esc(m.z || '—'), (m.var ? 'versch.' : fmtNum(m.a, 3) + ' ' + esc(m.e)), fmtNum(m.menge, 2) + ' ' + esc(m.e)]))
+        + ptable(['Weinberg', 'Flurstück', 'Fläche ha', 'Uhrzeit', ...mittel.map(m => esc(m.n) + ' ' + esc(m.e))],
+          wbs.map(w => [esc(w.n || ''), esc(w.f || ''), fmtNum(w.ha, 3), t(w.b) + (w.e ? '–' + t(w.e) : ''), ...mittel.map(m => w.m[m.n] != null ? fmtNum(w.m[m.n], 3) : '')]),
+          ['Summe', '', fmtNum(haSum, 3), '', ...mittel.map(m => fmtNum(m.menge, 2))])
+        + (notes.length ? `<p class="pinfo"><b>Hinweis:</b> ${notes.map(esc).join(' · ')}</p>` : '') + '</div>';
+    }).join('');
+    const sum = `<h2>Mittelverbrauch im Zeitraum</h2>` + ptable(['Mittel', 'Zul.-Nr.', 'Anwendungen', 'Menge gesamt'], [...ges.entries()].map(([n, g]) => [esc(n), esc(g.z || '—'), g.sp.size, fmtNum(g.menge, 2) + ' ' + esc(g.e)]));
+    printDoc('Aufzeichnung Pflanzenschutzmittel-Anwendungen', sub + ' · Kultur: ' + KULTUR + ' · ' + groups.size + ' Anwendungen', (blocks || '<p>Keine Anwendungen im Zeitraum.</p>') + (groups.size ? sum : ''));
   }
   function printLager(R){
     R = R || { v: '0000', b: '9999', in: () => true };
@@ -2936,7 +2965,8 @@ const App = (() => {
   function cellText(el){ const c = el.cloneNode(true); c.querySelectorAll('br').forEach(b => b.replaceWith('\n')); return c.textContent.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim(); }
 
   function buildPdf(){
-    const area = $('#printArea'), W = 595.28, H = 841.89, M = 34, pages = [];
+    const area = $('#printArea'), quer = area.dataset.quer === '1', W = quer ? 841.89 : 595.28, H = quer ? 595.28 : 841.89, M = 34, pages = [];
+    const WINE = '0.42 0.12 0.18';
     let cs = '', y = 0, pageNo = 0;
     const head = { t: cellText(area.querySelector('.ph h1') || document.createElement('i')), s: cellText(area.querySelector('.psub') || document.createElement('i')),
       b: (area.querySelector('.pb') || { childNodes: [] }).childNodes[0] ? String(area.querySelector('.pb').childNodes[0].textContent || '').trim() : '', e: cellText(area.querySelector('.pb small') || document.createElement('i')) };
@@ -2950,7 +2980,7 @@ const App = (() => {
         if (head.b) txt(W - M - tw(head.b, 10, true), y + 10, head.b, 10, true);
         if (head.e) txt(W - M - tw(head.e, 7.5), y + 21, head.e, 7.5, false, true);
         if (head.s) txt(M, y + 25, head.s, 8.5, false, true);
-        y += 31; line(M, y, W - M, y, 1.2, 0); y += 10;
+        y += 31; cs += `${WINE} RG 1.6 w ${M.toFixed(2)} ${(H - y).toFixed(2)} m ${(W - M).toFixed(2)} ${(H - y).toFixed(2)} l S 0 G\n`; y += 12;
       }
     };
     const need = h => { if (y + h > H - M - 14) newPage(); };
@@ -2972,19 +3002,21 @@ const App = (() => {
       for (let k = 0; k < 3; k++) { let short = 0, free = 0; ws.forEach((v, i) => { if (v < minw[i]) { short += minw[i] - v; ws[i] = minw[i]; } else free += v - minw[i]; });
         if (short && free) ws = ws.map((v, i) => v > minw[i] ? v - (v - minw[i]) * short / free : v); }
       tot = ws.reduce((s, v) => s + v, 0); if (tot > avail) ws = ws.map(v => v * avail / tot);
-      const drawRow = (cells, bold, bg, topLine) => {
+      const right = [...(tbl.querySelector('tbody tr') || { children: [] }).children].map(td => td.classList && td.classList.contains('r'));
+      const drawRow = (cells, bold, bg, topLine, isHead) => {
         const ls = ws.map((w, i) => wrap(cells[i] || '', w - 2 * pad, fs, bold));
         const h = Math.max(...ls.map(l => l.length)) * lh + 2 * pad;
-        if (y + h > H - M - 14) { newPage(); if (heads.length && !bg) drawRow(heads, true, 0.92); }
-        if (bg) rect(M, y, avail, h, bg);
+        if (y + h > H - M - 14) { newPage(); if (heads.length && !isHead) drawRow(heads, true, null, false, true); }
+        if (isHead) cs += `0.95 0.915 0.918 rg ${M.toFixed(2)} ${(H - y - h).toFixed(2)} ${avail.toFixed(2)} ${h.toFixed(2)} re f 0 g\n`;
+        else if (bg) rect(M, y, avail, h, bg);
         let x = M;
-        ls.forEach((l, i) => { l.forEach((s, j) => txt(x + pad, y + pad + fs * 0.95 + j * lh, s, fs, bold)); x += ws[i]; });
-        line(M, y, M + avail, y, topLine ? 1.1 : 0.4, topLine ? 0 : 0.6);
-        x = M; ws.forEach(w => { line(x, y, x, y + h, 0.4, 0.6); x += w; }); line(M + avail, y, M + avail, y + h, 0.4, 0.6);
-        y += h; line(M, y, M + avail, y, 0.4, 0.6);
+        ls.forEach((l, i) => { l.forEach((s, j) => { const xx = right[i] ? x + ws[i] - pad - tw(s, fs, bold) : x + pad; txt(xx, y + pad + fs * 0.95 + j * lh, s, fs, bold); }); x += ws[i]; });
+        if (topLine) line(M, y, M + avail, y, 1, 0);
+        y += h;
+        if (isHead) cs += `${WINE} RG 0.9 w ${M.toFixed(2)} ${(H - y).toFixed(2)} m ${(M + avail).toFixed(2)} ${(H - y).toFixed(2)} l S 0 G\n`; else line(M, y, M + avail, y, 0.35, 0.75);
       };
-      if (heads.length) drawRow(heads, true, 0.92);
-      body.forEach(r => drawRow(r, false));
+      if (heads.length) { if (y + lh * 3 + 8 > H - M - 14) newPage(); drawRow(heads, true, null, false, true); }
+      body.forEach((r, ri) => drawRow(r, false, ri % 2 ? 0.965 : 0));
       foot.forEach(r => drawRow(r, true, 0, true));
       y += 10;
     };
@@ -3006,20 +3038,24 @@ const App = (() => {
         const bt = cellText(lab.querySelector('.lb') || document.createElement('i')); if (bt) txt(tx, qy + q - 4, bt, 8, false, true);
       });
     };
-    [...area.children].forEach(el => {
+    const render1 = el => {
       if (el.classList.contains('ph')) return;
       if (el.classList.contains('labs')) return labels(el);
       if (el.matches('table.pt')) return table(el);
       if (el.matches('table.pkv')) return kv(el);
-      if (el.tagName === 'H2') { need(30); y += 4; para(el, 11.5, true); return; }
+      if (el.classList.contains('pq')) { need(110); [...el.children].forEach(c => render1(c)); return; }
+      if (el.tagName === 'H2') { need(80); y += 6; const ls = wrap(cellText(el), avail, 11.5, true); ls.forEach(s2 => { cs += `${WINE} rg `; txt(M, y + 11.5, s2, 11.5, true); cs += '0 g\n'; y += 15; }); y += 2; return; }
+      if (el.classList.contains('pinfo')) { para(el, 8, false); return; }
       if (el.classList.contains('psign')) { need(60); y += 26; line(M, y, M + avail * 0.6, y, 0.8, 0); y += 10; txt(M, y, 'Datum, Unterschrift', 8, false, true); y += 12; return; }
       if (el.classList.contains('paddr')) { cellText(el).split('\n').forEach((s, i) => { need(14); txt(M, y + 11, s, 11, i === 0); y += 14; }); y += 8; return; }
       para(el);
-    });
+    };
+    [...area.children].forEach(render1);
     pages.push(cs);
     // Seitenzahlen
     const total = pages.length;
-    const pagesFinal = pages.map((c, i) => c + (total > 1 ? `BT 0.35 g /F1 7.5 Tf ${(W - M - 40).toFixed(2)} ${(M - 14).toFixed(2)} Td (${pdfEnc('Seite ' + (i + 1) + ' von ' + total)}) Tj ET 0 g\n` : ''));
+    const foot = [head.b, head.t].filter(Boolean).join(' · ');
+    const pagesFinal = pages.map((c, i) => c + `BT 0.45 g /F1 7 Tf ${M.toFixed(2)} ${(M - 16).toFixed(2)} Td (${pdfEnc(foot)}) Tj ET 0 g\n` + (total > 1 ? `BT 0.35 g /F1 7.5 Tf ${(W - M - 40).toFixed(2)} ${(M - 16).toFixed(2)} Td (${pdfEnc('Seite ' + (i + 1) + ' von ' + total)}) Tj ET 0 g\n` : ''));
     // PDF zusammensetzen
     const objs = [];
     const add = s => { objs.push(s); return objs.length; };
