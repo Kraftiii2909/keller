@@ -272,7 +272,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .chipradio input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
 .wb-card .title .tbadge{vertical-align:2px}
 .kpt span{display:block;width:22px;height:22px;margin:4px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.wbmap{height:62vh;border-radius:16px;overflow:hidden;background:#DDD3C3}
+.wbmap{height:62vh;border-radius:16px;overflow:hidden;background:#DDD3C3;position:relative;z-index:0;isolation:isolate}
 .wbtip{background:rgba(42,26,30,.78);color:#fff;border:0;box-shadow:none;font-weight:600;font-size:12px;padding:2px 6px}.wbtip:before{display:none}
 .leaflet-popup-content{font-size:14px;line-height:1.4}
 </style>
@@ -977,6 +977,7 @@ const App = (() => {
     (op.flaschen || []).forEach(a => { if (!S.snap.flaschen.some(x => x.Bewegung_ID === a.Bewegung_ID)) S.snap.flaschen.push(Object.assign({ _pending: true }, a)); });
     (op.lese || []).forEach(a => { if (!S.snap.lesegut.some(x => x.Lese_ID === a.Lese_ID)) S.snap.lesegut.push(Object.assign({ _pending: true }, a)); });
     if (op.del_arbeit) S.snap.arbeiten = S.snap.arbeiten.filter(x => x.Arbeit_ID !== op.del_arbeit);
+    if (op.del_weinberg) { S.snap.weinberge = S.snap.weinberge.filter(x => x.Weinberg_ID !== op.del_weinberg); S.snap.arbeiten = S.snap.arbeiten.filter(x => x.Weinberg_ID !== op.del_weinberg); S.snap.aufgaben = (S.snap.aufgaben || []).filter(x => x.Weinberg_ID !== op.del_weinberg); }
     (op.arbeiten || []).forEach(a => { if (!S.snap.arbeiten.some(x => x.Arbeit_ID === a.Arbeit_ID)) S.snap.arbeiten.push(Object.assign({ _pending: true }, a)); });
     (op.ps || []).forEach(a => { if (!S.snap.ps.some(x => x.PS_ID === a.PS_ID)) S.snap.ps.push(Object.assign({ _pending: true }, a)); });
     if (op.partie && !wein(op.partie.Weinnummer)) S.snap.partien.push(Object.assign({}, op.partie));
@@ -1112,7 +1113,7 @@ const App = (() => {
      ===================================================================== */
   const ARBEITEN = [['Rebschnitt','#8A5A2B','h'],['Biegen/Anbinden','#B7792F','h'],['Ausbrechen','#6E9A2F','h'],['Heften','#2F7D5B','h'],
     ['Entblättern','#9AAE2A','h'],['Lese','#8E2A3E','h'],['Sonstiges','#7A6A61','h'],
-    ['Mulchen','#6B7F3A','g'],['Einsaat Begrünung','#4F9A6A','g'],['Walzen/Knicken','#8C9A4A','g'],
+    ['Mulchen','#6B7F3A','g'],['Rebholz häckseln','#7A6248','g'],['Einsaat Begrünung','#4F9A6A','g'],['Walzen/Knicken','#8C9A4A','g'],
     ['Grubbern','#7A5A45','g'],['Fräsen','#9A6B4A','g'],['Scheibenegge','#6E4E3A','g'],['Bodenbearbeitung','#86705C','g'],['Düngung','#6B5B9A','g'],
     ['Laubschnitt','#1F6E7A','z'],['Unterstockpflege','#A0522D','z'],['Pflanzenschutz','#2F6FB0','z']];
   // h = Handarbeit, z = Schlepper an der Zeile (Reihen), g = Schlepper in der Gasse (Boden)
@@ -1301,13 +1302,14 @@ const App = (() => {
     const all = wbList(), A = wbUI.arbeit;
     const sorten = [...new Set(all.map(w => String(w.Rebsorte || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
     if (S.ui.wbSorte && !sorten.includes(S.ui.wbSorte)) S.ui.wbSorte = '';
-    const list = S.ui.wbSorte ? all.filter(w => String(w.Rebsorte || '').trim() === S.ui.wbSorte) : all;
+    const listAll = S.ui.wbSorte ? all.filter(w => String(w.Rebsorte || '').trim() === S.ui.wbSorte) : all;
+    const leer = listAll.filter(w => w.Status === 'unbestockt'), list = listAll.filter(w => w.Status !== 'unbestockt'), leerBlock = viewLeer(leer);
     const sortChips = sorten.length > 1 ? `<div class="chiplbl">🍇 Rebsorte</div><div class="chips">${['', ...sorten].map(v => `<button type="button" class="${(S.ui.wbSorte || '') === v ? 'on' : ''}" onclick="App.wbSorte('${esc(v)}')">${v ? esc(v) : 'Alle'}</button>`).join('')}</div>` : '';
     const ha = list.reduce((s, w) => s + (num(w.Flaeche_ha) || 0), 0);
     const stand = (S.ui.wbAnsicht || 'stand') === 'stand';
     const standChip = `<div class="chips" style="margin-bottom:4px"><button type="button" class="${stand ? 'on' : ''}" onclick="App.wbStandView()">📋 Stand – alles auf einen Blick</button></div>`;
     if (stand) return `${runningBanner()}${archivBanner()}<div class="section-title"><h2>Weinberge</h2>${saisonBtn()}</div>${wsw}
-      ${sortChips}${standChip}<details class="more" style="margin:4px 0 10px"><summary>Einzelne Arbeit ansehen (Reihen-Fortschritt)</summary>${arbeitChips('', 'wbViewArbeit')}</details>${viewWBStand(list, ha)}
+      ${sortChips}${standChip}<details class="more" style="margin:4px 0 10px"><summary>Einzelne Arbeit ansehen (Reihen-Fortschritt)</summary>${arbeitChips('', 'wbViewArbeit')}</details>${viewWBStand(list, ha)}${leerBlock}
       <button class="btn sec" style="margin-top:14px" onclick="App.wbEdit()">+ Weinberg anlegen</button>`;
     let tot = 0, cov = 0;
     const rows = list.map(w => {
@@ -1323,8 +1325,22 @@ const App = (() => {
     return `${runningBanner()}${archivBanner()}<div class="section-title"><h2>Weinberge</h2>${saisonBtn()}</div>${wsw}
       ${sortChips}${standChip}${arbeitChips(A, 'wbViewArbeit')}
       <div class="prog" style="margin-top:0"><span>${esc(A)} · ${list.length} Weinberg${list.length === 1 ? '' : 'e'} · ${fmtHa(ha) || '0 ha'}</span><b>${tot ? Math.round(100 * cov / tot) : 0} %</b></div>
-      <div class="card">${rows || '<div class="empty">Noch kein Weinberg angelegt.</div>'}</div>
+      <div class="card">${rows || '<div class="empty">Noch kein Weinberg angelegt.</div>'}</div>${leerBlock}
       <button class="btn sec" style="margin-top:14px" onclick="App.wbEdit()">+ Weinberg anlegen</button>`;
+  }
+  /* Unbestockte Flächen: eigener Block, zählen nicht zur Rebfläche */
+  function umrissSVG(w){
+    const polys = polysOf(w.Umriss).filter(p => p.length >= 3); if (!polys.length) return `<svg viewBox="0 0 100 60"><text x="50" y="34" text-anchor="middle" font-size="9" fill="#A99C92">kein Umriss</text></svg>`;
+    const lat0 = polys[0][0][0], k = Math.cos(lat0 * Math.PI / 180), P = polys.map(pl => pl.map(q => [q[1] * k, -q[0]])), a = P.flat();
+    const xs = a.map(q => q[0]), ys = a.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(...xs) - x0 || 1e-6, H = Math.max(...ys) - y0 || 1e-6, pad = Math.max(W, H) * .08;
+    return `<svg viewBox="${x0 - pad} ${y0 - pad} ${W + 2 * pad} ${H + 2 * pad}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%"><path d="${P.map(pl => 'M' + pl.map(q => q[0] + ' ' + q[1]).join('L') + 'Z').join('')}" fill="#E3EDD8" stroke="#6E8F4E" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/></svg>`;
+  }
+  function viewLeer(leer){
+    if (!leer.length) return '';
+    const ha = leer.reduce((s, w) => s + (num(w.Flaeche_ha) || 0), 0);
+    return `<div class="log-day">🌱 Unbestockte Flächen · ${fmtHa(ha) || '0 ha'} <small style="font-weight:400">(nicht in der Rebfläche)</small></div><div class="card">${leer.map(w => `<button class="wb-card" onclick="App.openWeinberg('${esc(w.Weinberg_ID)}')">
+      <div class="wb-mini">${umrissSVG(w)}</div><div class="main" style="flex:1;min-width:0"><div class="title">${esc(w.Name)} ${aufgBadge(wbOffen(w.Weinberg_ID))}</div>
+      <div class="sub">${[w.Flurstueck ? 'Flst. ' + esc(w.Flurstueck) : '', fmtHa(num(w.Flaeche_ha)), 'unbestockt'].filter(Boolean).join(' · ')}</div></div></button>`).join('')}</div>`;
   }
   function wbSorte(v){ S.ui.wbSorte = v; save(); render(); }
   function bookFilter(k){ S.ui.bookFilter = k; save(); render(); }
@@ -1592,7 +1608,14 @@ const App = (() => {
         <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="Unbestockt" ${w.Status === 'unbestockt' ? 'checked' : ''}> Unbestockt (keine Reben, keine Reihen)</label></details>
         <button class="btn" type="submit">${id ? 'Speichern' : 'Weiter: Umriss holen'}</button>
         ${id ? `<button class="btn sec" type="button" onclick="App.openKarte('${esc(id)}')">🗺️ Umriss & Reihen auf der Karte</button>` : ''}
-        <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
+        <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button>
+        ${id ? `<button class="btn sec small" type="button" style="margin-top:18px;color:#A0281C" onclick="App.wbDel('${esc(id)}', this)">🗑 Weinberg löschen</button>` : ''}</form>`);
+  }
+  function wbDel(id, btn){
+    const w = wbById(id); if (!w) return;
+    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = `Wirklich „${w.Name}“ löschen? Nochmal tippen`; btn.classList.add('danger'); setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = '🗑 Weinberg löschen'; btn.classList.remove('danger'); } }, 5000); return; }
+    queueOp({ del_weinberg: id }, `„${w.Name}“ gelöscht`);
+    closeSheet(); render();
   }
   function wbEditSave(id){
     const fd = Object.fromEntries(new FormData($('#frm')).entries());
@@ -2937,13 +2960,14 @@ const App = (() => {
       const c = polys[0].reduce((a, q) => [a[0] + q[0] / polys[0].length, a[1] + q[1] / polys[0].length], [0, 0]);
       lay.bindPopup(`<b>${esc(w.Name)}</b><br>${[esc(w.Rebsorte || ''), fmtHa(num(w.Flaeche_ha)), w.Flurstueck ? 'Flst. ' + esc(w.Flurstueck) : ''].filter(Boolean).join(' · ')}
         ${wz && wz >= today() ? `<br>⏳ Wartezeit bis ${fmtDate(wz)}` : ''}${n ? `<br>⚠️ ${n} offen` : ''}
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="btn small" style="margin:0" onclick="App.openWeinberg('${esc(w.Weinberg_ID)}')">Öffnen</button>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="btn small" style="margin:0" onclick="App.wbMapOpen('${esc(w.Weinberg_ID)}')">Öffnen</button>
         <a class="btn sec small" style="margin:0;text-decoration:none;text-align:center" href="https://maps.apple.com/?daddr=${c[0].toFixed(6)},${c[1].toFixed(6)}" target="_blank" rel="noopener">Navigation</a></div>`);
     });
     wbMap._all = all;
     if (all.length) map.fitBounds(all, { padding: [24, 24] }); else if (S.ui.mapView) map.setView(S.ui.mapView.c, S.ui.mapView.z); else map.setView([49.85, 8.2], 12);
     setTimeout(() => map.invalidateSize(), 200);
   }
+  function wbMapOpen(id){ try { wbMap && wbMap.closePopup(); } catch (e) {} openWeinberg(id); }
   function wbMapFit(){ if (wbMap && wbMap._all && wbMap._all.length) wbMap.fitBounds(wbMap._all, { padding: [24, 24] }); }
   function wbMapMe(){
     if (!wbMap || !navigator.geolocation) return toast('Standort nicht verfügbar');
@@ -3004,7 +3028,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, wbMapMe, wbMapFit, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestStorno,
+  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestStorno,
     openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
