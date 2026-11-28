@@ -970,6 +970,7 @@ const App = (() => {
     const upsert = (arr, key, obj) => { const i = arr.findIndex(x => x[key] === obj[key]); if (i >= 0) arr[i] = Object.assign({}, arr[i], obj); else arr.push(Object.assign({}, obj)); };
     if (op.weinberg) upsert(S.snap.weinberge, 'Weinberg_ID', op.weinberg);
     if (op.mittel) upsert(S.snap.mittel, 'Mittel', op.mittel);
+    (op.ps_upd || []).forEach(u => { const r = S.snap.ps.find(x => x.PS_ID === u.PS_ID); if (r) Object.assign(r, u); });
     if (op.geraet) upsert(S.snap.geraete, 'Geraet_ID', op.geraet);
     if (op.del_geraet) S.snap.geraete = S.snap.geraete.filter(x => x.Geraet_ID !== op.del_geraet);
     if (op.aufgabe) upsert(S.snap.aufgaben, 'Aufgabe_ID', op.aufgabe);
