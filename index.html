@@ -2721,10 +2721,12 @@ const App = (() => {
       <form id="frm" oninput="App.leseCheck()" onsubmit="event.preventDefault();App.leseSave()"><p id="frmErr" class="note warn" hidden></p>
         ${field('Weinberg', `<select name="Weinberg_ID" onchange="App.leseCheck()">${wbs.map(w => `<option value="${esc(w.Weinberg_ID)}" ${w.Weinberg_ID === wid ? 'selected' : ''}>${esc(w.Name)}${w.Rebsorte ? ' – ' + esc(w.Rebsorte) : ''}</option>`).join('')}</select>`)}
         <p id="wzWarn" class="note warn" hidden></p>
-        <div class="two">${field('Datum', `<input name="Datum" type="date" value="${today()}">`)}${field('Menge (kg)', inNum('Menge_kg', null, 'kg'))}</div>
-        <div class="two">${field('Mostgewicht (°Oe)', inNum('Mostgewicht_Oe', null, '°Oe'))}${field('Nat. Alkohol (% vol)', inNum('Nat_Alkohol_vol', null, 'optional'))}</div>
+        <div class="two">${field('Datum', `<input name="Datum" type="date" value="${today()}">`)}${field('Trauben (kg)', inNum('Menge_kg', null, 'kg'))}</div>
+        <div class="two">${field('oder Most (L)', inNum('Menge_L', null, 'Liter'))}${field('Mostgewicht (°Oe)', inNum('Mostgewicht_Oe', null, '°Oe'))}</div>
+        <div class="two">${field('Säure (g/l)', inNum('Saeure_gl', null, 'optional'))}${field('Nat. Alkohol (% vol)', inNum('Nat_Alkohol_vol', null, 'optional'))}</div>
         <div class="two">${field('Verbleib', `<select name="Verbleib">${opts(VERBLEIB, 'Eigener Keller')}</select>`)}${field('Weinnummer', `<select name="Weinnummer"><option value="">–</option>${S.snap.partien.map(p => `<option value="${esc(p.Weinnummer)}">${esc(p.Weinnummer)} ${esc(p.Bezeichnung)}</option>`).join('')}</select>`, '(in welches Fass/Partie)')}</div>
-        ${field('Beleg / Bemerkung', inTxt('Bemerkung', '', 'z. B. Wiegeschein-Nr., Käufer'))}
+        <div class="two">${field('Abnehmer (bei Verkauf)', inTxt('Abnehmer', '', 'z. B. Weinkommission …'))}${field('Beleg / Lieferschein', inTxt('Beleg', '', 'Nr.'))}</div>
+        ${field('Bemerkung', inTxt('Bemerkung', '', 'optional'))}
         <label class="gpsopt"><input type="checkbox" name="fertig" checked> Weinberg ist damit fertig gelesen</label>
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
     leseCheck();
@@ -2737,23 +2739,24 @@ const App = (() => {
   function leseSave(){
     const fd = Object.fromEntries(new FormData($('#frm')).entries()), w = wbById(fd.Weinberg_ID);
     if (!w) return formError('Bitte einen Weinberg wählen.');
-    if (num(fd.Menge_kg) == null) return formError('Bitte die Menge in kg eintragen.');
+    if (num(fd.Menge_kg) == null && num(fd.Menge_L) == null) return formError('Bitte die Menge in kg oder Liter eintragen.');
     const id = 'L-' + uid().slice(0, 10), now = new Date().toISOString();
     const op = { lese: [{ Lese_ID: id, Datum: fd.Datum || today(), Weinberg_ID: w.Weinberg_ID, Weinberg: w.Name, Herkunft: [w.Lage, w.Gemarkung, w.Flurstueck ? 'Flst. ' + w.Flurstueck : ''].filter(Boolean).join(', '),
-      Rebsorte: w.Rebsorte || '', Menge_kg: num(fd.Menge_kg), Mostgewicht_Oe: num(fd.Mostgewicht_Oe), Nat_Alkohol_vol: num(fd.Nat_Alkohol_vol), Weinnummer: fd.Weinnummer || '', Verbleib: fd.Verbleib, Beleg: '', Bemerkung: fd.Bemerkung || '',
+      Rebsorte: w.Rebsorte || '', Menge_kg: num(fd.Menge_kg), Menge_L: num(fd.Menge_L), Mostgewicht_Oe: num(fd.Mostgewicht_Oe), Saeure_gl: num(fd.Saeure_gl), Nat_Alkohol_vol: num(fd.Nat_Alkohol_vol), Weinnummer: fd.Weinnummer || '', Verbleib: fd.Verbleib, Abnehmer: fd.Abnehmer || '', Beleg: fd.Beleg || '', Bemerkung: fd.Bemerkung || '',
       Erfasst_am: now, Erfasst_von: S.name || '' }] };
     const f = frame(w);
     if (fd.fertig && f) op.arbeiten = [{ Arbeit_ID: id + '-a', Datum: fd.Datum || today(), Weinberg_ID: w.Weinberg_ID, Weinberg: w.Name, Arbeit: 'Lese', Anteil_Prozent: 100,
-      Reihen: JSON.stringify(f.rows.map((r, i) => [i, 0, 1])), Person: S.name || '', Notiz: `${fmtNum(num(fd.Menge_kg), 0)} kg${num(fd.Mostgewicht_Oe) ? ', ' + fd.Mostgewicht_Oe + ' °Oe' : ''}`, Erfasst_am: now }];
+      Reihen: JSON.stringify(f.rows.map((r, i) => [i, 0, 1])), Person: S.name || '', Notiz: `${num(fd.Menge_kg) != null ? fmtNum(num(fd.Menge_kg), 0) + ' kg' : fmtNum(num(fd.Menge_L), 0) + ' L Most'}${num(fd.Mostgewicht_Oe) ? ', ' + fd.Mostgewicht_Oe + ' °Oe' : ''}`, Erfasst_am: now }];
     queueOp(op, 'Lese gespeichert'); closeSheet(); tab = 'ps'; render();
   }
   function leseBlock(){
     const sea = selSaison(), list = S.snap.lesegut.filter(l => l.Lese_ID && inSaison(l.Datum, sea)).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
     if (!list.length) return '';
-    const kg = list.reduce((s, l) => s + (num(l.Menge_kg) || 0), 0);
-    return `<div class="section-title" style="margin-top:22px"><h2>🍇 Lese</h2><small>${fmtNum(kg, 0)} kg</small></div>
-      <div class="card">${list.map(l => `<div class="row"><div class="main"><div class="title">${esc(l.Weinberg || '')} · ${fmtNum(num(l.Menge_kg), 0)} kg${num(l.Mostgewicht_Oe) ? ' · ' + l.Mostgewicht_Oe + ' °Oe' : ''}</div>
-        <div class="sub">${fmtDate(l.Datum)} · ${esc(l.Verbleib || '')}${l.Weinnummer ? ' → ' + esc(weinName(l.Weinnummer)) : ''}</div>${l._pending ? '<div class="pending">⟳ wartet auf Übertragung</div>' : ''}</div></div>`).join('')}</div>`;
+    const kg = list.reduce((s, l) => s + (num(l.Menge_kg) || 0), 0), lt = list.reduce((s, l) => s + (num(l.Menge_L) || 0), 0);
+    const mg = l => [num(l.Menge_kg) != null ? fmtNum(num(l.Menge_kg), 0) + ' kg' : '', num(l.Menge_L) != null ? fmtNum(num(l.Menge_L), 0) + ' L Most' : ''].filter(Boolean).join(' / ');
+    return `<div class="section-title" style="margin-top:22px"><h2>🍇 Lese</h2><small>${[kg ? fmtNum(kg, 0) + ' kg' : '', lt ? fmtNum(lt, 0) + ' L' : ''].filter(Boolean).join(' · ')}</small></div>
+      <div class="card">${list.map(l => `<div class="row"><div class="main"><div class="title">${esc(l.Weinberg || '')} · ${mg(l)}${num(l.Mostgewicht_Oe) ? ' · ' + l.Mostgewicht_Oe + ' °Oe' : ''}</div>
+        <div class="sub">${fmtDate(l.Datum)} · ${esc(l.Verbleib || '')}${l.Abnehmer ? ' · ' + esc(l.Abnehmer) : ''}${l.Weinnummer ? ' → ' + esc(weinName(l.Weinnummer)) : ''}</div>${l._pending ? '<div class="pending">⟳ wartet auf Übertragung</div>' : ''}</div></div>`).join('')}</div>`;
   }
 
   /* =====================================================================
@@ -2837,9 +2840,9 @@ const App = (() => {
     }
     if (k === 'lese') {
       const rows = S.snap.lesegut.filter(l => l.Lese_ID && R.in(l.Datum)).sort((a, b) => String(a.Datum).localeCompare(String(b.Datum)));
-      return printDoc('Lese-Übersicht', sub, ptable(['Datum', 'Weinberg', 'Herkunft', 'Rebsorte', 'Menge kg', '°Oe', '% vol', 'Verbleib', 'Weinnummer', 'Bemerkung'],
-        rows.map(l => [fmtDate(l.Datum), esc(l.Weinberg || ''), esc(l.Herkunft || ''), esc(l.Rebsorte || ''), fmtNum(l.Menge_kg, 0), l.Mostgewicht_Oe || '', l.Nat_Alkohol_vol || '', esc(l.Verbleib || ''), esc(l.Weinnummer || ''), esc(l.Bemerkung || '')]),
-        ['', '', '', 'Summe', fmtNum(rows.reduce((s, l) => s + (num(l.Menge_kg) || 0), 0), 0), '', '', '', '', '']));
+      return printDoc('Lese-Übersicht', sub, ptable(['Datum', 'Weinberg', 'Rebsorte', 'Trauben kg', 'Most L', '°Oe', 'Säure g/l', 'Verbleib', 'Abnehmer / Wein', 'Beleg', 'Bemerkung'],
+        rows.map(l => [fmtDate(l.Datum), esc(l.Weinberg || '') + (l.Herkunft ? '<br><small>' + esc(l.Herkunft) + '</small>' : ''), esc(l.Rebsorte || ''), num(l.Menge_kg) != null ? fmtNum(l.Menge_kg, 0) : '', num(l.Menge_L) != null ? fmtNum(l.Menge_L, 0) : '', l.Mostgewicht_Oe || '', num(l.Saeure_gl) != null ? fmtNum(l.Saeure_gl, 1) : '', esc(l.Verbleib || ''), esc(l.Abnehmer || (l.Weinnummer ? l.Weinnummer + ' ' + weinName(l.Weinnummer) : '')), esc(l.Beleg || ''), esc(l.Bemerkung || '')]),
+        ['Summe', '', '', fmtNum(rows.reduce((s, l) => s + (num(l.Menge_kg) || 0), 0), 0), fmtNum(rows.reduce((s, l) => s + (num(l.Menge_L) || 0), 0), 0), '', '', '', '', '', '']), true);
     }
     if (k === 'weinberge') {
       const list = wbList();
