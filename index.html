@@ -1075,6 +1075,8 @@ const App = (() => {
     const mitFoto = o => op.foto ? Object.assign({}, o, { _foto: 'data:image/jpeg;base64,' + op.foto.data }) : o;
     if (op.mittel) upsert(S.snap.mittel, 'Mittel', mitFoto(op.mittel));
     if (op.stoff) upsert(S.snap.stoffe, 'Stoff', mitFoto(op.stoff));
+    if (op.del_ps) S.snap.ps = S.snap.ps.filter(x => !op.del_ps.includes(x.PS_ID));
+    (op.register_upd || []).forEach(u => { const r = S.snap.register.find(x => x.Eintrag_ID === u.Eintrag_ID); if (r) Object.assign(r, u); });
     (op.ps_upd || []).forEach(u => { const r = S.snap.ps.find(x => x.PS_ID === u.PS_ID); if (r) Object.assign(r, u); });
     if (op.geraet) upsert(S.snap.geraete, 'Geraet_ID', op.geraet);
     if (op.del_geraet) S.snap.geraete = S.snap.geraete.filter(x => x.Geraet_ID !== op.del_geraet);
@@ -1456,6 +1458,7 @@ const App = (() => {
         <div class="right">${Math.round(c.pct)} %</div></button>`;
     }).join('');
     return `${runningBanner()}${archivBanner()}<div class="section-title"><h2>Weinberge</h2>${saisonBtn()}</div>${wsw}
+      ${wbSchnell()}
       ${sortChips}${standChip}${arbeitChips(A, 'wbViewArbeit')}
       <div class="prog" style="margin-top:0"><span>${esc(A)} · ${list.length} Weinberg${list.length === 1 ? '' : 'e'} · ${fmtHa(ha) || '0 ha'}</span><b>${tot ? Math.round(100 * cov / tot) : 0} %</b></div>
       <div class="card">${rows || '<div class="empty">Noch kein Weinberg angelegt.</div>'}</div>${leerBlock}
@@ -2242,7 +2245,7 @@ const App = (() => {
         <div class="two">${field('ES 61 je ha', inNum('Aufwand_ES61', num(m.Aufwand_ES61), 'optional'))}${field('ES 71 je ha', inNum('Aufwand_ES71', num(m.Aufwand_ES71), 'optional'))}</div>
         <div class="two">${field('ES 75 je ha', inNum('Aufwand_ES75', num(m.Aufwand_ES75), 'optional'))}${field('Je 10.000 m² LWA', inNum('Aufwand_je_10000m2_LWA', num(m.Aufwand_je_10000m2_LWA), 'nur LWA-Modell'))}</div>
         <div class="two">${field('Wartezeit (Tage)', inNum('Wartezeit_Tage', num(m.Wartezeit_Tage), '', '1'))}${field('Bemerkung', inTxt('Bemerkung', m.Bemerkung, 'Auflagen, Abstände'))}</div>
-        <div class="two">${field('Resistenzgruppe', inTxt('Resistenzgruppe', m.Resistenzgruppe, 'z. B. G oder G, K'), '(gelber DLR-Zettel)')}${field('Max. je Saison', inNum('Max_Anw_Gruppe', num(m.Max_Anw_Gruppe), 'z. B. 2 – leer = keine Grenze', '1'), '(für die Gruppe)')}</div>
+        <div class="two">${field('Resistenzgruppe', inTxt('Resistenzgruppe', m.Resistenzgruppe, 'z. B. G oder G, K'), '(Hauptgruppe zuerst)')}${field('Max. je Saison', inNum('Max_Anw_Gruppe', num(m.Max_Anw_Gruppe), 'z. B. 2 – leer = keine Grenze', '1'), '(für die Hauptgruppe)')}</div>
         ${fotoField(m)}
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.go('ps')">Abbrechen</button></form>`);
   }
@@ -2261,7 +2264,10 @@ const App = (() => {
 
   /* ---------- Resistenzgruppen: max. Anwendungen je Saison, nicht direkt hintereinander ---------- */
   const rgList = m => String((m && m.Resistenzgruppe) || '').toUpperCase().split(/[\s,;\/+]+/).filter(Boolean);
-  const rgMax = g => { const v = S.snap.mittel.filter(m => rgList(m).includes(g)).map(m => num(m.Max_Anw_Gruppe)).filter(x => x != null && x > 0); return v.length ? Math.min(...v) : null; };
+  /* Grenze je Gruppe: aus den Mitteln, bei denen die Gruppe an erster Stelle steht (Hauptgruppe) – sonst aus allen mit dieser Gruppe */
+  const rgMax = g => { const mx = l => l.map(m => num(m.Max_Anw_Gruppe)).filter(x => x != null && x > 0);
+    const prim = mx(S.snap.mittel.filter(m => rgList(m)[0] === g)), all = mx(S.snap.mittel.filter(m => rgList(m).includes(g)));
+    const v = prim.length ? prim : all; return v.length ? Math.min(...v) : null; };
   function rgSpritzungen(datum){
     const y = saisonOf(datum), by = new Map();
     S.snap.ps.filter(r => r.Datum && saisonOf(r.Datum) === y && String(r.Datum).slice(0, 10) <= datum).forEach(r => {
