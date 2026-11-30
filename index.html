@@ -102,6 +102,11 @@ nav.tabs .fab svg{stroke:#fff;width:28px;height:28px}
 .hero .meta{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.5}
 
 .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.actions.main4{grid-template-columns:1fr 1fr;margin-bottom:8px}.actions.main4 .act{padding:16px 8px;font-size:15px;font-weight:600}.actions.main4 .act .ico{font-size:28px}
+.weitere{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}.weitere button{flex:1 1 auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink)}
+.weiter{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:8px;border:0;font:inherit;color:inherit}
+.weiter .bar{flex:1}.weiter b{font-size:15px}.weiter small{color:var(--muted)}.weiter .pc{font-weight:700;font-size:17px}
+.grp{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 4px 6px}
 .act{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px 6px;display:flex;flex-direction:column;
   align-items:center;gap:6px;font-size:13px;font-weight:600;text-align:center;min-height:76px;justify-content:center}
 .act .ico{font-size:22px;line-height:1}
@@ -262,6 +267,8 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .ptile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px;border-radius:14px;width:100%}
 .pcirc{border-radius:50%;display:grid;place-items:center;border:2px solid rgba(0,0,0,.12);background:#fff;flex:none}
 .pleer .pcirc{background:#F7F2EA;border:2px dashed #C9BBA8}
+.pcirc.pm-stahl{box-shadow:0 0 0 3px #A9B4BF,0 0 0 5px #E8ECEF,0 0 0 6px #8D98A3}.pcirc.pm-kunst{outline:3px dashed #C4AA72;outline-offset:2px}.pcirc.pm-holz{box-shadow:0 0 0 4px #9A6A3E,0 0 0 5px #6E4A2A}
+.pmat{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:-4px 2px 12px}.pmat i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .pin{display:flex;flex-direction:column;align-items:center;line-height:1.1;font-size:13px;color:var(--ink);background:rgba(255,255,255,.0)}.pin small{font-size:11px}
 .plab{font-size:11.5px;color:#5E4B42;text-align:center;line-height:1.2;max-width:100%}.pleer .plab{color:#A99C92}
 .psel{background:#FFF3C4;outline:2px solid #E0A800}
@@ -409,23 +416,29 @@ const App = (() => {
   }
 
   /* ---------- Grafik ---------- */
+  const matArt = f => { const m = String(f.Material || ''); return /holz|barrique/i.test(m) ? 'holz' : /stahl|vA|inox|niro/i.test(m) ? 'stahl' : /kunst|gfk|pe\b|poly|plastik|glasfaser/i.test(m) ? 'kunst' : ''; };
+  const MATERIAL = ['Edelstahl', 'Kunststoff', 'GFK (Glasfaser)', 'Holz', 'Sonstiges'];
   function fassSVG(f, big){
     const w = wein(f.Aktuelle_Weinnummer);
     const cap = num(f.Fassungsvermoegen_L) || 0, lvl = num(f.Fuellstand_L) || 0;
     const pct = f.Aktuelle_Weinnummer && cap ? Math.max(0, Math.min(1, lvl / cap)) : 0;
     const col = w ? (FARBE_HEX[w.Farbe] || '#B88A44') : '#D9D0C5';
-    const holz = /holz/i.test(f.Material||''), stahl = /stahl/i.test(f.Material||'');
+    const holz = matArt(f) === 'holz', stahl = matArt(f) === 'stahl', kunst = matArt(f) === 'kunst';
     const id = 'c' + f.Behaelter_Nr.replace(/\W/g,'') + (big?'b':'');
     const top = 10, bot = 112, h = bot - top, y = bot - pct * h;
     const shape = holz
       ? 'M24 10 Q8 61 24 112 L76 112 Q92 61 76 10 Z'
+      : kunst ? 'M20 30 Q20 10 50 10 Q80 10 80 30 L80 104 Q80 112 72 112 L28 112 Q20 112 20 104 Z'
       : 'M18 18 Q18 10 26 10 L74 10 Q82 10 82 18 L82 106 Q82 112 76 112 L24 112 Q18 112 18 106 Z';
-    const body = holz ? '#C9A27A' : (stahl ? '#E4E7EA' : '#F3EFE9');
-    const stroke = holz ? '#7C5A3A' : (stahl ? '#9AA3AB' : '#B9AEA2');
+    const body = holz ? '#C9A27A' : stahl ? `url(#${'c' + f.Behaelter_Nr.replace(/\W/g,'') + (big?'b':'')}m)` : kunst ? '#FBF6E9' : '#F3EFE9';
+    const stroke = holz ? '#7C5A3A' : stahl ? '#7E8A96' : kunst ? '#C9B27E' : '#B9AEA2';
     const hoops = holz ? `<path d="M15 32 Q50 36 85 32M15 90 Q50 86 85 90" stroke="${stroke}" stroke-width="3" fill="none"/>`
-                       : `<path d="M18 30H82M18 94H82" stroke="${stroke}" stroke-width="1.5" opacity=".6"/>`;
+                : stahl ? `<path d="M18 22H82M18 100H82" stroke="${stroke}" stroke-width="2.2"/><circle cx="50" cy="16" r="3" fill="#fff" stroke="${stroke}" stroke-width="1.5"/>`
+                : kunst ? `<path d="M20 50H80M20 72H80M20 94H80" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>`
+                : `<path d="M18 30H82M18 94H82" stroke="${stroke}" stroke-width="1.5" opacity=".6"/>`;
     return `<svg viewBox="0 0 100 122" aria-hidden="true">
       <defs><clipPath id="${id}"><path d="${shape}"/></clipPath>
+      <linearGradient id="${id}m" x1="0" x2="1"><stop offset="0" stop-color="#B8C0C8"/><stop offset=".35" stop-color="#F4F6F8"/><stop offset=".55" stop-color="#D3D9DF"/><stop offset="1" stop-color="#A7B0B9"/></linearGradient>
       <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".25" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
       <path d="${shape}" fill="${body}"/>
       <g clip-path="url(#${id})"><rect x="0" y="${y}" width="100" height="${bot - y + 2}" fill="${col}"/>
@@ -498,7 +511,8 @@ const App = (() => {
     const v = S.ui.fassView || 'plan';
     const sw = `<div class="mapctl" style="margin-bottom:12px">${[['plan', 'Kellerplan'], ['wein', 'Nach Wein'], ['aufg', `Aufgaben${offeneAufg().length ? ' (' + offeneAufg().length + ')' : ''}`]].map(([k, t]) => `<button type="button" class="${v === k ? 'on' : ''}" onclick="App.fassView('${k}')">${t}</button>`).join('')}</div>`;
     return `<div class="section-title"><h2>Im Keller</h2><small>${voll.length} belegt · ${leer.length} leer · ${fmtL(total)}</small></div>${sw}`
-      + (v === 'aufg' ? viewAufgKeller() : !list.length ? '<div class="empty">Noch keine Fässer angelegt.</div>' : v === 'wein' ? viewNachWein(voll, leer) : viewPlan());
+      + (v === 'aufg' ? viewAufgKeller() : (!list.length ? '<div class="empty">Noch keine Fässer angelegt.</div>' : v === 'wein' ? viewNachWein(voll, leer) : viewPlan())
+        + `<button class="btn sec small" style="margin-top:14px" onclick="App.fassEdit('')">+ Fass anlegen</button>`);
   }
   function viewAufgKeller(){
     const offen = offeneAufg().sort((a, b) => (istSpaet(b) - istSpaet(a)) || String(a.Faellig || '9999').localeCompare(String(b.Faellig || '9999')));
@@ -529,12 +543,14 @@ const App = (() => {
       const w = f.Aktuelle_Weinnummer, c = w ? weinFarbe(w) : null, pct = w && cap ? Math.min(1, (num(f.Fuellstand_L) || 0) / cap) : 0;
       const sel = ed && planEdit.sel === nr;
       return `<button class="ptile ${w ? '' : 'pleer'} ${sel ? 'psel' : ''}" onclick="App.planTap('${esc(nr)}')">${aufgBadge(offeneFass(nr))}
-        <span class="pcirc" style="width:${size}px;height:${size}px;${w ? `background:conic-gradient(${c.bg} ${pct * 360}deg, ${c.bg}55 0)` : ''}"><span class="pin" style="${w ? `color:${c.fg}` : ''}"><b>${esc(f.Behaelter_Nr)}</b>${w ? `<small>${fmtNum(num(f.Fuellstand_L), 0)}</small>` : ''}</span></span>
+        <span class="pcirc pm-${matArt(f) || 'x'}" style="width:${size}px;height:${size}px;${w ? `background:conic-gradient(${c.bg} ${pct * 360}deg, ${c.bg}55 0)` : ''}"><span class="pin" style="${w ? `color:${c.fg}` : ''}"><b>${esc(f.Behaelter_Nr)}</b>${w ? `<small>${fmtNum(num(f.Fuellstand_L), 0)}</small>` : ''}</span></span>
         <span class="plab">${w ? esc(kurzName(w)) : `leer · ${fmtNum(cap, 0)} L`}</span></button>`;
     };
     const door = t => `<div class="pdoor">🚪 ${t}</div>`;
     const leg = [...new Set(S.snap.behaelter.filter(f => f.Aktuelle_Weinnummer).map(f => f.Aktuelle_Weinnummer))].map(w => { const c = weinFarbe(w); return `<span class="pleg"><i style="background:${c.bg}"></i>${esc(kurzName(w))}</span>`; }).join('');
-    return `${leg ? `<div class="pleg-wrap">${leg}</div>` : ''}
+    const mats = new Set(S.snap.behaelter.map(matArt).filter(Boolean));
+    const matLeg = mats.size > 1 ? `<div class="pmat">${mats.has('stahl') ? '<span><i style="box-shadow:0 0 0 2px #A9B4BF;background:#fff"></i>Edelstahl</span>' : ''}${mats.has('kunst') ? '<span><i style="outline:2px dashed #C4AA72;background:#fff"></i>Kunststoff</span>' : ''}${mats.has('holz') ? '<span><i style="box-shadow:0 0 0 2px #9A6A3E;background:#fff"></i>Holz</span>' : ''}</div>` : '';
+    return `${leg ? `<div class="pleg-wrap">${leg}</div>` : ''}${matLeg}
       ${ed ? `<p class="note archnote">✏️ Anordnen: Tippe ein Fass an und dann das Fass, mit dem es den Platz tauschen soll. Mit den Pfeilen schiebst du das gewählte Fass auf die andere Seite.</p>` : ''}
       <div class="plan">${eingangOben ? door('Eingang') : ''}
         <div class="pcols"><div class="pcol">${L.map(tile).join('')}${ed ? `<button class="pmove" onclick="App.planSide('L')">← hierher</button>` : ''}</div>
@@ -623,10 +639,15 @@ const App = (() => {
   function viewMehr(){
     const offen = S.queue.length;
     return `<div class="section-title"><h2>Mehr</h2></div>
-      <div class="card">
+      <div class="grp">Drucken</div><div class="card">
         <button class="row" onclick="App.printMenu()"><div class="main"><div class="title">🖨️ Drucken / PDF</div><div class="sub">Kellerbuch, Pflanzenschutz, Tagebuch, Lese, Lager, Fass-Etiketten …</div></div></button>
+        <button class="row" onclick="App.feedAlle()"><div class="main"><div class="title">🕘 Zuletzt im Betrieb</div><div class="sub">Wer hat was eingetragen</div></div></button></div>
+      <div class="grp">Stammdaten</div><div class="card">
+        <button class="row" onclick="App.fassEdit('')"><div class="main"><div class="title">🛢️ Fass anlegen</div><div class="sub">Ändern und Entfernen direkt im Fass unter „⚙️ Fass bearbeiten“</div></div></button>
         <button class="row" onclick="App.stoffListe()"><div class="main"><div class="title">🧴 Kellermittel</div><div class="sub">Zusatzstoffe anlegen – mit Beschreibung und Foto vom Etikett</div></div></button>
-        <button class="row" onclick="App.form('stoffkauf')"><div class="main"><div class="title">Zusatzstoff eingekauft</div><div class="sub">Zucker, Säure, Schwefel … mit Lieferant (Stoffkonto)</div></div></button>
+        <button class="row" onclick="App.form('stoffkauf')"><div class="main"><div class="title">📦 Zusatzstoff eingekauft</div><div class="sub">Zucker, Säure, Schwefel … mit Lieferant (Stoffkonto)</div></div></button>
+        <button class="row" onclick="App.setMode('weinberg');App.go('ps')"><div class="main"><div class="title">💧 Spritzmittel & Geräte</div><div class="sub">im Bereich Weinberg → Pflanzenschutz</div></div></button></div>
+      <div class="grp">Einstellungen & Daten</div><div class="card">
         <button class="row" onclick="App.openSettings()"><div class="main"><div class="title">Einstellungen & Verbindung</div><div class="sub">${S.settings.url ? 'Verbunden mit Google-Tabelle' : 'Noch nicht verbunden'}</div></div></button>
         <button class="row" onclick="App.exportJSON()"><div class="main"><div class="title">Sicherung herunterladen</div><div class="sub">Alle Daten auf diesem Gerät als Datei</div></div></button>
         <button class="row" onclick="App.syncNow(true)"><div class="main"><div class="title">Jetzt synchronisieren</div><div class="sub">${offen ? offen + ' Einträge warten' : 'Alles übertragen'}${S.snap.stand ? ' · Stand ' + new Date(S.snap.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}) : ''}</div></div></button>
@@ -640,19 +661,47 @@ const App = (() => {
     const w = wein(f.Aktuelle_Weinnummer);
     const hist = S.snap.register.filter(r => r.Behaelter_nach === nr || r.Behaelter_von === nr);
     const A = (k, ico, t) => `<button class="act" onclick="App.form('${k}','${esc(nr)}')"><span class="ico">${ico}</span>${t}</button>`;
+    const B = (k, ico, t) => `<button type="button" onclick="App.form('${k}','${esc(nr)}')">${ico} ${t}</button>`;
     const acts = w
-      ? A('schwefeln','🧪','Schwefeln') + A('umpumpen','🔁','Umpumpen') + A('behandlung','⚗️','Zusatz / Behandlung')
-        + A('analyse','📋','Analyse') + A('abgang','📤','Abgang / Verkauf') + A('abfuellung','🍾','Abfüllen')
-        + A('zugang','📥','Zugang') + A('korrektur','✏️','Füllstand / Inhalt')
-      : A('befuellen','🍇','Wein einlagern') + A('korrektur','✏️','Füllstand / Inhalt');
+      ? `<div class="actions main4">${A('schwefeln','🧪','Schwefeln') + A('behandlung','⚗️','Zusatz / Behandlung') + A('analyse','📋','Analyse') + A('umpumpen','🔁','Umpumpen')}</div>
+         <div class="weitere">${B('abfuellung','🍾','Abfüllen') + B('abgang','📤','Abgang') + B('zugang','📥','Zugang') + B('korrektur','✏️','Füllstand')}</div>`
+      : `<div class="actions main4">${A('befuellen','🍇','Wein einlagern') + A('korrektur','✏️','Füllstand / Inhalt')}</div>`;
     openSheet(`<div class="hero">${fassSVG(f,true)}<div><div class="nr" style="font-size:13px;color:var(--muted);font-weight:700">${esc(f.Behaelter_Nr)} · ${esc(f.Bezeichnung||'')}</div>
       <div class="big">${w ? esc(w.Bezeichnung) : '<i style="color:#A99C92">leer</i>'}</div>
       <div class="meta">${w ? `<b>${fmtL(num(f.Fuellstand_L))}</b> von ${fmtL(num(f.Fassungsvermoegen_L))}${f.Befuellt_am?'<br>im Fass seit '+fmtDate(f.Befuellt_am):''}` : fmtL(num(f.Fassungsvermoegen_L)) + ' · ' + esc(f.Material||'')}</div></div></div>
-      <div class="actions">${acts}</div>
+      ${acts}
       ${offeneFass(nr).length ? `<div class="log-day" style="margin-top:4px">📝 Zu erledigen</div><div class="card" style="margin-bottom:10px">${offeneFass(nr).map(a => aufgRow(a, false)).join('')}</div>` : ''}
-      <button class="btn sec small" style="margin:0 0 10px" onclick="App.aufgForm('', '${esc(w ? w.Weinnummer : '')}', '${w ? '' : esc(nr)}')">+ Aufgabe</button>
-      ${w ? `<button class="btn sec" style="margin:-4px 0 6px" onclick="App.openWein('${esc(w.Weinnummer)}')">Alles zu diesem Wein ansehen</button>` : ''}
+      ${w ? `<button class="btn sec" style="margin:0 0 8px" onclick="App.openWein('${esc(w.Weinnummer)}')">Alles zu diesem Wein ansehen</button>` : ''}
+      <div class="btnrow"><button class="btn sec small" onclick="App.aufgForm('', '${esc(w ? w.Weinnummer : '')}', '${w ? '' : esc(nr)}')">+ Aufgabe</button><button class="btn sec small" onclick="App.fassEdit('${esc(nr)}')">⚙️ Fass bearbeiten</button></div>
       <div class="log-day" style="margin-top:14px">Verlauf dieses Fasses</div>${logRows(hist).replace(/<div class="log-day">[^<]*<\/div>/g,'')}`);
+  }
+  function fassEdit(nr){
+    const f = nr ? fass(nr) : null, mats = Array.from(new Set(MATERIAL.concat(f && f.Material ? [f.Material] : [])));
+    openSheet(`<h2>${f ? 'Fass ' + esc(nr) + ' bearbeiten' : 'Neues Fass'}</h2><p class="lead">${f ? 'Größe, Material und Bezeichnung ändern. Der Inhalt bleibt wie er ist – den änderst du über „Füllstand / Inhalt“.' : 'Für ein neues Fass oder einen neuen Tank im Keller.'}</p>
+      <form id="frm" data-nr="${esc(nr || '')}" onsubmit="event.preventDefault();App.fassEditSave()"><p id="frmErr" class="note warn" hidden></p>
+        <div class="two">${field('Fass-Nr.', f ? `<input value="${esc(nr)}" disabled>` : inTxt('Behaelter_Nr', '', 'z. B. F17'))}${field('Fassungsvermögen (L)', inNum('Fassungsvermoegen_L', f ? num(f.Fassungsvermoegen_L) : null, 'Liter', '1'))}</div>
+        <div class="two">${field('Material', `<select name="Material">${opts(mats, f ? (f.Material || 'Edelstahl') : 'Edelstahl')}</select>`)}${field('Bezeichnung', inTxt('Bezeichnung', f ? f.Bezeichnung : '', 'z. B. Tank 2'))}</div>
+        <div class="two">${field('Standort', inTxt('Aufstellungsort', f ? f.Aufstellungsort : 'Keller', 'Keller'))}${field('Bemerkung', inTxt('Bemerkung', f ? f.Bemerkung : '', 'optional'))}</div>
+        <button class="btn" type="submit">Speichern</button>
+        ${f ? (f.Aktuelle_Weinnummer ? `<p class="note">Entfernen geht erst, wenn das Fass leer ist.</p>` : `<button class="btn sec" type="button" style="color:#A0281C" onclick="App.fassDel('${esc(nr)}')">Fass entfernen</button>`) : ''}
+        <button class="btn sec" type="button" onclick="${f ? `App.openFass('${esc(nr)}')` : 'App.closeSheet()'}">Abbrechen</button></form>`);
+  }
+  function fassEditSave(){
+    const fm = $('#frm'), fd = Object.fromEntries(new FormData(fm).entries()), alt = fm.dataset.nr, nr = alt || (fd.Behaelter_Nr || '').trim().toUpperCase();
+    const cap = num(fd.Fassungsvermoegen_L);
+    if (!nr) return formError('Bitte eine Fass-Nummer eintragen.');
+    if (!alt && fass(nr)) return formError('Die Nummer ' + nr + ' gibt es schon.');
+    if (!cap || cap <= 0) return formError('Bitte das Fassungsvermögen eintragen.');
+    const f = alt ? fass(alt) : null;
+    if (f && f.Aktuelle_Weinnummer && (num(f.Fuellstand_L) || 0) > cap) return formError(`Im Fass sind ${fmtL(num(f.Fuellstand_L))} – mehr als ${fmtL(cap)}. Bitte zuerst den Füllstand anpassen.`);
+    queueOp({ fass: [{ Behaelter_Nr: nr, Bezeichnung: fd.Bezeichnung || '', Material: fd.Material || '', Fassungsvermoegen_L: cap, Aufstellungsort: fd.Aufstellungsort || '', Bemerkung: fd.Bemerkung || '' }] }, alt ? 'Fass geändert' : 'Fass angelegt');
+    openFass(nr);
+  }
+  let fassDelArm = 0;
+  function fassDel(nr){
+    const f = fass(nr); if (!f || f.Aktuelle_Weinnummer) return;
+    if (Date.now() - fassDelArm > 4000) { fassDelArm = Date.now(); return toast('Nochmal tippen zum Entfernen – der Verlauf im Kellerbuch bleibt erhalten.'); }
+    queueOp({ del_fass: nr }, 'Fass ' + nr + ' entfernt'); closeSheet();
   }
 
   function openWein(wnr){
@@ -1042,6 +1091,7 @@ const App = (() => {
     (op.ps || []).forEach(a => { if (!S.snap.ps.some(x => x.PS_ID === a.PS_ID)) S.snap.ps.push(Object.assign({ _pending: true }, a)); });
     if (op.partie && !wein(op.partie.Weinnummer)) S.snap.partien.push(Object.assign({}, op.partie));
     if (op.register && !S.snap.register.some(r => r.Eintrag_ID === op.id)) S.snap.register.push(Object.assign({ Eintrag_ID: op.id, _pending: true }, op.register));
+    if (op.del_fass) S.snap.behaelter = S.snap.behaelter.filter(x => x.Behaelter_Nr !== op.del_fass);
     (op.fass || []).forEach(u => {
       let f = fass(u.Behaelter_Nr);
       if (!f) { f = { Behaelter_Nr: u.Behaelter_Nr }; S.snap.behaelter.push(f); }
@@ -1177,6 +1227,8 @@ const App = (() => {
     ['Grubbern','#7A5A45','g'],['Fräsen','#9A6B4A','g'],['Scheibenegge','#6E4E3A','g'],['Bodenbearbeitung','#86705C','g'],['Düngung','#6B5B9A','g'],
     ['Laubschnitt','#1F6E7A','z'],['Unterstockpflege','#A0522D','z'],['Pflanzenschutz','#2F6FB0','z']];
   // h = Handarbeit, z = Schlepper an der Zeile (Reihen), g = Schlepper in der Gasse (Boden)
+  const rangeTxt = ns => { ns = [...new Set(ns)].sort((a, b) => a - b); const out = []; for (let i = 0; i < ns.length; i++) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(j > i ? ns[i] + '–' + ns[j] : String(ns[i])); i = j; } return out.join(', '); };
+  const VORAUS = { 'Rebholz häckseln': 'Rebschnitt', 'Biegen/Anbinden': 'Rebschnitt' };
   const arbeitArt = a => (ARBEITEN.find(x => x[0] === a) || [0, 0, 'h'])[2];
   const isSchlepper = a => arbeitArt(a) !== 'h', isGasse = a => arbeitArt(a) === 'g';
   const arbeitFarbe = a => (ARBEITEN.find(x => x[0] === a) || [0,'#7A6A61'])[1];
@@ -1389,6 +1441,7 @@ const App = (() => {
     const stand = (S.ui.wbAnsicht || 'stand') === 'stand';
     const standChip = `<div class="chips" style="margin-bottom:4px"><button type="button" class="${stand ? 'on' : ''}" onclick="App.wbStandView()">📋 Stand – alles auf einen Blick</button></div>`;
     if (stand) return `${runningBanner()}${archivBanner()}<div class="section-title"><h2>Weinberge</h2>${saisonBtn()}</div>${wsw}
+      ${wbSchnell()}
       ${sortChips}${standChip}<details class="more" style="margin:4px 0 10px"><summary>Einzelne Arbeit ansehen (Reihen-Fortschritt)</summary>${arbeitChips('', 'wbViewArbeit')}</details>${viewWBStand(list, ha)}${leerBlock}
       <button class="btn sec" style="margin-top:14px" onclick="App.wbEdit()">+ Weinberg anlegen</button>`;
     let tot = 0, cov = 0;
@@ -1547,7 +1600,47 @@ const App = (() => {
       <div class="card">${list.map(w => `<button class="row" onclick="App.openWeinberg('${esc(w.Weinberg_ID)}')"><div class="main"><div class="title">${esc(w.Name)}</div><div class="sub">${esc(w.Rebsorte || '')} ${fmtHa(num(w.Flaeche_ha))}</div></div></button>`).join('') || '<div class="empty">Noch kein Weinberg angelegt.</div>'}</div>`);
     if (!isSchlepper(wbUI.arbeit)) return; wbUI.arbeit = 'Rebschnitt';
   }
-  function wbNewEntry(){
+  /* ---------- Schnell eintragen: „Was hast du gemacht?“ + „Weitermachen“ ---------- */
+  function wbWeiter(){
+    const sea = selSaison(); if (!sea.current) return [];
+    const seen = new Set(), out = [];
+    [...S.snap.arbeiten].filter(a => inSaison(a.Datum, sea) && !['Pflanzenschutz', 'Lese'].includes(a.Arbeit))
+      .sort((a, b) => String(b.Erfasst_am || b.Datum).localeCompare(String(a.Erfasst_am || a.Datum))).forEach(a => {
+        const k = a.Weinberg_ID + '|' + a.Arbeit; if (seen.has(k) || out.length >= 3) return; seen.add(k);
+        const w = wbById(a.Weinberg_ID); if (!w || !frame(w)) return;
+        const c = coverage(w, a.Arbeit, sea); if (c.done || c.pct >= 99.5) return;
+        out.push({ w, arbeit: a.Arbeit, pct: c.pct });
+      });
+    return out;
+  }
+  function wbSchnell(){
+    const wt = wbWeiter();
+    return `<button class="btn" style="margin:2px 0 10px" onclick="App.wbQuick()">＋ Was hast du gemacht?</button>
+      ${wt.map(x => `<button class="weiter" onclick="App.wbWeiterOpen('${esc(x.w.Weinberg_ID)}','${esc(x.arbeit)}')"><span style="font-size:22px">▶</span><span style="flex:1;min-width:0"><b>${esc(x.arbeit)} weitermachen</b><br><small>${esc(x.w.Name)}</small>
+        <div class="bar" style="margin-top:6px"><i style="width:${x.pct.toFixed(1)}%;background:${arbeitFarbe(x.arbeit)}"></i></div></span><span class="pc">${Math.round(x.pct)} %</span></button>`).join('')}`;
+  }
+  function wbWeiterOpen(id, arbeit){ wbUI.arbeit = arbeit; wbUI.marks = []; openWeinberg(id); }
+  function letzteArbeiten(){ const r = []; [...S.snap.arbeiten].sort((a, b) => String(b.Erfasst_am || b.Datum).localeCompare(String(a.Erfasst_am || a.Datum))).forEach(a => { if (a.Arbeit !== 'Pflanzenschutz' && ARBEITEN.some(x => x[0] === a.Arbeit) && !r.includes(a.Arbeit)) r.push(a.Arbeit); }); return r; }
+  function wbQuick(arbeit){
+    if (!arbeit) {
+      const last = letzteArbeiten().slice(0, 4);
+      return openSheet(`<h2>Was hast du gemacht?</h2><p class="lead">Arbeit wählen – danach den Weinberg.</p>
+        ${last.length ? `<div class="chiplbl">Zuletzt</div><div class="actions main4">${last.map(n => `<button class="act" onclick="App.wbQuick('${esc(n)}')"><span class="ico" style="width:22px;height:22px;border-radius:50%;background:${arbeitFarbe(n)};display:inline-block"></span>${esc(n)}</button>`).join('')}</div>` : ''}
+        ${arbeitChips('', 'wbQuick')}
+        <div class="grp">Sonst noch</div><div class="actions" style="grid-template-columns:1fr 1fr 1fr">
+          <button class="act" onclick="App.psForm()"><span class="ico">💧</span>Pflanzen&shy;schutz</button>
+          <button class="act" onclick="App.wbAufgForm('', '', true)"><span class="ico">⚠️</span>Schaden</button>
+          <button class="act" onclick="App.jobForm()"><span class="ico">🚜</span>Schlepper mit GPS</button></div>`);
+    }
+    const list = wbList().filter(w => w.Status !== 'unbestockt');
+    openSheet(`<h2>${esc(arbeit)}</h2><p class="lead">In welchem Weinberg?</p>
+      <div class="card">${list.map(w => { const c = frame(w) ? coverage(w, arbeit) : { pct: 0 };
+        return `<button class="row" onclick="App.wbWeiterOpen('${esc(w.Weinberg_ID)}','${esc(arbeit)}')"><span class="swatch" style="background:${arbeitFarbe(arbeit)};opacity:${c.pct >= 99.5 ? .35 : 1}"></span><div class="main"><div class="title">${esc(w.Name)}</div>
+          <div class="sub">${esc(w.Rebsorte || '')}${c.pct ? ' · ' + Math.round(c.pct) + ' % erledigt' : ''}${c.done ? ' · ✓ fertig' : ''}</div></div><div class="right">${Math.round(c.pct)} %</div></button>`; }).join('')}</div>
+      <button class="btn sec" style="margin-top:12px" onclick="App.wbQuick()">← andere Arbeit</button>`);
+  }
+  function wbNewEntry(){ return wbQuick(); }
+  function wbNewEntryAlt(){
     const list = wbList();
     openSheet(`<h2>Weinberg</h2><p class="lead">Was hast du gemacht?</p>
       <div class="actions" style="grid-template-columns:1fr 1fr">
@@ -1574,23 +1667,25 @@ const App = (() => {
     openSheet(`<h2>${esc(w.Name)}</h2>
       <p class="lead">${[esc(w.Lage || ''), w.Flurstueck ? 'Flst. ' + esc(w.Flurstueck) : '', esc(w.Rebsorte || ''), fmtHa(num(w.Flaeche_ha)), f ? f.rows.length + ' Reihen' : w.Status === 'unbestockt' ? 'unbestockt' : ''].filter(Boolean).join(' · ')}</p>${wzBadge(w.Weinberg_ID)}
       ${rv ? `<div class="running" style="background:#E7F0F8;color:var(--ink)">📍 <div><b>GPS-Spuren: ${esc(rv.arbeit || 'Pflanzenschutz')}</b><br><small>Prüfen, mit „Einzeln“ oder „Radieren“ korrigieren, dann speichern. ${(S.ui.psReview || []).length > 1 ? `(noch ${S.ui.psReview.length - 1} weitere)` : ''}</small></div></div>` : ''}
-      ${f ? `${rv ? '' : arbeitChips(wbUI.arbeit, 'wbArbeit')}
+      ${f ? `${rv ? '' : `<div class="prog" id="wbArbLbl" style="margin:0 0 6px"><span>Arbeit: <b style="color:${arbeitFarbe(wbUI.arbeit)}">${esc(wbUI.arbeit)}</b></span></div>
+        <details class="more" style="margin:0 0 8px"><summary>Andere Arbeit wählen</summary>${arbeitChips(wbUI.arbeit, 'wbArbeit')}</details>`}
       <div class="prog" id="wbProg"></div><div id="wbGps"></div>
       ${arch ? `<p class="note archnote" id="archFlag">📦 Archiv ${sea.label} – nur ansehen. <a href="#" onclick="event.preventDefault();App.setSaison(0)">Zur aktuellen Saison</a></p>` : ''}
       <div class="mapctl" id="wbTools"><button type="button" data-v="map" onclick="App.wbView('map')">Übersicht</button><button type="button" data-v="list" onclick="App.wbView('list')">Einzeln</button><button type="button" data-v="sat" onclick="App.wbView('sat')">🛰 Luftbild</button>
         <button type="button" id="wbErase" onclick="App.wbEraseToggle()">🧽 Radieren</button><button type="button" id="wbUndoBtn" onclick="App.wbUndo()">↶</button></div>
       <div class="wb-box" id="wbBox"></div>
+      <p class="note warn" id="wbVoraus" style="margin-top:8px" hidden></p>
       <p class="note" style="margin-top:8px" id="wbHelp">${wbUI.list ? '<b>Tippen</b> = ganze Reihe an/aus · <b>waagerecht ziehen</b> = nur ein Stück · hoch/runter = blättern.' : '<b>Quer</b> über die Reihen wischen = ganze Reihen · <b>längs</b> einer Reihe = nur ein Stück · <b>Tippen</b> = eine Reihe. Für einzelne Reihen und Stücke: „Einzeln“.'}</p>
       <form id="frm" onsubmit="event.preventDefault();App.wbSave()"><p id="frmErr" class="note warn" hidden></p>
-        <div class="two">${field('Datum', `<input name="Datum" type="date" value="${rv ? esc(rv.datum) : today()}" oninput="App.datSaisonHint(this)">`)}${field('Stunden', inNum('Stunden', rv && rv.stunden ? rv.stunden : null, 'optional'))}</div>
+        ${field('Datum', `<input name="Datum" type="date" value="${rv ? esc(rv.datum) : today()}" oninput="App.datSaisonHint(this)">`)}
         <p class="note warn" id="datHint" hidden></p>
-        ${field('Notiz', inTxt('Notiz', '', 'optional'))}
+        <details class="more" style="margin:0 0 10px" ${rv && rv.stunden ? 'open' : ''}><summary>Stunden / Notiz</summary><div class="two">${field('Stunden', inNum('Stunden', rv && rv.stunden ? rv.stunden : null, 'optional'))}${field('Notiz', inTxt('Notiz', '', 'optional'))}</div></details>
         <div class="btnrow"><button class="btn sec small" type="button" onclick="App.wbAll()">Ganzer Weinberg</button></div>
         <div id="wbFertig"></div>
         <button class="btn" type="submit" id="wbSaveBtn">Speichern</button></form>`
       : w.Status === 'unbestockt' ? `<p class="note">🌱 Unbestockte Fläche – keine Reihen. Wenn hier gepflanzt wird: unter „Umriss & Reihen“ die Reihen anlegen und speichern.</p>`
       : `<p class="note">Für diesen Weinberg sind noch keine Reihen angelegt. Zeichne den Umriss auf der Karte – oder trag unter „Daten bearbeiten“ einfach die Anzahl der Reihen ein.</p>`}
-      <div class="btnrow"><button class="btn sec small" onclick="App.openKarte('${esc(id)}')">🗺️ Umriss & Reihen</button><button class="btn sec small" onclick="App.wbEdit('${esc(id)}')">✏️ Daten bearbeiten</button></div>
+      <details class="more" style="margin-top:12px"><summary>⚙️ Weinberg verwalten (Umriss, Reihen, Daten)</summary><div class="btnrow" style="margin-top:8px"><button class="btn sec small" onclick="App.openKarte('${esc(id)}')">🗺️ Umriss & Reihen</button><button class="btn sec small" onclick="App.wbEdit('${esc(id)}')">✏️ Daten bearbeiten</button></div></details>
       ${planItems().filter(a => a.Weinberg_ID === id).map(a => { const all = planItems(a.Text); return `<p class="note" style="margin-top:12px">📋 Im Plan „${esc(a.Text)}“: Nr. ${all.indexOf(a) + 1} von ${all.length}</p>`; }).join('')}
       <div id="wbAufgBlock"><div class="log-day" style="margin-top:16px">⚠️ Offen in diesem Weinberg</div>
         ${wbOffen(id).length ? `<div class="card">${wbOffen(id).map(a => wbAufgRow(a, false)).join('')}</div>` : ''}
@@ -1602,7 +1697,8 @@ const App = (() => {
   function fertigBox(){ const el = $('#wbFertig'); if (!el) return; const w = wbById(wbUI.id), a = wbUI.arbeit;
     el.innerHTML = w && coverage(w, a).done ? `<p class="note" style="margin:8px 0">✓ ${esc(a)} ist in dieser Saison als abgeschlossen markiert. Zum Aufheben den Eintrag mit ✓ unten löschen.</p>`
       : `<label class="gpsopt"><input type="checkbox" name="fertig" onchange="App.wbDrawNow()"><span>✓ ${esc(a)} ist hier damit <b>abgeschlossen</b><br><small style="font-weight:400;color:var(--muted,#7A6A61)">z. B. wenn nur jede 2. Gasse bearbeitet wird – zählt dann als 100 %. Geht auch ohne Markierung.</small></span></label>`; }
-  function wbArbeit(a){ if (isGasse(a) !== isGasse(wbUI.arbeit)) wbUI.marks = []; wbUI.arbeit = a; document.querySelectorAll('#sheetBody .chips button').forEach(b => b.classList.toggle('on', b.textContent.trim() === a)); gpsBtn(); fertigBox(); wbDraw(); }
+  function wbArbeit(a){ if (isGasse(a) !== isGasse(wbUI.arbeit)) wbUI.marks = []; wbUI.arbeit = a;
+    const lb = $('#wbArbLbl'); if (lb) { lb.innerHTML = `<span>Arbeit: <b style="color:${arbeitFarbe(a)}">${esc(a)}</b></span>`; const d = lb.nextElementSibling; if (d && d.tagName === 'DETAILS') d.open = false; } document.querySelectorAll('#sheetBody .chips button').forEach(b => b.classList.toggle('on', b.textContent.trim() === a)); gpsBtn(); fertigBox(); wbDraw(); }
   function gpsBtn(){ const el = $('#wbGps'); if (!el) return; const a = wbUI.arbeit;
     el.innerHTML = !isSchlepper(a) || wbUI.review || !selSaison().current ? '' : a === 'Pflanzenschutz' ? `<button class="btn sec" onclick="App.psForm()">💧 Spritzung planen & mit GPS starten</button>`
       : `<button class="btn sec" onclick="App.jobForm('${a}')">🚜 ${esc(a)} mit GPS aufzeichnen</button>`; }
@@ -1633,6 +1729,10 @@ const App = (() => {
     $('#wbProg').innerHTML = `<span>${esc(wbUI.arbeit)} · ${selSaison().label}</span><span>${segs.length ? `<span style="color:${arbeitFarbe(wbUI.arbeit)};font-weight:700">+${Math.max(0, add).toFixed(0)} % neu</span> · ` : ''}<b>${Math.round(cov.pct)} %</b></span>`;
     document.querySelectorAll('#wbTools button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'sat' ? !!S.ui.wbSat && !wbUI.list : b.dataset.v === (wbUI.list ? 'list' : 'map')));
     const er = $('#wbErase'); if (er) er.classList.toggle('on', !!wbUI.erase);
+    const vh = $('#wbVoraus'), vor = VORAUS[wbUI.arbeit];
+    if (vh) { const vc = vor ? coverage(w, vor) : null;
+      vh.hidden = !vc || vc.pct >= 99.5;
+      if (vc && vc.pct < 99.5) vh.innerHTML = `ℹ️ Vorher kommt <b>${esc(vor)}</b> – der ist hier erst zu <b>${Math.round(vc.pct)} %</b> fertig${vc.map.size ? ` (angefangen: Reihe ${rangeTxt([...vc.map.keys()].map(i => i + 1))})` : ''}.`; }
     const und = $('#wbUndoBtn'); if (und) und.disabled = !wbUI.marks.length;
     const btn = $('#wbSaveBtn'), fc = document.querySelector('#frm [name=fertig]'), ok = segs.length || (fc && fc.checked); if (btn) { btn.disabled = !ok; btn.style.opacity = ok ? 1 : .45; btn.textContent = segs.length ? `Speichern (${neu.size} ${f.gasse ? 'Gasse' + (neu.size === 1 ? '' : 'n') : f.seiten ? (neu.size === 1 ? 'Laubwand' : 'Laubwände') : 'Reihe' + (neu.size === 1 ? '' : 'n')})` : 'Speichern'; }
     box.classList.toggle('erase', !!wbUI.erase); box.classList.toggle('list', !!wbUI.list);
@@ -2582,8 +2682,35 @@ const App = (() => {
       <button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}</small></span></button>
       <button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
       <button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !b.Storniert_am && !(b.Abgeholt_am && b.Bezahlt_am)).length)}</small></span></button>
-      ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}</div>`;
+      ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}
+      ${feedHTML()}</div>`;
   }
+  /* ---------- Was zuletzt passiert ist (alle Bereiche, wer und wann) ---------- */
+  function feedItems(){
+    const it = [], t = (a, b) => String(a || b || ''), who = v => v && v !== 'Web-App' ? v : '';
+    S.snap.register.forEach(r => it.push({ t: t(r.Erfasst_am, r.Datum), ico: '🍷', txt: `${r.Vorgangsart}${r.Weinnummer ? ' · ' + weinName(r.Weinnummer) : ''}${r.Stoff ? ' · ' + r.Stoff : ''}`, who: who(r.Erfasst_von) }));
+    S.snap.arbeiten.filter(a => a.Arbeit !== 'Pflanzenschutz').forEach(a => { const n = jparse(a.Reihen, []).length;
+      it.push({ t: t(a.Erfasst_am, a.Datum), ico: '🍇', txt: `${a.Arbeit} · ${a.Weinberg}${isFertig(a) ? ' · fertig' : n ? ' · ' + new Set(jparse(a.Reihen, []).map(x => x[0])).size + ' Reihen' : ''}`, who: who(a.Person) }); });
+    const ps = new Map(); S.snap.ps.forEach(r => { const k = r.Spritzung_ID || r.Datum; if (!ps.has(k)) ps.set(k, { t: t(r.Erfasst_am, r.Datum), wb: new Set(), who: who(r.Anwender) }); ps.get(k).wb.add(r.Weinberg); });
+    ps.forEach(e => it.push({ t: e.t, ico: '💧', txt: `Pflanzenschutz · ${e.wb.size} ${e.wb.size === 1 ? 'Weinberg' : 'Weinberge'}`, who: e.who }));
+    S.snap.lesegut.forEach(l => it.push({ t: t(l.Erfasst_am, l.Datum), ico: '🧺', txt: `Lese · ${l.Weinberg || l.Rebsorte || ''}`, who: who(l.Erfasst_von) }));
+    S.snap.aufgaben.filter(a => a.Kategorie !== 'Plan').forEach(a => { it.push({ t: t(a.Erstellt_am), ico: a.Weinberg_ID ? '⚠️' : '📝', txt: `${a.Weinberg_ID ? 'Gemeldet' : 'Aufgabe'}: ${a.Text}`, who: who(a.Erstellt_von) });
+      if (a.Erledigt_am) it.push({ t: t(a.Erledigt_am), ico: '✅', txt: `Erledigt: ${a.Text}`, who: who(a.Erledigt_von) }); });
+    S.snap.bestellungen.forEach(b => it.push({ t: t(b.Erfasst_am, b.Datum), ico: '🛒', txt: `Bestellung · ${b.Kunde || ''}`, who: who(b.Erfasst_von) }));
+    const norm = v => { if (/Z$|[+-]\d\d:?\d\d$/.test(v)) { const x = new Date(v); if (!isNaN(x)) return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); } return v; };
+    return it.filter(x => x.t).map(x => Object.assign(x, { t: norm(x.t) })).sort((a, b) => b.t.localeCompare(a.t));
+  }
+  function feedWann(v){
+    if (/Z$|[+-]\d\d:?\d\d$/.test(String(v))) { const x = new Date(v); if (!isNaN(x)) { const p2 = n => String(n).padStart(2, '0'); v = `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}T${p2(x.getHours())}:${p2(x.getMinutes())}`; } }
+    const d = String(v).slice(0, 10), tm = String(v).length > 10 ? String(v).slice(11, 16) : '', y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    return (d === today() ? 'heute' : d === y ? 'gestern' : fmtDate(d)) + (tm && d >= y ? ' ' + tm : '');
+  }
+  function feedHTML(alle){
+    const l = feedItems().slice(0, alle ? 60 : 6); if (!l.length) return '';
+    const rows = l.map(x => `<div class="row"><span>${x.ico}</span><div class="main"><div class="title" style="font-size:15px">${esc(x.txt)}</div><div class="sub">${feedWann(x.t)}${x.who ? ' · ' + esc(x.who) : ''}</div></div></div>`).join('');
+    return alle ? rows : `<div class="log-day" style="margin-top:20px">Zuletzt im Betrieb</div><div class="card">${rows}</div><button class="btn sec small" style="margin-top:8px" onclick="App.feedAlle()">Mehr anzeigen</button>`;
+  }
+  function feedAlle(){ openSheet(`<h2>Zuletzt im Betrieb</h2><p class="lead">Wer hat was eingetragen – Keller, Weinberg und Verkauf.</p><div class="card">${feedHTML(true)}</div><button class="btn sec" style="margin-top:14px" onclick="App.closeSheet()">Schließen</button>`); }
 
   /* =====================================================================
      VERKAUF: Flaschenlager, Kunden, Bestellungen
@@ -3447,7 +3574,7 @@ const App = (() => {
   }
 
   return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestStorno,
-    stoffListe, stoffForm, stoffSave, fotoPick, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
+    wbQuick, wbWeiterOpen, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
 </script>
