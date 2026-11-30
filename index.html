@@ -94,6 +94,7 @@ nav.tabs .fab svg{stroke:#fff;width:28px;height:28px}
   padding:8px 16px calc(20px + var(--safe-b));max-width:760px;margin:0 auto;-webkit-overflow-scrolling:touch}
 .sheet.on{transform:none}
 .grab{width:40px;height:5px;border-radius:3px;background:#CFC3B5;margin:4px auto 10px}
+.sheetx{position:sticky;top:0;float:right;z-index:3;width:38px;height:38px;margin:-4px -6px 0 8px;border:0;border-radius:50%;background:#E9E1D6;color:#4A3A33;font-size:22px;line-height:38px;text-align:center;cursor:pointer}
 .sheet h2{font-size:22px;margin-bottom:2px}
 .sheet .lead{color:var(--muted);margin:0 0 14px;font-size:14px}
 .hero{display:flex;gap:16px;align-items:center;background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:14px}
@@ -302,7 +303,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 <nav class="tabs" id="nav"></nav>
 
 <div class="backdrop" id="backdrop" onclick="App.closeSheet()"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><button class="sheetx" aria-label="Schließen" onclick="App.closeSheet()">×</button><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 <div id="printArea"></div>
 
@@ -364,7 +365,7 @@ const App = (() => {
     'Säuerung': 'Weinsäure zugeben – meldepflichtig.', 'Entsäuerung': 'Kaliumhydrogencarbonat oder Kalk.', 'Klärung/Schönung': 'Bentonit, Most-Pur, Gelatine, Erbsenprotein …',
     'Kupferbehandlung (Böckser)': 'Gegen Böckser: Kupzit (Kupfercitrat) oder Kupfersulfat – genau dosieren, danach abziehen/filtrieren.', 'Antioxidation (Ascorbinsäure)': 'Ascorbinsäure (Vitamin C) – höchstens 250 mg/l insgesamt.',
     'Stabilisierung': 'Weinstein- oder Eiweißstabilisierung, z. B. Metaweinsäure, CMC, Gummi arabicum.', 'Filtration': 'Filtrieren – Verlust in der Notiz festhalten.' };
-  const BEH_PASST = { 'Gärbeginn/Hefezugabe': /hefe(?!n?nähr)|fermivin|gärung/i, 'Hefenährstoffe/Gärhilfe': /nähr|dap|natuferm|siha|autolys|gärung/i, 'Enzymierung': /enzym|rapidase/i,
+  const BEH_PASST = { 'Schwefelung': /schwefel|sulfit|so2|so₂/i, 'Gärbeginn/Hefezugabe': /^(?!.*(nähr|dap|natuferm|siha|autolys)).*(hefe|fermivin|gärung)/i, 'Hefenährstoffe/Gärhilfe': /nähr|dap|natuferm|siha|autolys|gärung/i, 'Enzymierung': /enzym|rapidase/i,
     'Anreicherung': /anreicher|saccharose|zucker|rtk/i, 'Süßung': /süß|rtk|saccharose/i, 'Säuerung': /weinsäure|säuer/i, 'Entsäuerung': /entsäuer|hydrogencarbonat|calciumcarbonat|kalk/i,
     'Klärung/Schönung': /schön|klär|bentonit|most-pur|gelatine|protein|kohle/i, 'Kupferbehandlung (Böckser)': /kupfer|kupzit|böckser/i, 'Antioxidation (Ascorbinsäure)': /ascorb|asco|antiox/i,
     'Stabilisierung': /stabil|metaweinsäure|cmc|gummi/i, 'Filtration': /filtr|kieselgur/i };
@@ -373,8 +374,9 @@ const App = (() => {
     const re = BEH_PASST[v], txt = x => (x.Stoff || '') + ' ' + (x.Kategorie || '');
     const all = [...S.snap.stoffe].sort((a, b) => String(a.Stoff).localeCompare(String(b.Stoff), 'de')), o = x => `<option value="${esc(x.Stoff)}">${esc(x.Stoff)}${x.Einheit ? ' (' + esc(x.Einheit) + ')' : ''}</option>`;
     if (!re) return '<option value="">– ohne –</option>' + all.map(o).join('');
-    const pass = all.filter(x => re.test(txt(x))), rest = all.filter(x => !re.test(txt(x)));
-    return '<option value="">– ohne –</option>' + (pass.length ? `<optgroup label="Passend">${pass.map((x, i) => i ? o(x) : o(x).replace('<option ', '<option selected ')).join('')}</optgroup>` : '') + `<optgroup label="Alle anderen">${rest.map(o).join('')}</optgroup>`;
+    const pass = all.filter(x => re.test(txt(x)));
+    if (!pass.length) return '<option value="">– ohne –</option>' + all.map(o).join('');
+    return '<option value="">– ohne –</option>' + `<optgroup label="Passend">${pass.map((x, i) => i ? o(x) : o(x).replace('<option ', '<option selected ')).join('')}</optgroup>`;
   }
   const pass = (stoffName, v) => { const re = BEH_PASST[v], x = stoff(stoffName) || { Stoff: stoffName }; return !re || re.test((x.Stoff || '') + ' ' + (x.Kategorie || '')); };
   function behWahl(sel){ const v = sel.value, st = $('#frm [name=Stoff]'), h = $('#behHilfe');
@@ -665,6 +667,7 @@ const App = (() => {
     return `<div class="section-title"><h2>Mehr</h2></div>
       <div class="grp">Drucken</div><div class="card">
         <button class="row" onclick="App.printMenu()"><div class="main"><div class="title">🖨️ Drucken / PDF</div><div class="sub">Kellerbuch, Pflanzenschutz, Tagebuch, Lese, Lager, Fass-Etiketten …</div></div></button>
+        <button class="row" onclick="App.newsAlle()"><div class="main"><div class="title">📰 Neuigkeiten</div><div class="sub">Rebschutzhinweise, KIS (Keller), Newsletter</div></div></button>
         <button class="row" onclick="App.feedAlle()"><div class="main"><div class="title">🕘 Zuletzt im Betrieb</div><div class="sub">Wer hat was eingetragen</div></div></button></div>
       <div class="grp">Stammdaten</div><div class="card">
         <button class="row" onclick="App.fassEdit('')"><div class="main"><div class="title">🛢️ Fass anlegen</div><div class="sub">Ändern und Entfernen direkt im Fass unter „⚙️ Fass bearbeiten“</div></div></button>
@@ -887,7 +890,7 @@ const App = (() => {
 
   const FORMS = {
     schwefeln: nr => ({ title:'Schwefeln', lead:'Kaliumdisulfit oder anderes Schwefelmittel zugeben.', html:
-      fassPick(nr) + inDate() + `<div class="two">${field('Mittel', `<select name="Stoff">${optStoffe('Kaliumdisulfit')}</select>`)}${field('Menge', inNum('Stoffmenge', null, 'z. B. 50'))}</div>`
+      fassPick(nr) + inDate() + `<div class="two">${field('Mittel', `<select name="Stoff">${optStoffeFuer('Schwefelung')}</select>`)}${field('Menge', inNum('Stoffmenge', null, 'z. B. 50'))}</div>`
       + `<div class="two">${field('Freie SO₂ vorher', inNum('so2vor', null, 'mg/l'), '(optional)')}${field('Freie SO₂ nachher', inNum('so2nach', null, 'mg/l'), '(optional)')}</div>`
       + field('Notiz', inTxt('Notiz','', 'optional')) }),
 
@@ -973,6 +976,11 @@ const App = (() => {
     const fd = Object.fromEntries(new FormData($('#frm')).entries());
     const now = new Date().toISOString();
     const base = { Datum: fd.Datum || today(), Erfasst_am: now, Erfasst_von: S.name || 'Web-App' };
+    if ((kind === 'behandlung' || kind === 'schwefeln') && fd.Stoff) {
+      const v = kind === 'schwefeln' ? 'Schwefelung' : fd.Vorgangsart, re = BEH_PASST[v], x = stoff(fd.Stoff) || { Stoff: fd.Stoff };
+      if (re && S.snap.stoffe.some(y => re.test((y.Stoff || '') + ' ' + (y.Kategorie || ''))) && !re.test((x.Stoff || '') + ' ' + (x.Kategorie || '')))
+        return formError(`„${fd.Stoff}“ passt nicht zu „${v}“. Bitte die passende Behandlung wählen.`);
+    }
     let op;
     try { op = build(kind, fd, base); } catch (e) { return formError(e.message); }
     op.id = uid(); op.kind = kind; op.at = now;
@@ -2233,6 +2241,7 @@ const App = (() => {
     return `${runningBanner()}${curJob() ? `<div class="liveslot">${liveHTML()}</div>` : ''}
       ${(S.ui.psReview || []).length ? `<button class="btn" style="margin-bottom:14px" onclick="App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length} Weinberg${S.ui.psReview.length === 1 ? '' : 'e'})</button>` : ''}
       ${archivBanner()}<div class="section-title"><h2>Pflanzenschutz</h2>${saisonBtn()}</div>${saisonSwitch()}
+      ${newsList('Rebschutz')[0] ? `<div class="card" style="margin-bottom:12px">${newsRow(newsList('Rebschutz')[0])}</div>` : ''}
       ${busy || !selSaison().current ? '' : `<button class="btn" style="margin-bottom:14px" onclick="App.psForm()">💧 Spritzung planen & starten</button>`}
       <details class="more" style="margin:0 0 6px"><summary>⏳ Wartezeiten bis zur Lese</summary>${wzAmpel() || '<p class="note">Noch kein Pflanzenschutz eingetragen.</p>'}</details>
       <div class="section-title" style="margin-top:22px"><h2>💧 Pflanzenschutz-Doku</h2><button class="saisonbtn" onclick="App.printMenu()">🖨️ ${groups.size}</button></div>
@@ -2722,6 +2731,25 @@ const App = (() => {
   }
 
   /* ---------- Startseite ---------- */
+  /* ---------- Neuigkeiten (aus dem Gmail-Label „Keller-App News“: Rebschutzhinweise, KIS, Newsletter) ---------- */
+  const newsList = kat => (S.snap.news || []).filter(n => !kat || n.Kategorie === kat).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
+  const newsNeu = n => !(S.ui.newsGelesen || []).includes(n.News_ID);
+  function newsRow(n){ return `<button class="row" onclick="App.newsOpen('${esc(n.News_ID)}')"><span style="font-size:20px">${n.Kategorie === 'Rebschutz' ? '💧' : n.Kategorie === 'Keller' ? '🍷' : '📰'}</span><div class="main">
+      <div class="title" style="font-size:15px">${newsNeu(n) ? '<span style="color:#B3261E">● </span>' : ''}${esc(n.Betreff || '')}</div><div class="sub">${fmtDate(n.Datum)} · ${esc(n.Absender || '')}${n.Anhang_ID ? ' · 📎 PDF' : ''}</div></div></button>`; }
+  function newsBlock(kat, titel, max){
+    const l = newsList(kat).slice(0, max || 3); if (!l.length) return '';
+    return `<div class="log-day" style="margin-top:16px">${titel}</div><div class="card">${l.map(newsRow).join('')}</div>`;
+  }
+  function newsOpen(id){
+    const n = (S.snap.news || []).find(x => x.News_ID === id); if (!n) return;
+    S.ui.newsGelesen = [...new Set([...(S.ui.newsGelesen || []), id])].slice(-500); save();
+    if (n.Anhang_ID) { window.open('https://drive.google.com/file/d/' + encodeURIComponent(n.Anhang_ID) + '/view', '_blank'); render(); return; }
+    openSheet(`<h2>${esc(n.Betreff || '')}</h2><p class="lead">${fmtDate(n.Datum)} · ${esc(n.Absender || '')}</p><div class="card" style="padding:12px 14px;white-space:pre-wrap;font-size:14px;line-height:1.5">${esc(n.Text || '')}</div>`);
+    render();
+  }
+  function newsAlle(){ const l = newsList();
+    openSheet(`<h2>📰 Neuigkeiten</h2><p class="lead">Rebschutzhinweise, Keller-Infos (KIS) und Newsletter aus deinem Gmail-Label „Keller-App News“.</p>
+      ${l.length ? `<div class="card">${l.map(newsRow).join('')}</div>` : '<div class="empty">Noch nichts da. Einrichtung: siehe Anleitung.</div>'}`); }
   function viewHome(){
     const h = new Date().getHours(), gruss = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend';
     const bel = S.snap.behaelter.filter(f => f.Aktuelle_Weinnummer), liter = bel.reduce((s, f) => s + (num(f.Fuellstand_L) || 0), 0);
@@ -2733,6 +2761,7 @@ const App = (() => {
       <button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
       <button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !b.Storniert_am && !(b.Abgeholt_am && b.Bezahlt_am)).length)}</small></span></button>
       ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}
+      ${newsBlock('', '📰 Neuigkeiten', 3)}${(S.snap.news || []).length ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
       ${feedHTML()}</div>`;
   }
   /* ---------- Was zuletzt passiert ist (alle Bereiche, wer und wann) ---------- */
@@ -3624,7 +3653,7 @@ const App = (() => {
   }
 
   return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestStorno,
-    wbQuick, wbWeiterOpen, setSaisonTab, behWahl, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
+    wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
 </script>
