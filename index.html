@@ -3096,7 +3096,10 @@ const App = (() => {
   const kasseFrei = () => istKasse() && !!S.kasseHash && S.kasseHash === einstW('kasse_pin');
   async function pinHash(pin){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kraft-kasse:' + pin)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   const bestStatus = b => b.Storniert_am ? 'storniert' : b.Abgeholt_am && (nurPriv(b) || (b.Bezahlt_am && !kasseOffen(b))) ? 'erledigt' : b.Abgeholt_am && b.Bezahlt_am ? 'kasse' : b.Abgeholt_am ? 'abgeholt' : b.Bezahlt_am ? 'bezahlt' : 'offen';
-  const STATUS_TXT = { kasse: 'bezahlt · noch nicht in der Kasse', offen: 'bestellt', abgeholt: 'abgeholt · offen zu zahlen', bezahlt: 'bezahlt · noch abholen', erledigt: 'erledigt', storniert: 'storniert' };
+  const UEBERGABE = [['Abholung', '🏠', 'Abholung bei uns', 'Abgeholt'], ['Lieferung', '🚚', 'Wir liefern', 'Geliefert'], ['Mitnahme', '🎒', 'Mitnehmen (z. B. Arbeit)', 'Übergeben'], ['Versand', '📦', 'Versand per Paket', 'Verschickt']];
+  const ueb = b => UEBERGABE.find(u => u[0] === (b.Uebergabe || 'Abholung')) || UEBERGABE[0];
+  const bestNamen = () => [...new Set([S.name, kasseName(), ...S.snap.bestellungen.flatMap(b => [b.Zustaendig, b.Erfasst_von, b.Bezahlt_an, b.Uebergeben_von])].map(x => String(x || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const STATUS_TXT = { kasse: 'bezahlt · noch nicht in der Kasse', offen: 'bestellt', abgeholt: 'übergeben · noch nicht bezahlt', bezahlt: 'bezahlt · noch nicht übergeben', erledigt: 'erledigt', storniert: 'storniert' };
   function reserviertPriv(pr){ return S.snap.bestellungen.filter(b => !b.Abgeholt_am && !b.Storniert_am).reduce((s, b) => s + bestPos(b).filter(p => p.priv && p.name === pr).reduce((x, p) => x + (num(p.n) || 0), 0), 0); }
   function reserviert(id){ return S.snap.bestellungen.filter(b => !b.Abgeholt_am && !b.Storniert_am).reduce((s, b) => s + bestPos(b).filter(p => p.a === id).reduce((x, p) => x + (num(p.n) || 0), 0), 0); }
   const kunde = id => S.snap.kunden.find(k => k.Kunde_ID === id);
@@ -3188,11 +3191,15 @@ const App = (() => {
     const all = [...S.snap.bestellungen].sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)) || String(b.Erfasst_am || '').localeCompare(String(a.Erfasst_am || '')));
     const card = b => { const st = bestStatus(b), pos = bestPos(b);
       return `<button class="row" onclick="App.openBest('${esc(b.Bestellung_ID)}')"><div class="main"><div class="title">${esc(b.Kunde || 'ohne Name')}</div>
-        <div class="sub">${fmtDate(b.Datum)}${b.Abholung_geplant ? ' · Abholung ' + fmtDate(b.Abholung_geplant) : ''} · ${pos.map(p => `${posTxt(p)}`).join(', ')}</div>
+        <div class="sub">${fmtDate(b.Datum)}${b.Abholung_geplant ? ` · ${ueb(b)[1]} ${ueb(b)[0] === 'Abholung' ? 'Abholung' : ueb(b)[0]} ${fmtDate(b.Abholung_geplant)}` : b.Uebergabe && b.Uebergabe !== 'Abholung' ? ' · ' + ueb(b)[1] + ' ' + ueb(b)[0] : ''}${b.Zustaendig ? ' · 👤 ' + esc(b.Zustaendig) : ''} · ${pos.map(p => `${posTxt(p)}`).join(', ')}</div>
         <span class="chip st-${st}">${STATUS_TXT[st]}</span>${b._pending ? '<div class="pending">⟳ wartet auf Übertragung</div>' : ''}</div><div class="right">${nurPriv(b) ? '<small>privat</small>' : fmtEur(b.Summe)}</div></button>`; };
-    const offen = all.filter(b => ['offen', 'abgeholt', 'bezahlt', 'kasse'].includes(bestStatus(b)));
-    const fertig = all.filter(b => !offen.includes(b)).slice(0, 40);
+    const mine = !!S.ui.bestMine && !!S.name;
+    const offenAlle = all.filter(b => ['offen', 'abgeholt', 'bezahlt', 'kasse'].includes(bestStatus(b)));
+    const offen = mine ? offenAlle.filter(b => String(b.Zustaendig || '').toLowerCase() === S.name.trim().toLowerCase()) : offenAlle;
+    const nMine = S.name ? offenAlle.filter(b => String(b.Zustaendig || '').toLowerCase() === S.name.trim().toLowerCase()).length : 0;
+    const fertig = all.filter(b => !offenAlle.includes(b)).slice(0, 40);
     return `${geldUnterwegs()}<div class="section-title"><h2>Offene Bestellungen</h2><small>${offen.length}</small></div>
+      ${S.name && (nMine || mine) ? `<div class="chips" style="margin-bottom:10px"><button class="${!mine ? 'on' : ''}" onclick="App.bestMine(false)">Alle</button><button class="${mine ? 'on' : ''}" onclick="App.bestMine(true)">👤 Meine (${nMine})</button></div>` : ''}
       <div class="card">${offen.map(card).join('') || '<div class="empty">Keine offenen Bestellungen.</div>'}</div>
       <button class="btn" style="margin-top:14px" onclick="App.bestForm()">+ Neue Bestellung</button>
       ${fertig.length ? `<div class="section-title" style="margin-top:22px"><h2>Erledigt</h2><small>letzte ${fertig.length}</small></div><div class="card">${fertig.map(card).join('')}</div>` : ''}`;
@@ -3206,7 +3213,9 @@ const App = (() => {
       <form id="frm" oninput="App.bestCalc()" onsubmit="event.preventDefault();App.bestSave('${esc(id || '')}')"><p id="frmErr" class="note warn" hidden></p>
         ${field('Kunde', `<select name="Kunde_ID" onchange="App.bestKunde(this)"><option value="">– Kunde wählen –</option><option value="__neu">+ neuer Kunde</option>${kn.map(k => `<option value="${esc(k.Kunde_ID)}" ${k.Kunde_ID === b.Kunde_ID ? 'selected' : ''}>${esc(k.Name)}</option>`).join('')}</select>`)}
         <div id="neuKunde" style="display:none"><div class="two">${field('Name', inTxt('kName', '', 'Vor- und Nachname'))}${field('Telefon', `<input name="kTel" type="tel" placeholder="optional">`)}</div></div>
-        <div class="two">${field('Bestellt am', `<input name="Datum" type="date" value="${esc(String(b.Datum || today()).slice(0, 10))}">`)}${field('Abholung geplant', `<input name="Abholung_geplant" type="date" value="${esc(String(b.Abholung_geplant || '').slice(0, 10))}">`, '(optional)')}</div>
+        <div class="two">${field('Bestellt am', `<input name="Datum" type="date" value="${esc(String(b.Datum || today()).slice(0, 10))}">`)}${field('Übergabe geplant am', `<input name="Abholung_geplant" type="date" value="${esc(String(b.Abholung_geplant || '').slice(0, 10))}">`, '(optional)')}</div>
+        <div class="two">${field('Wie kommt es zum Kunden?', `<select name="Uebergabe">${UEBERGABE.map(u => `<option value="${u[0]}" ${u[0] === (b.Uebergabe || 'Abholung') ? 'selected' : ''}>${u[1]} ${u[2]}</option>`).join('')}</select>`)}
+          ${field('Wer kümmert sich?', `<input name="Zustaendig" list="bestNamen" value="${esc(b.Zustaendig || '')}" placeholder="z. B. Karsten" autocomplete="off"><datalist id="bestNamen">${bestNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`, '(optional)')}</div>
         <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Weine</label>
         <div class="card">${arts.map(a => { const p = pos.get(a.Artikel_ID) || {}; const frei = bestandFl(a.Artikel_ID) - reserviert(a.Artikel_ID) + (num(p.n) || 0);
           return `<div class="row posrow"><div class="main"><div class="title">${esc(a.Name)}</div><div class="sub">${frei} frei${a.Preis ? ' · ' + fmtEur(a.Preis) : ''}</div></div>
@@ -3217,7 +3226,7 @@ const App = (() => {
           return `<div class="row posrow"><div class="main"><div class="title">${esc(pr)}</div><div class="sub">${st.zu ? frei + ' frei' : 'privat'}</div></div>
             <input name="q_${i}" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${pp.n || ''}" class="qty"></div>`; }).join('')}</div>
         <p class="note" id="bestSum" style="margin:10px 2px"></p>
-        ${field('Notiz', inTxt('Notiz', b.Notiz, 'z. B. holt Samstag ab'))}
+        ${field('Notiz', inTxt('Notiz', b.Notiz, 'z. B. nimmt Karsten mit auf die Arbeit'))}
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
     bestCalc();
   }
@@ -3243,7 +3252,7 @@ const App = (() => {
     else return formError('Bitte einen Kunden wählen oder neu anlegen.');
     const old = (id && S.snap.bestellungen.find(x => x.Bestellung_ID === id)) || {};
     const b = Object.assign({}, old, { Bestellung_ID: id || 'B-' + uid().slice(0, 8), Datum: fd.Datum || today(), Kunde_ID: kid, Kunde: kname, Positionen: JSON.stringify(pos),
-      Summe: +sum.toFixed(2), Abholung_geplant: fd.Abholung_geplant || '', Notiz: fd.Notiz || '', Erfasst_von: old.Erfasst_von || S.name || '', Erfasst_am: old.Erfasst_am || new Date().toISOString() });
+      Summe: +sum.toFixed(2), Abholung_geplant: fd.Abholung_geplant || '', Uebergabe: fd.Uebergabe || 'Abholung', Zustaendig: (fd.Zustaendig || '').trim(), Notiz: fd.Notiz || '', Erfasst_von: old.Erfasst_von || S.name || '', Erfasst_am: old.Erfasst_am || new Date().toISOString() });
     delete b._pending; op.bestellung = b;
     queueOp(op, 'Bestellung gespeichert');
     openBest(b.Bestellung_ID);
@@ -3251,16 +3260,21 @@ const App = (() => {
   function openBest(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
     const st = bestStatus(b), pos = bestPos(b), k = kunde(b.Kunde_ID) || {};
-    openSheet(`<h2>${esc(b.Kunde || 'Bestellung')}</h2><p class="lead"><span class="chip st-${st}">${STATUS_TXT[st]}</span> · vom ${fmtDate(b.Datum)}${b.Abholung_geplant ? ' · Abholung ' + fmtDate(b.Abholung_geplant) : ''}</p>
+    const u = ueb(b);
+    openSheet(`<h2>${esc(b.Kunde || 'Bestellung')}</h2><p class="lead"><span class="chip st-${st}">${STATUS_TXT[st]}</span> · vom ${fmtDate(b.Datum)}<br>${u[1]} ${u[2]}${b.Abholung_geplant ? ' · geplant ' + fmtDate(b.Abholung_geplant) : ''}${b.Zustaendig ? ' · 👤 ' + esc(b.Zustaendig) : ''}</p>
       <div class="card">${pos.map((p, i) => { const pe = p.priv && privList().find(x => x.Privat_ID === id + '-p' + i);
           return p.priv ? `<div class="row"><div class="main"><div class="title">${p.n} × 🧃 ${esc(p.name)}</div><div class="sub">privat – zählt nicht zum Umsatz${pe ? ' · bekommen: ' + (esc(privGeg(pe)) || 'nichts') : ''}</div></div>${pe ? `<button class="btn sec small" style="width:auto;margin:0" onclick="App.privForm('${esc(pe.Privat_ID)}')">${privGeg(pe) ? 'ändern' : 'Was bekommen?'}</button>` : ''}</div>`
           : `<div class="row"><div class="main"><div class="title">${p.n} × ${esc(p.name || artName(p.a))}</div><div class="sub">${p.p != null ? fmtEur(p.p) + ' je Flasche' : ''}</div></div><div class="right">${p.p != null ? fmtEur(p.p * p.n) : ''}</div></div>`; }).join('')}
+        ${b.Lieferkosten_Kunde === 'ja' && num(b.Lieferkosten) ? `<div class="row"><div class="main"><div class="title">${u[1]} ${u[0] === 'Versand' ? 'Versand' : 'Lieferung'}</div></div><div class="right">${fmtEur(b.Lieferkosten)}</div></div>` : ''}
         ${pos.some(p => !p.priv && p.p != null) ? `<div class="row"><div class="main"><b>Summe</b></div><div class="right"><b>${fmtEur(b.Summe)}</b></div></div>` : ''}</div>
       ${b.Notiz ? `<p class="note">${esc(b.Notiz)}</p>` : ''}
       ${k.Telefon ? `<p class="note">📞 <a href="tel:${esc(k.Telefon)}">${esc(k.Telefon)}</a></p>` : ''}
       ${st === 'storniert' ? '' : `
-        ${!b.Abgeholt_am && pos.some(p => p.priv) ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div class="two">${field('🧃 Für den Saft bekommen', '<input id="pvEur" type="number" inputmode="decimal" step="any" placeholder="€ – leer = nichts">')}${field('oder', '<input id="pvTxt" placeholder="z. B. Eier">')}</div></div>` : ''}
-      ${b.Abgeholt_am ? `<p class="note">✓ Abgeholt am ${fmtDate(b.Abgeholt_am)}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}</p>` : `<button class="btn" onclick="App.bestAbgeholt('${esc(id)}')">✓ Abgeholt${nurPriv(b) ? '' : ' – Flaschen ausbuchen'}</button>`}
+        ${!b.Abgeholt_am && pos.some(p => p.priv) ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div style="font-weight:700;margin-bottom:6px">🧃 Für den Saft bekommen</div>
+        ${pos.map((p, i) => p.priv ? `<div class="two">${field(p.n + ' × ' + esc(p.name), `<input id="pvEur_${i}" type="number" inputmode="decimal" step="any" placeholder="€ – leer = nichts">`)}${field('oder', `<input id="pvTxt_${i}" placeholder="z. B. Eier">`)}</div>` : '').join('')}</div>` : ''}
+      ${!b.Abgeholt_am && u[0] !== 'Abholung' ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div class="two">${field(u[1] + ' Kosten ' + (u[0] === 'Versand' ? 'für den Versand' : 'für die Lieferung'), '<input id="lkEur" type="number" inputmode="decimal" step="any" placeholder="€ – leer = keine">', 'z. B. Sprit, Porto')}
+          ${field('Zahlt der Kunde?', '<select id="lkKunde"><option value="">nein – unsere Kosten</option><option value="ja">ja – kommt auf die Rechnung</option></select>')}</div></div>` : ''}
+      ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : `<button class="btn" onclick="App.bestAbgeholt('${esc(id)}')">✓ ${u[3]}${nurPriv(b) ? '' : ' – Flaschen ausbuchen'}</button>`}
         ${nurPriv(b) ? '' : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
           ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'])">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
           ${kasseOffen(b) && (istKasse() || (b.Bezahlt_an && b.Bezahlt_an === S.name)) ? `<button class="btn sec" onclick="App.bestUnbezahlt('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
@@ -3274,16 +3288,16 @@ const App = (() => {
   function bestAbgeholt(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || b.Abgeholt_am) return;
     const now = new Date().toISOString();
-    const eurIn = $('#pvEur') ? num($('#pvEur').value) : null, txtIn = $('#pvTxt') ? $('#pvTxt').value.trim() : '';
-    const pv = bestPos(b).map((p, i) => p.priv ? { Privat_ID: `${id}-p${i}`, Datum: today(), Produkt: p.name, Art: 'Abgabe', Name: b.Kunde || '', Menge: p.n, Gegeben_EUR: '', Gegeben_Text: '', Notiz: 'aus Bestellung', Erfasst_am: now, Erfasst_von: S.name || '' } : null).filter(Boolean);
-    // Betrag nach Flaschen auf die Säfte verteilen (Summe bleibt exakt)
-    if (pv.length && eurIn) { const n = pv.reduce((x, e) => x + e.Menge, 0); let rest = Math.round(eurIn * 100);
-      pv.forEach((e, i) => { const c = i === pv.length - 1 ? rest : Math.round(eurIn * 100 * e.Menge / n); rest -= c; e.Gegeben_EUR = c / 100; }); }
-    if (pv.length && txtIn) pv[0].Gegeben_Text = txtIn;
+    const vEur = i => { const e = $('#pvEur_' + i); return e && e.value !== '' ? num(e.value) : ''; }, vTxt = i => { const e = $('#pvTxt_' + i); return e ? e.value.trim() : ''; };
+    const pv = bestPos(b).map((p, i) => p.priv ? { Privat_ID: `${id}-p${i}`, Datum: today(), Produkt: p.name, Art: 'Abgabe', Name: b.Kunde || '', Menge: p.n, Gegeben_EUR: vEur(i), Gegeben_Text: vTxt(i), Notiz: 'aus Bestellung', Erfasst_am: now, Erfasst_von: S.name || '' } : null).filter(Boolean);
     const fl = bestPos(b).map((p, i) => { if (p.priv) return null; const a = artikel(p.a) || {}; return { Bewegung_ID: `${id}-${i}`, Datum: today(), Artikel_ID: p.a, Artikel: p.name || a.Name || '', Weinnummer: a.Weinnummer || '', Groesse_L: a.Groesse_L || '',
       Anzahl: -Math.abs(p.n), Art: 'Verkauf', Bestellung_ID: id, Kunde: b.Kunde || '', Erfasst_am: now, Erfasst_von: S.name || '' }; }).filter(Boolean);
-    bestUpd(id, { Abgeholt_am: today() }, pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl }, pv.length ? 'Abgeholt – Saft steht in der Privat-Liste' : 'Abgeholt – Flaschen ausgebucht');
+    const lk = $('#lkEur') && $('#lkEur').value !== '' ? num($('#lkEur').value) : null, lkK = $('#lkKunde') && $('#lkKunde').value === 'ja' && lk ? 'ja' : '';
+    const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '' };
+    if (lk) { patch.Lieferkosten = lk; patch.Lieferkosten_Kunde = lkK; if (lkK) patch.Summe = +((num(b.Summe) || 0) + lk).toFixed(2); }
+    bestUpd(id, patch, pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl }, ueb(b)[3] + (pv.length ? ' – Saft steht in der Privat-Liste' : ' – Flaschen ausgebucht'));
   }
+  function bestMine(on){ S.ui.bestMine = on; save(); render(); }
   function bestBezahlt(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
     openSheet(`<h2>💶 Geld erhalten</h2><p class="lead">${esc(b.Kunde || '')}${num(b.Summe) ? ' · <b>' + fmtEur(b.Summe) + '</b>' : ''}</p>
@@ -3755,8 +3769,8 @@ const App = (() => {
       const gr = [['Noch offen', b => !['erledigt', 'storniert'].includes(bestStatus(b))], ['Erledigt', b => bestStatus(b) === 'erledigt'], ['Storniert', b => bestStatus(b) === 'storniert']];
       const eur = l => fmtEur(l.reduce((s2, b) => s2 + (num(b.Summe) || 0), 0));
       return printDoc('Bestellungen', sub + ' · ' + rows.length + ' Bestellungen · ' + eur(rows.filter(b => !b.Storniert_am)) + ' (ohne storniert)', gr.map(([t, fn]) => { const l = rows.filter(fn); if (!l.length) return '';
-        return `<div class="pq"><h2>${t} (${l.length})</h2>` + ptable(['Datum', 'Kunde', 'Weine', 'Summe', 'Status', 'Abgeholt', 'Bezahlt'],
-          l.map(b => [fmtDate(b.Datum), esc(b.Kunde || ''), bestPos(b).map(p => `${posTxt(p)}`).join('<br>'), fmtEur(b.Summe), STATUS_TXT[bestStatus(b)], fmtDate(b.Abgeholt_am), fmtDate(b.Bezahlt_am)]),
+        return `<div class="pq"><h2>${t} (${l.length})</h2>` + ptable(['Datum', 'Kunde', 'Weine', 'Summe', 'Status', 'Übergabe', 'Wer', 'Kosten', 'Bezahlt'],
+          l.map(b => [fmtDate(b.Datum), esc(b.Kunde || ''), bestPos(b).map(p => `${posTxt(p)}`).join('<br>'), fmtEur(b.Summe), STATUS_TXT[bestStatus(b)], ueb(b)[0] + (b.Abgeholt_am ? ' ' + fmtDate(b.Abgeholt_am) : ''), esc(b.Zustaendig || b.Uebergeben_von || ''), num(b.Lieferkosten) ? fmtEur(b.Lieferkosten) + (b.Lieferkosten_Kunde === 'ja' ? ' (Kunde)' : '') : '', fmtDate(b.Bezahlt_am)]),
           ['', 'Summe', '', eur(l), '', '', '']) + '</div>'; }).join('') || '<p>Keine Bestellungen im Zeitraum.</p>');
     }
   }
@@ -3798,9 +3812,9 @@ const App = (() => {
   function printBest(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
     const k = kunde(b.Kunde_ID) || {}, pos = bestPos(b);
-    printDoc(b.Abgeholt_am ? 'Lieferschein' : 'Abholschein', `Nr. ${esc(b.Bestellung_ID)} · bestellt ${fmtDate(b.Datum)}${b.Abgeholt_am ? ' · abgeholt ' + fmtDate(b.Abgeholt_am) : ''}`,
+    printDoc(ueb(b)[0] === 'Abholung' ? 'Abholschein' : 'Lieferschein', `Nr. ${esc(b.Bestellung_ID)} · bestellt ${fmtDate(b.Datum)}${b.Abgeholt_am ? ' · ' + ueb(b)[3].toLowerCase() + ' ' + fmtDate(b.Abgeholt_am) : ''}`,
       `<div class="paddr"><b>${esc(b.Kunde || '')}</b>${k.Adresse ? '<br>' + esc(k.Adresse) : ''}${k.Telefon ? '<br>' + esc(k.Telefon) : ''}</div>`
-      + ptable(['Anzahl', 'Wein', 'Einzelpreis', 'Gesamt'], pos.map(p => [p.n, esc(p.name || artName(p.a)) + (p.priv ? ' (privat)' : ''), p.priv ? '' : fmtEur(p.p), !p.priv && p.p != null ? fmtEur(p.p * p.n) : '']), ['', 'Summe', '', fmtEur(b.Summe)])
+      + ptable(['Anzahl', 'Wein', 'Einzelpreis', 'Gesamt'], pos.map(p => [p.n, esc(p.name || artName(p.a)) + (p.priv ? ' (privat)' : ''), p.priv ? '' : fmtEur(p.p), !p.priv && p.p != null ? fmtEur(p.p * p.n) : '']).concat(b.Lieferkosten_Kunde === 'ja' && num(b.Lieferkosten) ? [['', ueb(b)[0] === 'Versand' ? 'Versand' : 'Lieferung', '', fmtEur(b.Lieferkosten)]] : []), ['', 'Summe', '', fmtEur(b.Summe)])
       + `<p class="pnote">${b.Bezahlt_am ? 'Bezahlt am ' + fmtDate(b.Bezahlt_am) + '.' : 'Noch nicht bezahlt.'} Dies ist keine Rechnung.</p>${b.Notiz ? `<p class="pnote">${esc(b.Notiz)}</p>` : ''}
       <div class="psign"><div>Ware erhalten:</div><div class="line"></div><small>Datum, Unterschrift</small></div>`);
   }
@@ -4183,7 +4197,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
