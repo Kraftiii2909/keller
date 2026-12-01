@@ -507,7 +507,7 @@ const App = (() => {
     renderNav();
     $('#demoBanner').hidden = !S.demo;
     const v = $('#view');
-    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, mehr: viewMehr, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat };
+    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, mehr: viewMehr, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten };
     try { v.innerHTML = (V[tab] || viewFaesser)(); }
     catch (e) { console.error(e); v.innerHTML = `<div class="empty">Hier ist ein Fehler aufgetreten:<br><small>${esc(e.message)}</small><br><br><button class="btn sec" onclick="App.go('home')">Zur Startseite</button></div>`; }
     renderSync();
@@ -918,6 +918,9 @@ const App = (() => {
   const tKorr = t => { if (t == null) return 0; if (t <= 10) return -2.4 + (t - 10) * 0.2; if (t >= 25) return 1.4 + (t - 25) * 0.2;
     for (let i = 1; i < TKORR.length; i++) { const [t1, k1] = TKORR[i - 1], [t2, k2] = TKORR[i]; if (t <= t2) return k1 + (k2 - k1) * (t - t1) / (t2 - t1); } return 0; };
   const molSO2 = (frei, ph) => frei / (1 + Math.pow(10, ph - 1.81));
+  // Geschmacksangaben (EU): trocken ≤ 4 g/l oder ≤ 9 g/l bei Säure ≥ Zucker − 2; halbtrocken ≤ 12 g/l oder ≤ 18 g/l bei Säure ≥ Zucker − 10; lieblich < 45 g/l
+  const gsGrenze = (cat, S) => cat === 'trocken' ? Math.max(4, Math.min(9, S + 2)) : cat === 'halbtrocken' ? Math.max(12, Math.min(18, S + 10)) : 45;
+  const geschmack = (rz, S) => rz <= gsGrenze('trocken', S) ? 'trocken' : rz <= gsGrenze('halbtrocken', S) ? 'halbtrocken' : rz < 45 ? 'lieblich' : 'süß';
 
   function letzteWerte(wn){
     const o = {}, p = wein(wn) || {};
@@ -969,10 +972,12 @@ const App = (() => {
         return L + rSel('art', 'Was?', [['wein', 'Säuern mit Weinsäure'], ['khc', 'Entsäuern mit Kaliumhydrogencarbonat'], ['kalk', 'Entsäuern mit Kalk (Calciumcarbonat)']], a)
           + two(rIn('ist', 'Gesamtsäure jetzt', w.saeure, 'g/l'), rIn('ziel', 'Gesamtsäure Ziel', '', 'g/l'))
           + two(rIn('delta', 'oder ändern um', '', 'g/l'), rIn('ph', 'pH jetzt', w.ph, '', 'optional')); }
-      case 'suess': return rSel('modus', 'Was willst du wissen?', [['sr', 'Wie viel Süßreserve brauche ich?'], ['mix', 'Verschnitt: was kommt raus?']], 'sr')
+      case 'suess': return rSel('modus', 'Was willst du wissen?', [['gs', 'Geschmack: so süß wie erlaubt (trocken, halbtrocken …)'], ['sr', 'Süßreserve für einen eigenen Restzucker-Wert'], ['mix', 'Verschnitt: was kommt raus?']], 'gs')
         + `<div id="rcw_sr">` + two(rIn('l', 'Wein', c.liter, 'Liter'), rIn('rz', 'Restzucker Wein', w.rz, 'g/l'))
         + two(rIn('srz', 'Zucker der Süßreserve', '', 'g/l'), rIn('sroe', 'oder ihr Mostgewicht', '', '°Oe'))
-        + two(rIn('zielrz', 'Ziel-Restzucker', '', 'g/l'), rIn('alk', 'Alkohol Wein', w.alk, '% vol', 'optional')) + `</div>`
+        + `<div id="rcw_gsx">` + two(rIn('gs', 'Gesamtsäure Wein', w.saeure, 'g/l'), rIn('srs', 'Säure der Süßreserve', '', 'g/l', 'wie Wein'))
+        + two(rSel('gsz', 'Ziel', [['trocken', 'trocken'], ['halbtrocken', 'halbtrocken'], ['lieblich', 'lieblich']], 'halbtrocken'), rIn('abst', 'Abstand zur Grenze', 1, 'g/l')) + `</div>`
+        + two(`<div id="rcw_zr">${rIn('zielrz', 'Ziel-Restzucker', '', 'g/l')}</div>`, rIn('alk', 'Alkohol Wein', w.alk, '% vol', 'optional')) + `</div>`
         + `<div id="rcw_mix">` + ['a', 'b', 'c'].map((k, i) => two(rIn(k + 'l', `Wein ${'ABC'[i]}`, i === 0 ? c.liter : '', 'Liter', i === 2 ? 'optional' : ''), rIn(k + 'w', 'Wert', '', '', 'z. B. Säure g/l'))).join('') + `</div>`;
       case 'dosis': return L + two(rIn('ghl', 'Dosis', '', 'g/hl'), rIn('ges', 'oder Gesamtmenge', '', 'g'))
         + `<div class="grp" style="margin:4px 0 6px">Vorversuch umrechnen</div>`
@@ -1066,8 +1071,26 @@ const App = (() => {
       }
     }
     if (k === 'suess') {
-      const mix = rs('modus') === 'mix'; rShow('sr', !mix); rShow('mix', mix);
-      if (!mix) {
+      const mo = rs('modus'), mix = mo === 'mix'; rShow('sr', !mix); rShow('mix', mix); rShow('gsx', mo === 'gs'); rShow('zr', mo === 'sr');
+      if (mo === 'gs') {
+        const rz = rv('rz') || 0, srz = rv('srz') != null ? rv('srz') : (rv('sroe') != null ? oeZucker(rv('sroe')) : null), gs = rv('gs'), srs = rv('srs') != null ? rv('srs') : gs, abst = rv('abst') || 0, alk = rv('alk'), ziel = rs('gsz');
+        if (rv('srz') == null && srz != null) h += rl('Zucker der Süßreserve aus °Oe', 'ca. ' + n0(srz) + ' g/l');
+        if (gs != null) h += rl('Der Wein ist jetzt', geschmack(rz, gs));
+        if (l == null || srz == null || gs == null) h += rInfo('Liter, Restzucker, Gesamtsäure und Zucker (oder Mostgewicht) der Süßreserve eintragen.');
+        else {
+          const calc = cat => { let S2 = gs, x = 0, T = 0;
+            for (let i = 0; i < 30; i++) { T = gsGrenze(cat, S2) - abst; x = T > rz && srz > T ? l * (T - rz) / (srz - T) : 0; S2 = (l * gs + x * srs) / (l + x); }
+            return { T, x, S2, max: gsGrenze(cat, S2) }; };
+          h += '<div class="rcinfo" style="margin:8px 0 2px;font-weight:600;color:var(--ink)">So süß wie erlaubt – mit ' + n1(abst) + ' g/l Abstand:</div>';
+          ['trocken', 'halbtrocken', 'lieblich'].forEach(cat => { const r = calc(cat);
+            const txt = r.T <= rz ? 'schon drüber' : srz <= r.T ? 'Süßreserve zu schwach' : n1(r.x) + ' L → ' + n1(r.T) + ' g/l';
+            h += rl(`${cat === ziel ? '👉 ' : ''}${cat} <small>(Grenze ${n1(r.max)} g/l)</small>`, txt, cat === ziel);
+            if (cat === ziel && r.T > rz && srz > r.T) { res = { menge: r.x, einheit: 'L', zugang: Math.round(r.x * 10) / 10 };
+              h += rl('Menge danach', n0(l + r.x) + ' L') + rl('Säure danach', 'ca. ' + n1(r.S2) + ' g/l') + (alk != null ? rl('Alkohol danach', 'ca. ' + n2(alk * l / (l + r.x)) + ' % vol') : '');
+              if (r.x > l * 0.15) h += rWarn('Mehr als 15 % Süßreserve – bitte mit dem Labor abklären.'); } });
+          h += rInfo('Grenzen: trocken bis 4 g/l, oder bis 9 g/l wenn die Säure höchstens 2 g/l unter dem Zucker liegt. Halbtrocken bis 12 g/l, oder bis 18 g/l wenn die Säure höchstens 10 g/l unter dem Zucker liegt. Lieblich unter 45 g/l. „Feinherb“ ist nicht geregelt. Vor dem Etikett die Werte vom Labor bestätigen lassen.');
+        }
+      } else if (!mix) {
         const rz = rv('rz') || 0, srz = rv('srz') != null ? rv('srz') : (rv('sroe') != null ? oeZucker(rv('sroe')) : null), zr = rv('zielrz'), alk = rv('alk');
         if (rv('srz') == null && srz != null) h += rl('Zucker der Süßreserve aus °Oe', 'ca. ' + n0(srz) + ' g/l');
         if (srz == null || zr == null || l == null) h += rInfo('Liter, Zucker der Süßreserve und Ziel-Restzucker eintragen.');
@@ -3019,6 +3042,7 @@ const App = (() => {
       <button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}</small></span></button>
       <button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
       <button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>
+      ${kartenHinweis()}
       ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}
       ${newsBlock('', '📰 Neuigkeiten', 3)}${(S.snap.news || []).length ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
       ${feedHTML()}</div>`;
@@ -3341,7 +3365,8 @@ const App = (() => {
     const q = (S.ui.kq || '').toLowerCase();
     const list = [...S.snap.kunden].filter(k => !q || String(k.Name).toLowerCase().includes(q)).sort((a, b) => String(a.Name).localeCompare(String(b.Name), 'de'));
     const sumK = id => S.snap.bestellungen.filter(b => b.Kunde_ID === id && !b.Storniert_am);
-    return `<div class="section-title"><h2>Kunden</h2><small>${S.snap.kunden.length}</small></div>
+    return `${kartenHinweis()}<div class="section-title"><h2>Kunden</h2><small>${S.snap.kunden.length}</small></div>
+      <button class="btn sec small" style="margin-bottom:10px" onclick="App.go('karten')">💌 Karten (${S.snap.kunden.filter(k => kAnl(k).length).length})</button>
       <input class="search" placeholder="Suchen …" value="${esc(S.ui.kq || '')}" oninput="App.kSuche(this.value)">
       <div class="card" id="kList">${list.map(k => { const bs = sumK(k.Kunde_ID); return `<button class="row" onclick="App.openKunde('${esc(k.Kunde_ID)}')"><div class="main"><div class="title">${esc(k.Name)}</div>
         <div class="sub">${bs.length} Bestellung${bs.length === 1 ? '' : 'en'}${bs.length ? ' · zuletzt ' + fmtDate(bs.map(b => b.Datum).sort().pop()) : ''}</div></div><div class="right">${fmtEur(bs.reduce((s, b) => s + (num(b.Summe) || 0), 0))}</div></button>`; }).join('') || '<div class="empty">Noch keine Kunden.</div>'}</div>
@@ -3353,6 +3378,7 @@ const App = (() => {
     const bs = S.snap.bestellungen.filter(b => b.Kunde_ID === id).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
     openSheet(`<h2>${esc(k.Name)}</h2><p class="lead">${[k.Telefon ? `📞 <a href="tel:${esc(k.Telefon)}">${esc(k.Telefon)}</a>` : '', k.EMail ? `✉️ ${esc(k.EMail)}` : '', k.Adresse ? esc(k.Adresse) : ''].filter(Boolean).join('<br>')}</p>
       ${k.Notiz ? `<p class="note">${esc(k.Notiz)}</p>` : ''}
+      ${kAnl(k).length ? `<p class="note">💌 Karten: ${kAnl(k).join(', ')}${gebMT(k) ? ` · 🎂 ${gebMT(k)[1]}.${gebMT(k)[0]}.` : ''}</p>` : ''}
       <button class="btn" onclick="App.bestForm('', '${esc(id)}')">+ Neue Bestellung</button>
       <div class="log-day" style="margin-top:14px">Käufe</div>
       <div class="card">${bs.map(b => `<button class="row" onclick="App.openBest('${esc(b.Bestellung_ID)}')"><div class="main"><div class="title">${fmtDate(b.Datum)} · ${STATUS_TXT[bestStatus(b)]}</div>
@@ -3368,18 +3394,85 @@ const App = (() => {
         <div class="two">${field('Telefon', `<input name="Telefon" type="tel" value="${esc(k.Telefon || '')}">`)}${field('E-Mail', `<input name="EMail" type="email" value="${esc(k.EMail || '')}" autocapitalize="off">`)}</div>
         ${field('Adresse', inTxt('Adresse', k.Adresse, 'optional'))}
         ${field('Notiz', inTxt('Notiz', k.Notiz, 'z. B. mag trockene Weine'))}
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">💌 Bekommt eine Karte zu</label>
+        <div class="chips wrap">${ANLAESSE.map(([a, i]) => `<label class="chipradio"><input type="checkbox" name="anl_${a}" ${kAnl(k).includes(a) ? 'checked' : ''}><span>${i} ${a}</span></label>`).join('')}</div>
+        ${field('Geburtstag', `<input name="Geburtstag" type="date" value="${esc(String(k.Geburtstag || '').slice(0, 10))}">`, '(optional – das Jahr ist egal)')}
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
   }
   function kundeSave(id){
     const fd = Object.fromEntries(new FormData($('#frm')).entries());
     if (!fd.Name || !fd.Name.trim()) return formError('Bitte den Namen eintragen.');
     const old = (id && kunde(id)) || {};
-    const k = Object.assign({}, old, { Kunde_ID: id || 'K-' + uid().slice(0, 8), Name: fd.Name.trim(), Telefon: fd.Telefon || '', EMail: fd.EMail || '', Adresse: fd.Adresse || '', Notiz: fd.Notiz || '', Erstellt_am: old.Erstellt_am || new Date().toISOString() });
+    const k = Object.assign({}, old, { Kunde_ID: id || 'K-' + uid().slice(0, 8), Name: fd.Name.trim(), Telefon: fd.Telefon || '', EMail: fd.EMail || '', Adresse: fd.Adresse || '', Notiz: fd.Notiz || '',
+      Karte: ANLAESSE.map(a => a[0]).filter(a => fd['anl_' + a]).join(','), Geburtstag: fd.Geburtstag || '', Erstellt_am: old.Erstellt_am || new Date().toISOString() });
     delete k._pending;
     queueOp({ kunde: k }, 'Kunde gespeichert');
     if (id) { const upd = S.snap.bestellungen.filter(b => b.Kunde_ID === id && b.Kunde !== k.Name); upd.forEach(b => { b.Kunde = k.Name; }); }
     openKunde(k.Kunde_ID);
   }
+  /* ---------- Karten für gute Kunden (Weihnachten, Ostern, Geburtstag) ---------- */
+  const ANLAESSE = [['Weihnachten', '🎄', 30], ['Ostern', '🐣', 21], ['Geburtstag', '🎂', 10]]; // Erinnerung x Tage vorher
+  const kAnl = k => String(k.Karte || '').split(',').map(x => x.trim()).filter(Boolean);
+  const kLog = k => jparse(k.Karten_Log, {}) || {};
+  function ostern(y){ const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1); }
+  const heute0 = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+  const tageBis = d => Math.round((d - heute0()) / 864e5);
+  const gebMT = k => { const m = String(k.Geburtstag || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? [+m[2], +m[3]] : null; };
+  function naechster(anl, k){ // nächster Termin; bis 3 Tage danach gilt er noch als aktuell
+    const t = heute0(), y = t.getFullYear(), gr = 3 * 864e5;
+    if (anl === 'Weihnachten') { const d = new Date(y, 11, 24); return t - d > gr ? new Date(y + 1, 11, 24) : d; }
+    if (anl === 'Ostern') { const d = ostern(y); return t - d > gr ? ostern(y + 1) : d; }
+    const mt = gebMT(k || {}); if (!mt) return null;
+    const mk = yy => { const d = new Date(yy, mt[0] - 1, mt[1]); return d.getMonth() !== mt[0] - 1 ? new Date(yy, mt[0] - 1, 28) : d; };
+    const d = mk(y); return t - d > gr ? mk(y + 1) : d;
+  }
+  function kartenTermine(){
+    const out = [];
+    ANLAESSE.forEach(([anl, ico, vor]) => {
+      if (anl === 'Geburtstag') S.snap.kunden.filter(k => kAnl(k).includes(anl)).forEach(k => { const d = naechster(anl, k); if (!d) return; const key = anl + ' ' + d.getFullYear();
+        out.push({ anl, ico, vor, d, tage: tageBis(d), key, titel: k.Name + ' hat Geburtstag', kunden: [{ k, done: kLog(k)[key] }] }); });
+      else { const ks = S.snap.kunden.filter(k => kAnl(k).includes(anl)); if (!ks.length) return; const d = naechster(anl), key = anl + ' ' + d.getFullYear();
+        out.push({ anl, ico, vor, d, tage: tageBis(d), key, titel: anl + ' ' + d.getFullYear(), kunden: ks.map(k => ({ k, done: kLog(k)[key] })).sort((a, b) => String(a.k.Name).localeCompare(String(b.k.Name), 'de')) }); }
+    });
+    return out.sort((a, b) => a.d - b.d);
+  }
+  const tageTxt = n => n === 0 ? 'heute' : n === 1 ? 'morgen' : n > 0 ? 'in ' + n + ' Tagen' : 'vor ' + (-n) + ' Tag' + (n === -1 ? '' : 'en');
+  const kartenFaellig = () => kartenTermine().filter(t => t.tage <= t.vor && t.kunden.some(x => !x.done));
+  function kartenHinweis(){
+    const f = kartenFaellig(); if (!f.length) return '';
+    const txt = f.slice(0, 3).map(t => t.anl === 'Geburtstag' ? `${t.ico} ${esc(t.kunden[0].k.Name)} hat ${tageTxt(t.tage)} Geburtstag` : `${t.ico} ${t.anl} ${tageTxt(t.tage)}: ${(n => n + (n === 1 ? ' Karte' : ' Karten'))(t.kunden.filter(x => !x.done).length)} offen`).join('<br>');
+    return `<button class="running" style="width:100%;text-align:left;background:#FBEFEC;border-color:var(--rosa);color:var(--brand)" onclick="App.setMode('verkauf');App.go('karten')">💌 <div><b>${txt}</b>${f.length > 3 ? `<br><small>+ ${f.length - 3} weitere</small>` : ''}<br><small>Karten – hier tippen</small></div></button>`;
+  }
+  function viewKarten(){
+    const T = kartenTermine().filter(t => t.anl !== 'Geburtstag' || t.tage <= 60), ks = S.snap.kunden.filter(k => kAnl(k).length).sort((a, b) => String(a.Name).localeCompare(String(b.Name), 'de'));
+    const ums = id => S.snap.bestellungen.filter(b => b.Kunde_ID === id && !b.Storniert_am).reduce((s, b) => s + (num(b.Summe) || 0), 0);
+    const vor = S.snap.kunden.filter(k => !kAnl(k).length).map(k => [k, ums(k.Kunde_ID)]).filter(([, u]) => u > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const block = t => { const n = t.kunden.filter(x => x.done).length;
+      return `<div class="section-title" style="margin-top:18px"><h2 style="font-size:17px">${t.ico} ${esc(t.titel)}</h2><small>${fmtDate(isoDate(t.d))} · ${tageTxt(t.tage)}</small></div>
+        <div class="card">${t.kunden.map(({ k, done }) => `<div class="row"><div class="main"><div class="title">${esc(k.Name)}</div><div class="sub">${esc(k.Adresse || 'Adresse fehlt')}</div></div>
+          <button class="btn ${done ? 'sec' : ''} small" style="width:auto;margin:0" onclick="App.karteToggle('${esc(k.Kunde_ID)}','${esc(t.key)}')">${done ? '✓ verschickt' : 'verschickt?'}</button></div>`).join('')}</div>
+        ${t.kunden.length > 1 ? `<div class="btnrow" style="margin-top:8px"><button class="btn sec small" onclick="App.printKarten('${esc(t.key)}')">🖨️ Adressliste</button><span class="note" style="align-self:center">${n} von ${t.kunden.length} verschickt</span></div>` : ''}`; };
+    return `<div class="section-title"><h2>💌 Karten</h2><small>${ks.length} Kunden</small></div>
+      <p class="note" style="margin:-4px 2px 8px">Wer eine Karte bekommt, legst du beim Kunden fest (✏️ Bearbeiten). Die App erinnert auf der Startseite: Weihnachten 30 Tage vorher, Ostern 21 Tage, Geburtstage 10 Tage.</p>
+      ${T.map(block).join('') || '<div class="empty">Noch kein Kunde für Karten ausgewählt.</div>'}
+      ${ks.length ? `<div class="section-title" style="margin-top:22px"><h2 style="font-size:17px">Alle Karten-Kunden</h2></div><div class="card">${ks.map(k => { const mt = gebMT(k);
+        return `<button class="row" onclick="App.kundeForm('${esc(k.Kunde_ID)}')"><div class="main"><div class="title">${esc(k.Name)}</div><div class="sub">${kAnl(k).map(a => (ANLAESSE.find(x => x[0] === a) || [])[1] + ' ' + a).join(' · ')}${mt ? ` · ${mt[1]}.${mt[0]}.` : kAnl(k).includes('Geburtstag') ? ' · Geburtstag fehlt' : ''}</div></div></button>`; }).join('')}</div>` : ''}
+      ${vor.length ? `<div class="section-title" style="margin-top:22px"><h2 style="font-size:17px">Vorschläge</h2><small>beste Kunden ohne Karte</small></div>
+        <div class="card">${vor.map(([k, u]) => `<div class="row"><div class="main"><div class="title">${esc(k.Name)}</div><div class="sub">${fmtEur(u)} Umsatz</div></div><button class="btn small" style="width:auto;margin:0" onclick="App.karteAn('${esc(k.Kunde_ID)}')">💌 dazu</button></div>`).join('')}</div>` : ''}`;
+  }
+  const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function kundeUpd(id, patch, msg){ const k = kunde(id); if (!k) return; const u = Object.assign({}, k, patch); delete u._pending; queueOp({ kunde: u }, msg); }
+  function karteToggle(id, key){ const k = kunde(id); if (!k) return; const lg = kLog(k); if (lg[key]) delete lg[key]; else lg[key] = today();
+    kundeUpd(id, { Karten_Log: JSON.stringify(lg) }, lg[key] ? 'Karte verschickt ✓' : 'Zurückgesetzt'); }
+  function karteAn(id){ const k = kunde(id); if (!k) return; kundeUpd(id, { Karte: 'Weihnachten,Ostern' + (gebMT(k) ? ',Geburtstag' : '') }, k.Name + ' bekommt Karten'); }
+  function printKarten(key){
+    const t = kartenTermine().find(x => x.key === key); if (!t) return;
+    printDoc('Karten – ' + t.titel, fmtDate(isoDate(t.d)) + ' · ' + t.kunden.length + ' Kunden', ptable(['Name', 'Adresse', 'Telefon', 'verschickt'],
+      t.kunden.map(({ k, done }) => [esc(k.Name), esc(k.Adresse || ''), esc(k.Telefon || ''), done ? '✓ ' + fmtDate(done) : '☐'])));
+  }
+
   function verkaufNew(){
     openSheet(`<h2>Verkauf</h2><p class="lead">Was möchtest du eintragen?</p><div class="actions" style="grid-template-columns:1fr 1fr">
       <button class="act" onclick="App.bestForm()"><span class="ico">🧾</span>Bestellung</button>
@@ -4091,7 +4184,7 @@ const App = (() => {
   }
 
   return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
-    wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
+    wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
 </script>
