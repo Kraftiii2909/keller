@@ -237,7 +237,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 @media (max-width:440px){#syncText{display:none}.pill{padding:8px}.mode{max-width:none}}
 .startcard.lese{background:#F6ECF0}
 .wz{display:inline-block;margin-top:6px;font-size:12.5px;color:#8A3A1A;background:#F9E3D8;border-radius:8px;padding:3px 8px}
-.chip.st-offen{background:#FBEFD5;color:#8A5A10}.chip.st-abgeholt{background:#F9E3D8;color:#8A3A1A}.chip.st-bezahlt{background:#E3EEF8;color:#2A5A8A}
+.chip.st-offen{background:#FBEFD5;color:#8A5A10}.chip.st-abgeholt{background:#F9E3D8;color:#8A3A1A}.chip.st-bezahlt{background:#E3EEF8;color:#2A5A8A}.chip.st-kasse{background:#FCE9D6;color:#9A4A10}
 .chip.st-erledigt{background:#E2F0E6;color:#2F7D5B}.chip.st-storniert{background:#EEE;color:#888;text-decoration:line-through}
 .posrow{align-items:center}.qty{width:74px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:17px;text-align:center}
 .search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;margin-bottom:12px;background:#fff}
@@ -1371,6 +1371,7 @@ const App = (() => {
     if (op.artikel) upsert(S.snap.artikel, 'Artikel_ID', op.artikel);
     if (op.kunde) upsert(S.snap.kunden, 'Kunde_ID', op.kunde);
     [].concat(op.privat || []).forEach(x => upsert(privList(), 'Privat_ID', x));
+    if (op.einst) upsert(S.snap.einst || (S.snap.einst = []), 'Schluessel', op.einst);
     if (op.del_privat) S.snap.privat = privList().filter(x => x.Privat_ID !== op.del_privat);
     if (op.bestellung) upsert(S.snap.bestellungen, 'Bestellung_ID', op.bestellung);
     (op.flaschen || []).forEach(a => { if (!S.snap.flaschen.some(x => x.Bewegung_ID === a.Bewegung_ID)) S.snap.flaschen.push(Object.assign({ _pending: true }, a)); });
@@ -1439,6 +1440,7 @@ const App = (() => {
         ${field('Schlüssel (TOKEN)', `<input name="token" value="${esc(S.settings.token||'')}" autocapitalize="off" autocorrect="off" spellcheck="false">`)}
         ${S.demo ? '<p class="note warn">Beim Verbinden werden die Beispieldaten durch deine echten Daten ersetzt. Einträge aus dem Demo-Modus werden verworfen.</p>' : ''}
         <button class="btn" type="submit">${verbunden ? 'Speichern' : 'Speichern & verbinden'}</button>
+        <button class="btn sec" type="button" onclick="App.kasseSetup()">💶 Kasse: ${kasseName() ? 'führt ' + esc(kasseName()) + (istKasse() ? ' (du)' : '') : 'noch niemand festgelegt'}</button>
         ${verbunden ? '<button class="btn sec" type="button" onclick="App.showSetupQR()">Weiteres Gerät verbinden (QR-Code)</button>' : ''}
         ${verbunden ? '<button class="btn sec" type="button" onclick="App.disconnect()">Verbindung trennen</button>' : ''}
         <button class="btn sec" type="button" onclick="App.closeSheet()">Schließen</button></form>
@@ -3016,7 +3018,7 @@ const App = (() => {
       ${S.ui.psDraft ? `<button class="running" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">💧 <div><b>Spritzung läuft</b><br><small>seit ${esc(S.ui.psDraft.beginn)} Uhr – hier tippen</small></div></button>` : ''}
       <button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}</small></span></button>
       <button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
-      <button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !b.Storniert_am && !(b.Abgeholt_am && b.Bezahlt_am)).length)}</small></span></button>
+      <button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>
       ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}
       ${newsBlock('', '📰 Neuigkeiten', 3)}${(S.snap.news || []).length ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
       ${feedHTML()}</div>`;
@@ -3061,8 +3063,16 @@ const App = (() => {
   const bestPos = b => jparse(b.Positionen, []);
   const nurPriv = b => { const p = bestPos(b); return p.length > 0 && p.every(x => x.priv); };
   const posTxt = p => `${p.n}× ${p.priv ? '🧃 ' : ''}${esc(p.name || artName(p.a))}`;
-  const bestStatus = b => b.Storniert_am ? 'storniert' : b.Abgeholt_am && (b.Bezahlt_am || nurPriv(b)) ? 'erledigt' : b.Abgeholt_am ? 'abgeholt' : b.Bezahlt_am ? 'bezahlt' : 'offen';
-  const STATUS_TXT = { offen: 'bestellt', abgeholt: 'abgeholt · offen zu zahlen', bezahlt: 'bezahlt · noch abholen', erledigt: 'erledigt', storniert: 'storniert' };
+  /* ---------- Kasse: Geld vom Kunden erhalten → von der Kassenführung bestätigt ---------- */
+  const ZAHLARTEN = ['bar', 'Überweisung', 'PayPal'];
+  const einstW = k => ((S.snap.einst || []).find(e => e.Schluessel === k) || {}).Wert || '';
+  const kasseName = () => String(einstW('kasse_name') || '').trim();
+  const istKasse = () => !!kasseName() && (S.name || '').trim().toLowerCase() === kasseName().toLowerCase();
+  const kasseOffen = b => !!b.Bezahlt_am && !b.Kasse_am && !!b.Zahlart && !nurPriv(b) && !b.Storniert_am; // ältere Zahlungen ohne Zahlart gelten als in der Kasse
+  const kasseFrei = () => istKasse() && !!S.kasseHash && S.kasseHash === einstW('kasse_pin');
+  async function pinHash(pin){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kraft-kasse:' + pin)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  const bestStatus = b => b.Storniert_am ? 'storniert' : b.Abgeholt_am && (nurPriv(b) || (b.Bezahlt_am && !kasseOffen(b))) ? 'erledigt' : b.Abgeholt_am && b.Bezahlt_am ? 'kasse' : b.Abgeholt_am ? 'abgeholt' : b.Bezahlt_am ? 'bezahlt' : 'offen';
+  const STATUS_TXT = { kasse: 'bezahlt · noch nicht in der Kasse', offen: 'bestellt', abgeholt: 'abgeholt · offen zu zahlen', bezahlt: 'bezahlt · noch abholen', erledigt: 'erledigt', storniert: 'storniert' };
   function reserviertPriv(pr){ return S.snap.bestellungen.filter(b => !b.Abgeholt_am && !b.Storniert_am).reduce((s, b) => s + bestPos(b).filter(p => p.priv && p.name === pr).reduce((x, p) => x + (num(p.n) || 0), 0), 0); }
   function reserviert(id){ return S.snap.bestellungen.filter(b => !b.Abgeholt_am && !b.Storniert_am).reduce((s, b) => s + bestPos(b).filter(p => p.a === id).reduce((x, p) => x + (num(p.n) || 0), 0), 0); }
   const kunde = id => S.snap.kunden.find(k => k.Kunde_ID === id);
@@ -3156,9 +3166,9 @@ const App = (() => {
       return `<button class="row" onclick="App.openBest('${esc(b.Bestellung_ID)}')"><div class="main"><div class="title">${esc(b.Kunde || 'ohne Name')}</div>
         <div class="sub">${fmtDate(b.Datum)}${b.Abholung_geplant ? ' · Abholung ' + fmtDate(b.Abholung_geplant) : ''} · ${pos.map(p => `${posTxt(p)}`).join(', ')}</div>
         <span class="chip st-${st}">${STATUS_TXT[st]}</span>${b._pending ? '<div class="pending">⟳ wartet auf Übertragung</div>' : ''}</div><div class="right">${nurPriv(b) ? '<small>privat</small>' : fmtEur(b.Summe)}</div></button>`; };
-    const offen = all.filter(b => ['offen', 'abgeholt', 'bezahlt'].includes(bestStatus(b)));
+    const offen = all.filter(b => ['offen', 'abgeholt', 'bezahlt', 'kasse'].includes(bestStatus(b)));
     const fertig = all.filter(b => !offen.includes(b)).slice(0, 40);
-    return `<div class="section-title"><h2>Offene Bestellungen</h2><small>${offen.length}</small></div>
+    return `${geldUnterwegs()}<div class="section-title"><h2>Offene Bestellungen</h2><small>${offen.length}</small></div>
       <div class="card">${offen.map(card).join('') || '<div class="empty">Keine offenen Bestellungen.</div>'}</div>
       <button class="btn" style="margin-top:14px" onclick="App.bestForm()">+ Neue Bestellung</button>
       ${fertig.length ? `<div class="section-title" style="margin-top:22px"><h2>Erledigt</h2><small>letzte ${fertig.length}</small></div><div class="card">${fertig.map(card).join('')}</div>` : ''}`;
@@ -3227,7 +3237,10 @@ const App = (() => {
       ${st === 'storniert' ? '' : `
         ${!b.Abgeholt_am && pos.some(p => p.priv) ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div class="two">${field('🧃 Für den Saft bekommen', '<input id="pvEur" type="number" inputmode="decimal" step="any" placeholder="€ – leer = nichts">')}${field('oder', '<input id="pvTxt" placeholder="z. B. Eier">')}</div></div>` : ''}
       ${b.Abgeholt_am ? `<p class="note">✓ Abgeholt am ${fmtDate(b.Abgeholt_am)}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}</p>` : `<button class="btn" onclick="App.bestAbgeholt('${esc(id)}')">✓ Abgeholt${nurPriv(b) ? '' : ' – Flaschen ausbuchen'}</button>`}
-        ${nurPriv(b) ? '' : b.Bezahlt_am ? `<p class="note">✓ Bezahlt am ${fmtDate(b.Bezahlt_am)}</p>` : `<button class="btn ${b.Abgeholt_am ? '' : 'sec'}" onclick="App.bestBezahlt('${esc(id)}')">💶 Bezahlt</button>`}
+        ${nurPriv(b) ? '' : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
+          ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'])">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
+          ${kasseOffen(b) && (istKasse() || (b.Bezahlt_an && b.Bezahlt_an === S.name)) ? `<button class="btn sec" onclick="App.bestUnbezahlt('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
+          : `<button class="btn ${b.Abgeholt_am ? '' : 'sec'}" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld vom Kunden erhalten</button>`}
         ${b.Abgeholt_am ? '' : `<button class="btn sec" onclick="App.bestForm('${esc(id)}')">Ändern</button>`}`}
       <button class="btn sec" onclick="App.printBest('${esc(id)}')">🖨️ Abholschein / Lieferschein</button>
       ${b.Abgeholt_am || st === 'storniert' ? '' : `<button class="btn sec" onclick="App.bestStorno('${esc(id)}', this)">Stornieren</button>`}
@@ -3247,7 +3260,80 @@ const App = (() => {
       Anzahl: -Math.abs(p.n), Art: 'Verkauf', Bestellung_ID: id, Kunde: b.Kunde || '', Erfasst_am: now, Erfasst_von: S.name || '' }; }).filter(Boolean);
     bestUpd(id, { Abgeholt_am: today() }, pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl }, pv.length ? 'Abgeholt – Saft steht in der Privat-Liste' : 'Abgeholt – Flaschen ausgebucht');
   }
-  function bestBezahlt(id){ bestUpd(id, { Bezahlt_am: today() }, null, 'Als bezahlt markiert'); }
+  function bestBezahlt(id){
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
+    openSheet(`<h2>💶 Geld erhalten</h2><p class="lead">${esc(b.Kunde || '')}${num(b.Summe) ? ' · <b>' + fmtEur(b.Summe) + '</b>' : ''}</p>
+      <form id="frm" onsubmit="event.preventDefault();App.bestBezahltSave('${esc(id)}')"><p id="frmErr" class="note warn" hidden></p>
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Wie bezahlt?</label>
+        <div class="chips" style="margin-bottom:14px">${ZAHLARTEN.map((z, i) => `<label class="chipradio"><input type="radio" name="Zahlart" value="${z}" ${i === 0 ? 'checked' : ''}><span>${z === 'bar' ? '💶 bar' : z === 'PayPal' ? '📱 PayPal' : '🏦 Überweisung'}</span></label>`).join('')}</div>
+        <p class="note">${S.name ? 'Wird als „erhalten von ' + esc(S.name) + '“ gespeichert.' : '<b>Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen.</b>'}
+          ${kasseName() ? (istKasse() ? ' Danach bestätigst du noch, dass es in der Kasse bzw. auf dem Konto ist.' : ' Danach bestätigt ' + esc(kasseName()) + ', dass es in der Kasse bzw. auf dem Konto angekommen ist.') : ' Noch ist nicht festgelegt, wer die Kasse führt – das geht in den Einstellungen.'}</p>
+        <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.openBest('${esc(id)}')">Abbrechen</button></form>`);
+  }
+  function bestBezahltSave(id){
+    if (!(S.name || '').trim()) return formError('Bitte zuerst in den Einstellungen deinen Namen eintragen – damit klar ist, wer das Geld hat.');
+    const z = (new FormData($('#frm'))).get('Zahlart') || 'bar';
+    bestUpd(id, { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' }, null, 'Geld erhalten – wartet auf Bestätigung');
+  }
+  function bestUnbezahlt(id, btn){
+    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen?'; btn.classList.add('danger'); return; }
+    bestUpd(id, { Bezahlt_am: '', Zahlart: '', Bezahlt_an: '' }, null, 'Zurückgenommen');
+  }
+  function geldUnterwegs(){
+    const l = S.snap.bestellungen.filter(kasseOffen); if (!l.length) return '';
+    const g = {}; l.forEach(b => { const k = b.Bezahlt_an || '?'; (g[k] = g[k] || []).push(b); });
+    const kn = kasseName(), ich = istKasse();
+    return `<div class="section-title"><h2>💶 Noch nicht in der Kasse</h2><small>${fmtEur(l.reduce((s, b) => s + (num(b.Summe) || 0), 0))}</small></div>
+      <div class="card" style="margin-bottom:16px">${Object.keys(g).sort().map(k => { const bs = g[k], sum = bs.reduce((s, b) => s + (num(b.Summe) || 0), 0);
+        const arten = ZAHLARTEN.map(z => { const x = bs.filter(b => b.Zahlart === z); return x.length ? z + ' ' + fmtEur(x.reduce((s, b) => s + (num(b.Summe) || 0), 0)) : ''; }).filter(Boolean).join(' · ');
+        return `<div class="row"><div class="main"><div class="title">${k === S.name ? 'Bei dir' : 'Bei ' + esc(k)}</div><div class="sub">${bs.length} Bestellung${bs.length === 1 ? '' : 'en'} · ${arten}</div>
+          <div class="sub">${bs.map(b => `<a href="#" onclick="event.preventDefault();App.openBest('${esc(b.Bestellung_ID)}')">${esc(b.Kunde || '–')}</a>`).join(', ')}</div></div>
+          <div class="right">${fmtEur(sum)}${ich ? `<button class="btn small" style="width:auto;margin:6px 0 0" onclick="App.kasseOk(${esc(JSON.stringify(bs.map(b => b.Bestellung_ID)))})">✅ bestätigen</button>` : ''}</div></div>`; }).join('')}</div>
+      ${!kn ? '<p class="note warn" style="margin-top:-8px">Noch ist niemand für die Kasse eingetragen – in den Einstellungen (⚙️) festlegen.</p>' : ich ? '' : `<p class="note" style="margin-top:-8px">Bestätigen kann nur ${esc(kn)}.</p>`}`;
+  }
+  let kassePend = [];
+  async function kasseOk(ids){
+    if (!istKasse()) return toast(kasseName() ? 'Das kann nur ' + kasseName() + ' bestätigen.' : 'Erst in den Einstellungen festlegen, wer die Kasse führt.');
+    if (!kasseFrei()) { kassePend = ids; return openSheet(`<h2>🔒 Kassen-PIN</h2><p class="lead">Einmal pro Gerät eingeben.</p>
+      <form id="frm" onsubmit="event.preventDefault();App.kassePinCheck()"><p id="frmErr" class="note warn" hidden></p>
+        ${field('PIN', '<input name="pin" type="password" inputmode="numeric" autocomplete="off" autofocus>')}
+        <button class="btn" type="submit">Weiter</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`); }
+    const now = today(), ops = [];
+    ids.forEach(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || !kasseOffen(b)) return;
+      const u = Object.assign({}, b, { Kasse_am: now, Kasse_von: S.name.trim() }); delete u._pending; ops.push({ bestellung: u }); });
+    if (ops.length) queueOps(ops, ops.length === 1 ? 'Bestätigt – Geld ist angekommen' : ops.length + ' Bestellungen bestätigt');
+    if (ids.length === 1 && $('#sheet') && !$('#sheet').hidden) openBest(ids[0]); else { closeSheet(); render(); }
+  }
+  async function kassePinCheck(){
+    const pin = (new FormData($('#frm'))).get('pin') || '';
+    const h = await pinHash(pin);
+    if (h !== einstW('kasse_pin')) return formError('PIN stimmt nicht.');
+    S.kasseHash = h; save(); closeSheet(); kasseOk(kassePend);
+  }
+  function kasseSetup(){
+    const kn = kasseName(), hatPin = !!einstW('kasse_pin');
+    openSheet(`<h2>💶 Kasse</h2><p class="lead">Wer die Kasse führt, bestätigt, dass das Geld aus Bestellungen angekommen ist – bar in der Kasse oder auf dem Konto.</p>
+      <form id="frm" onsubmit="event.preventDefault();App.kasseSetupSave()"><p id="frmErr" class="note warn" hidden></p>
+        ${field('Kasse führt', `<input name="name" value="${esc(kn || S.name || '')}" placeholder="Name" autocapitalize="words">`, 'genau so, wie sie ihren Namen in der App eingetragen hat')}
+        ${hatPin ? field('Bisherige PIN', '<input name="alt" type="password" inputmode="numeric" autocomplete="off">') : ''}
+        <div class="two">${field(hatPin ? 'Neue PIN' : 'PIN', '<input name="pin" type="password" inputmode="numeric" autocomplete="off">', hatPin ? 'leer = bleibt' : 'mind. 4 Ziffern')}${field('PIN wiederholen', '<input name="pin2" type="password" inputmode="numeric" autocomplete="off">')}</div>
+        <p class="note">Nur auf dem Handy mit diesem Namen erscheint der Knopf zum Bestätigen – und es braucht einmal die PIN. Das ist ein einfacher Schutz für euren Betrieb, keine Bank-Sicherheit.</p>
+        <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.openSettings()">Zurück</button></form>`);
+  }
+  async function kasseSetupSave(){
+    const fd = Object.fromEntries(new FormData($('#frm')).entries()), name = (fd.name || '').trim(), altH = einstW('kasse_pin');
+    if (!name) return formError('Bitte den Namen eintragen.');
+    let alt = '';
+    if (altH) { alt = await pinHash(fd.alt || ''); if (alt !== altH) return formError('Die bisherige PIN stimmt nicht.'); }
+    if (!altH && !fd.pin) return formError('Bitte eine PIN festlegen.');
+    if (fd.pin && !/^\d{4,}$/.test(fd.pin)) return formError('Die PIN braucht mindestens 4 Ziffern.');
+    if (fd.pin !== fd.pin2) return formError('Die beiden PINs sind nicht gleich.');
+    const now = new Date().toISOString(), wer = S.name || '';
+    const ops = [{ einst: { Schluessel: 'kasse_name', Wert: name, Geaendert_am: now, Geaendert_von: wer }, kasse_alt: alt }];
+    if (fd.pin) { const h = await pinHash(fd.pin); ops.push({ einst: { Schluessel: 'kasse_pin', Wert: h, Geaendert_am: now, Geaendert_von: wer }, kasse_alt: alt });
+      if (name.toLowerCase() === (S.name || '').trim().toLowerCase()) S.kasseHash = h; }
+    queueOps(ops, 'Kasse führt jetzt ' + name); openSettings();
+  }
   function bestStorno(id, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich stornieren?'; btn.classList.add('danger'); return; } bestUpd(id, { Storniert_am: today() }, null, 'Storniert'); }
 
   /* ---------- Kunden ---------- */
@@ -4004,7 +4090,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestStorno,
+  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
