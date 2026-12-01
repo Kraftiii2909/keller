@@ -238,6 +238,8 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .startcard.lese{background:#F6ECF0}
 .wz{display:inline-block;margin-top:6px;font-size:12.5px;color:#8A3A1A;background:#F9E3D8;border-radius:8px;padding:3px 8px}
 .chip.st-offen{background:#FBEFD5;color:#8A5A10}.chip.st-abgeholt{background:#F9E3D8;color:#8A3A1A}.chip.st-bezahlt{background:#E3EEF8;color:#2A5A8A}.chip.st-kasse{background:#FCE9D6;color:#9A4A10}
+.sumrow{background:#FBF1EF}.sumrow .title{font-weight:800;font-size:17px}.sumrow .right{font-size:23px;font-weight:800;color:var(--brand)}.sumrow.priv{background:#F4F8EE}.sumrow.priv .right{color:#4A6A2A;font-size:19px}
+#bestSum{font-size:17px}#bestSum b{font-size:21px;color:var(--brand)}
 .chip.st-erledigt{background:#E2F0E6;color:#2F7D5B}.chip.st-storniert{background:#EEE;color:#888;text-decoration:line-through}
 .posrow{align-items:center}.qty{width:74px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:17px;text-align:center}
 .search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;margin-bottom:12px;background:#fff}
@@ -1381,6 +1383,10 @@ const App = (() => {
 
   function applyLocal(op){
     const upsert = (arr, key, obj) => { const i = arr.findIndex(x => x[key] === obj[key]); if (i >= 0) arr[i] = Object.assign({}, arr[i], obj); else arr.push(Object.assign({}, obj)); };
+    const bidWeg = op.undo_uebergabe || op.del_bestellung;
+    if (bidWeg) { S.snap.flaschen = S.snap.flaschen.filter(x => x.Bestellung_ID !== bidWeg); S.snap.privat = privList().filter(x => !String(x.Privat_ID).startsWith(bidWeg + '-p')); }
+    if (op.del_bestellung) S.snap.bestellungen = S.snap.bestellungen.filter(x => x.Bestellung_ID !== op.del_bestellung);
+    if (op.del_kunde) S.snap.kunden = S.snap.kunden.filter(x => x.Kunde_ID !== op.del_kunde);
     if (op.weinberg) upsert(S.snap.weinberge, 'Weinberg_ID', op.weinberg);
     const mitFoto = o => op.foto ? Object.assign({}, o, { _foto: 'data:image/jpeg;base64,' + op.foto.data }) : o;
     if (op.mittel) upsert(S.snap.mittel, 'Mittel', mitFoto(op.mittel));
@@ -3093,6 +3099,12 @@ const App = (() => {
   const kasseName = () => String(einstW('kasse_name') || '').trim();
   const istKasse = () => !!kasseName() && (S.name || '').trim().toLowerCase() === kasseName().toLowerCase();
   const kasseOffen = b => !!b.Bezahlt_am && !b.Kasse_am && !!b.Zahlart && !nurPriv(b) && !b.Storniert_am; // ältere Zahlungen ohne Zahlart gelten als in der Kasse
+  const privKasseOffen = p => p.Art !== 'Zugang' && (num(p.Gegeben_EUR) || 0) > 0 && !!p.Bezahlt_an && !p.Kasse_am; // ältere Einträge ohne „Bezahlt_an“ gelten als in der Kasse
+  const bestGesperrt = b => !!b.Kasse_am || privList().some(p => String(p.Privat_ID).startsWith(b.Bestellung_ID + '-p') && p.Kasse_am);
+  const bestAenderbar = b => !bestGesperrt(b) || istKasse();
+  // alles, was noch nicht in der Kasse ist: Wein-Bestellungen und Saft-Geld (privat, zählt nicht zum Umsatz)
+  const geldOffen = () => S.snap.bestellungen.filter(kasseOffen).map(b => ({ id: b.Bestellung_ID, wer: b.Bezahlt_an || '?', kunde: b.Kunde, eur: num(b.Summe) || 0, art: b.Zahlart, priv: false, best: b.Bestellung_ID }))
+    .concat(privList().filter(privKasseOffen).map(p => ({ id: p.Privat_ID, wer: p.Bezahlt_an || '?', kunde: p.Name, eur: num(p.Gegeben_EUR) || 0, art: 'bar', priv: true, best: (String(p.Privat_ID).match(/^(.*)-p\d+$/) || [])[1] || '' })));
   const kasseFrei = () => istKasse() && !!S.kasseHash && S.kasseHash === einstW('kasse_pin');
   async function pinHash(pin){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kraft-kasse:' + pin)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   const bestStatus = b => b.Storniert_am ? 'storniert' : b.Abgeholt_am && (nurPriv(b) || (b.Bezahlt_am && !kasseOffen(b))) ? 'erledigt' : b.Abgeholt_am && b.Bezahlt_am ? 'kasse' : b.Abgeholt_am ? 'abgeholt' : b.Bezahlt_am ? 'bezahlt' : 'offen';
@@ -3239,7 +3251,7 @@ const App = (() => {
     return { fd, pos, sum };
   }
   function bestCalc(){ const el = $('#bestSum'); if (!el) return; const r = bestRead(); const w = r.pos.filter(p => !p.priv), pv = r.pos.filter(p => p.priv);
-    el.innerHTML = r.pos.length ? [w.length ? `${w.reduce((s, p) => s + p.n, 0)} Flaschen Wein${w.some(p => p.p != null) ? ` · <b>${fmtEur(r.sum)}</b>` : ''}${w.some(p => p.p == null) ? ' <span style="color:var(--muted)">(Preis fehlt – im Lager beim Wein eintragen)</span>' : ''}` : '',
+    el.innerHTML = r.pos.length ? [w.length ? `${w.reduce((s, p) => s + p.n, 0)} Flaschen Wein${w.some(p => p.p != null) ? ` · Gesamtsumme <b>${fmtEur(r.sum)}</b>` : ''}${w.some(p => p.p == null) ? ' <span style="color:var(--muted)">(Preis fehlt – im Lager beim Wein eintragen)</span>' : ''}` : '',
       pv.length ? (n => `🧃 ${n} Flasche${n === 1 ? '' : 'n'} privat (nicht im Umsatz)`)(pv.reduce((s, p) => s + p.n, 0)) : ''].filter(Boolean).join('<br>') : 'Noch nichts ausgewählt.'; }
   function bestSave(id){
     const { fd, pos, sum } = bestRead();
@@ -3253,6 +3265,13 @@ const App = (() => {
     const old = (id && S.snap.bestellungen.find(x => x.Bestellung_ID === id)) || {};
     const b = Object.assign({}, old, { Bestellung_ID: id || 'B-' + uid().slice(0, 8), Datum: fd.Datum || today(), Kunde_ID: kid, Kunde: kname, Positionen: JSON.stringify(pos),
       Summe: +sum.toFixed(2), Abholung_geplant: fd.Abholung_geplant || '', Uebergabe: fd.Uebergabe || 'Abholung', Zustaendig: (fd.Zustaendig || '').trim(), Notiz: fd.Notiz || '', Erfasst_von: old.Erfasst_von || S.name || '', Erfasst_am: old.Erfasst_am || new Date().toISOString() });
+    if (old.Abgeholt_am) {
+      if (old.Lieferkosten_Kunde === 'ja') b.Summe = +(b.Summe + (num(old.Lieferkosten) || 0)).toFixed(2);
+      const alt = privList().filter(p => String(p.Privat_ID).startsWith(b.Bestellung_ID + '-p'));
+      const { pv, fl } = uebBuchungen(b, String(old.Abgeholt_am).slice(0, 10), (i, p) => { const e = alt.find(x => x.Produkt === p.name) || {};
+        return { eur: num(e.Gegeben_EUR) || '', txt: e.Gegeben_Text || '', wer: e.Bezahlt_an, kasse: e.Kasse_am, kasseVon: e.Kasse_von }; });
+      op.undo_uebergabe = b.Bestellung_ID; op.flaschen = fl; op.privat = pv;
+    }
     delete b._pending; op.bestellung = b;
     queueOp(op, 'Bestellung gespeichert');
     openBest(b.Bestellung_ID);
@@ -3266,7 +3285,8 @@ const App = (() => {
           return p.priv ? `<div class="row"><div class="main"><div class="title">${p.n} × 🧃 ${esc(p.name)}</div><div class="sub">privat – zählt nicht zum Umsatz${pe ? ' · bekommen: ' + (esc(privGeg(pe)) || 'nichts') : ''}</div></div>${pe ? `<button class="btn sec small" style="width:auto;margin:0" onclick="App.privForm('${esc(pe.Privat_ID)}')">${privGeg(pe) ? 'ändern' : 'Was bekommen?'}</button>` : ''}</div>`
           : `<div class="row"><div class="main"><div class="title">${p.n} × ${esc(p.name || artName(p.a))}</div><div class="sub">${p.p != null ? fmtEur(p.p) + ' je Flasche' : ''}</div></div><div class="right">${p.p != null ? fmtEur(p.p * p.n) : ''}</div></div>`; }).join('')}
         ${b.Lieferkosten_Kunde === 'ja' && num(b.Lieferkosten) ? `<div class="row"><div class="main"><div class="title">${u[1]} ${u[0] === 'Versand' ? 'Versand' : 'Lieferung'}</div></div><div class="right">${fmtEur(b.Lieferkosten)}</div></div>` : ''}
-        ${pos.some(p => !p.priv && p.p != null) ? `<div class="row"><div class="main"><b>Summe</b></div><div class="right"><b>${fmtEur(b.Summe)}</b></div></div>` : ''}</div>
+        ${pos.some(p => !p.priv && p.p != null) ? `<div class="row sumrow"><div class="main"><div class="title">Gesamtsumme</div><div class="sub">${b.Lieferkosten_Kunde === 'ja' && num(b.Lieferkosten) ? 'Wein inkl. ' + (u[0] === 'Versand' ? 'Versand' : 'Lieferung') : 'Wein'} – das zahlt der Kunde</div></div><div class="right">${fmtEur(b.Summe)}</div></div>` : ''}
+        ${(pe => pe.length ? `<div class="row sumrow priv"><div class="main"><div class="title">🧃 Für Saft bekommen</div><div class="sub">privat – zählt nicht zum Umsatz</div></div><div class="right">${fmtEur(pe.reduce((t, x) => t + (num(x.Gegeben_EUR) || 0), 0)) || '0,00 €'}</div></div>` : '')(privList().filter(x => String(x.Privat_ID).startsWith(id + '-p')))}</div>
       ${b.Notiz ? `<p class="note">${esc(b.Notiz)}</p>` : ''}
       ${k.Telefon ? `<p class="note">📞 <a href="tel:${esc(k.Telefon)}">${esc(k.Telefon)}</a></p>` : ''}
       ${st === 'storniert' ? '' : `
@@ -3279,9 +3299,11 @@ const App = (() => {
           ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'])">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
           ${kasseOffen(b) && (istKasse() || (b.Bezahlt_an && b.Bezahlt_an === S.name)) ? `<button class="btn sec" onclick="App.bestUnbezahlt('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
           : `<button class="btn ${b.Abgeholt_am ? '' : 'sec'}" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld vom Kunden erhalten</button>`}
-        ${b.Abgeholt_am ? '' : `<button class="btn sec" onclick="App.bestForm('${esc(id)}')">Ändern</button>`}`}
+        ${bestAenderbar(b) ? `<button class="btn sec" onclick="App.bestForm('${esc(id)}')">✏️ Bestellung ändern</button>
+          ${b.Abgeholt_am ? `<button class="btn sec" onclick="App.bestUndoUeb('${esc(id)}', this)">↩︎ „${u[3]}“ zurücknehmen</button>` : ''}` : ''}
+        ${bestGesperrt(b) ? (istKasse() ? `<button class="btn sec" onclick="App.kasseUndo('${esc(id)}')">🔓 Kassen-Bestätigung zurücknehmen</button>` : `<p class="note">🔒 Von ${esc(kasseName() || 'der Kasse')} bestätigt – ändern kann sie nur noch selbst.</p>`) : ''}`}
       <button class="btn sec" onclick="App.printBest('${esc(id)}')">🖨️ Abholschein / Lieferschein</button>
-      ${b.Abgeholt_am || st === 'storniert' ? '' : `<button class="btn sec" onclick="App.bestStorno('${esc(id)}', this)">Stornieren</button>`}
+      ${bestAenderbar(b) && !bestGesperrt(b) ? `<button class="btn sec" onclick="App.bestDel('${esc(id)}', this)">🗑 Bestellung löschen</button>` : ''}
       ${b.Kunde_ID ? `<button class="btn sec" onclick="App.openKunde('${esc(b.Kunde_ID)}')">Alle Käufe von ${esc(b.Kunde)}</button>` : ''}`);
   }
   function bestUpd(id, patch, extra, msg){ const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return; const u = Object.assign({}, b, patch); delete u._pending; queueOp(Object.assign({ bestellung: u }, extra || {}), msg); openBest(id); }
@@ -3289,13 +3311,31 @@ const App = (() => {
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || b.Abgeholt_am) return;
     const now = new Date().toISOString();
     const vEur = i => { const e = $('#pvEur_' + i); return e && e.value !== '' ? num(e.value) : ''; }, vTxt = i => { const e = $('#pvTxt_' + i); return e ? e.value.trim() : ''; };
-    const pv = bestPos(b).map((p, i) => p.priv ? { Privat_ID: `${id}-p${i}`, Datum: today(), Produkt: p.name, Art: 'Abgabe', Name: b.Kunde || '', Menge: p.n, Gegeben_EUR: vEur(i), Gegeben_Text: vTxt(i), Notiz: 'aus Bestellung', Erfasst_am: now, Erfasst_von: S.name || '' } : null).filter(Boolean);
-    const fl = bestPos(b).map((p, i) => { if (p.priv) return null; const a = artikel(p.a) || {}; return { Bewegung_ID: `${id}-${i}`, Datum: today(), Artikel_ID: p.a, Artikel: p.name || a.Name || '', Weinnummer: a.Weinnummer || '', Groesse_L: a.Groesse_L || '',
-      Anzahl: -Math.abs(p.n), Art: 'Verkauf', Bestellung_ID: id, Kunde: b.Kunde || '', Erfasst_am: now, Erfasst_von: S.name || '' }; }).filter(Boolean);
+    const { pv, fl } = uebBuchungen(b, today(), i => ({ eur: vEur(i), txt: vTxt(i) }));
     const lk = $('#lkEur') && $('#lkEur').value !== '' ? num($('#lkEur').value) : null, lkK = $('#lkKunde') && $('#lkKunde').value === 'ja' && lk ? 'ja' : '';
     const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '' };
     if (lk) { patch.Lieferkosten = lk; patch.Lieferkosten_Kunde = lkK; if (lkK) patch.Summe = +((num(b.Summe) || 0) + lk).toFixed(2); }
     bestUpd(id, patch, pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl }, ueb(b)[3] + (pv.length ? ' – Saft steht in der Privat-Liste' : ' – Flaschen ausgebucht'));
+  }
+  // Flaschen-Ausbuchungen und Privat-Einträge einer Bestellung (bei Übergabe und beim Ändern einer übergebenen Bestellung)
+  function uebBuchungen(b, datum, gegeben){
+    const id = b.Bestellung_ID, now = new Date().toISOString();
+    const pv = bestPos(b).map((p, i) => { if (!p.priv) return null; const g = gegeben(i, p) || {};
+      return { Privat_ID: `${id}-p${i}`, Datum: datum, Produkt: p.name, Art: 'Abgabe', Name: b.Kunde || '', Menge: p.n, Gegeben_EUR: g.eur || '', Gegeben_Text: g.txt || '', Notiz: 'aus Bestellung',
+        Erfasst_am: now, Erfasst_von: S.name || '', Bezahlt_an: g.eur ? (g.wer || S.name || '') : '', Kasse_am: g.kasse || '', Kasse_von: g.kasseVon || '' }; }).filter(Boolean);
+    const fl = bestPos(b).map((p, i) => { if (p.priv) return null; const a = artikel(p.a) || {}; return { Bewegung_ID: `${id}-${i}`, Datum: today(), Artikel_ID: p.a, Artikel: p.name || a.Name || '', Weinnummer: a.Weinnummer || '', Groesse_L: a.Groesse_L || '',
+      Anzahl: -Math.abs(p.n), Art: 'Verkauf', Bestellung_ID: id, Kunde: b.Kunde || '', Erfasst_am: now, Erfasst_von: S.name || '' }; }).filter(Boolean);
+    return { pv, fl };
+  }
+  function bestUndoUeb(id, btn){
+    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen? Flaschen kommen zurück ins Lager'; btn.classList.add('danger'); return; }
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
+    const u = Object.assign({}, b, { Abgeholt_am: '', Uebergeben_von: '', Lieferkosten: '', Lieferkosten_Kunde: '', Summe: +((num(b.Summe) || 0) - (b.Lieferkosten_Kunde === 'ja' ? num(b.Lieferkosten) || 0 : 0)).toFixed(2) }); delete u._pending;
+    queueOp({ undo_uebergabe: id, bestellung: u }, 'Übergabe zurückgenommen'); openBest(id);
+  }
+  function bestDel(id, btn){
+    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen? Nochmal tippen'; btn.classList.add('danger'); return; }
+    closeSheet(); queueOp({ del_bestellung: id }, 'Bestellung gelöscht');
   }
   function bestMine(on){ S.ui.bestMine = on; save(); render(); }
   function bestBezahlt(id){
@@ -3318,42 +3358,56 @@ const App = (() => {
     bestUpd(id, { Bezahlt_am: '', Zahlart: '', Bezahlt_an: '' }, null, 'Zurückgenommen');
   }
   function geldUnterwegs(){
-    const l = S.snap.bestellungen.filter(kasseOffen); if (!l.length) return '';
-    const g = {}; l.forEach(b => { const k = b.Bezahlt_an || '?'; (g[k] = g[k] || []).push(b); });
-    const kn = kasseName(), ich = istKasse();
-    return `<div class="section-title"><h2>💶 Noch nicht in der Kasse</h2><small>${fmtEur(l.reduce((s, b) => s + (num(b.Summe) || 0), 0))}</small></div>
-      <div class="card" style="margin-bottom:16px">${Object.keys(g).sort().map(k => { const bs = g[k], sum = bs.reduce((s, b) => s + (num(b.Summe) || 0), 0);
-        const arten = ZAHLARTEN.map(z => { const x = bs.filter(b => b.Zahlart === z); return x.length ? z + ' ' + fmtEur(x.reduce((s, b) => s + (num(b.Summe) || 0), 0)) : ''; }).filter(Boolean).join(' · ');
-        return `<div class="row"><div class="main"><div class="title">${k === S.name ? 'Bei dir' : 'Bei ' + esc(k)}</div><div class="sub">${bs.length} Bestellung${bs.length === 1 ? '' : 'en'} · ${arten}</div>
-          <div class="sub">${bs.map(b => `<a href="#" onclick="event.preventDefault();App.openBest('${esc(b.Bestellung_ID)}')">${esc(b.Kunde || '–')}</a>`).join(', ')}</div></div>
-          <div class="right">${fmtEur(sum)}${ich ? `<button class="btn small" style="width:auto;margin:6px 0 0" onclick="App.kasseOk(${esc(JSON.stringify(bs.map(b => b.Bestellung_ID)))})">✅ bestätigen</button>` : ''}</div></div>`; }).join('')}</div>
+    const l = geldOffen(); if (!l.length) return '';
+    const g = {}; l.forEach(x => { (g[x.wer] = g[x.wer] || []).push(x); });
+    const kn = kasseName(), ich = istKasse(), sum = a => a.reduce((t, x) => t + x.eur, 0);
+    return `<div class="section-title"><h2>💶 Noch nicht in der Kasse</h2><small>${fmtEur(sum(l))}</small></div>
+      <div class="card" style="margin-bottom:16px">${Object.keys(g).sort().map(k => { const xs = g[k], w = xs.filter(x => !x.priv), pv = xs.filter(x => x.priv);
+        const arten = ZAHLARTEN.map(z => { const y = w.filter(x => x.art === z); return y.length ? z + ' ' + fmtEur(sum(y)) : ''; }).filter(Boolean).concat(pv.length ? ['🧃 Saft privat ' + fmtEur(sum(pv))] : []).join(' · ');
+        return `<div class="row"><div class="main"><div class="title">${k === S.name ? 'Bei dir' : 'Bei ' + esc(k)}</div><div class="sub">${arten}</div>
+          <div class="sub">${xs.map(x => x.best ? `<a href="#" onclick="event.preventDefault();App.openBest('${esc(x.best)}')">${esc(x.kunde || '–')}${x.priv ? ' 🧃' : ''}</a>` : `<a href="#" onclick="event.preventDefault();App.privForm('${esc(x.id)}')">${esc(x.kunde || '–')} 🧃</a>`).join(', ')}</div></div>
+          <div class="right">${fmtEur(sum(xs))}${ich ? `<button class="btn small" style="width:auto;margin:6px 0 0" onclick="App.kasseOk(${esc(JSON.stringify(xs.map(x => x.id)))})">✅ bestätigen</button>` : ''}</div></div>`; }).join('')}</div>
       ${!kn ? '<p class="note warn" style="margin-top:-8px">Noch ist niemand für die Kasse eingetragen – in den Einstellungen (⚙️) festlegen.</p>' : ich ? '' : `<p class="note" style="margin-top:-8px">Bestätigen kann nur ${esc(kn)}.</p>`}`;
   }
   function kasseHinweis(){ // Startseite: Kassenführung sieht, was zu bestätigen ist; alle anderen, welches Geld sie noch abgeben müssen
-    const l = S.snap.bestellungen.filter(kasseOffen); if (!l.length) return '';
-    const mein = l.filter(b => S.name && b.Bezahlt_an === S.name.trim()), sum = x => fmtEur(x.reduce((t, b) => t + (num(b.Summe) || 0), 0));
+    const l = geldOffen(); if (!l.length) return '';
+    const mein = l.filter(x => S.name && x.wer === S.name.trim()), sum = a => fmtEur(a.reduce((t, x) => t + x.eur, 0));
     if (istKasse()) return `<button class="running" style="width:100%;text-align:left;background:#FCE9D6;border-color:#F0C9A0;color:#7A3A08" onclick="App.setMode('verkauf');App.go('best')">💶 <div><b>${l.length} Zahlung${l.length === 1 ? '' : 'en'} zu bestätigen · ${sum(l)}</b><br><small>Ist das Geld in der Kasse / auf dem Konto? – hier tippen</small></div></button>`;
     if (mein.length) return `<button class="running" style="width:100%;text-align:left;background:#FCE9D6;border-color:#F0C9A0;color:#7A3A08" onclick="App.setMode('verkauf');App.go('best')">💶 <div><b>Du hast noch ${sum(mein)} von Kunden</b><br><small>${kasseName() ? 'an ' + esc(kasseName()) + ' geben' : 'in die Kasse legen'} – hier tippen</small></div></button>`;
     return '';
   }
-  let kassePend = [];
-  async function kasseOk(ids){
-    if (!istKasse()) return toast(kasseName() ? 'Das kann nur ' + kasseName() + ' bestätigen.' : 'Erst in den Einstellungen festlegen, wer die Kasse führt.');
-    if (!kasseFrei()) { kassePend = ids; return openSheet(`<h2>🔒 Kassen-PIN</h2><p class="lead">Einmal pro Gerät eingeben.</p>
+  let kassePend = null;
+  function kassePinSheet(after){ kassePend = after; openSheet(`<h2>🔒 Kassen-PIN</h2><p class="lead">Einmal pro Gerät eingeben.</p>
       <form id="frm" onsubmit="event.preventDefault();App.kassePinCheck()"><p id="frmErr" class="note warn" hidden></p>
         ${field('PIN', '<input name="pin" type="password" inputmode="numeric" autocomplete="off" autofocus>')}
         <button class="btn" type="submit">Weiter</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`); }
+  function kasseUndo(id){ // nur Kassenführung: Bestätigung zurücknehmen, damit wieder geändert werden kann
+    if (!istKasse()) return;
+    if (!kasseFrei()) return kassePinSheet(() => kasseUndo(id));
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
+    const ops = [{ bestellung: Object.assign({}, b, { Kasse_am: '', Kasse_von: '' }) }];
+    privList().filter(p => String(p.Privat_ID).startsWith(id + '-p') && p.Kasse_am).forEach(p => ops.push({ privat: Object.assign({}, p, { Kasse_am: '', Kasse_von: '' }) }));
+    ops.forEach(o => { delete (o.bestellung || o.privat)._pending; });
+    queueOps(ops, 'Bestätigung zurückgenommen'); openBest(id);
+  }
+  async function kasseOk(ids){
+    if (!istKasse()) return toast(kasseName() ? 'Das kann nur ' + kasseName() + ' bestätigen.' : 'Erst in den Einstellungen festlegen, wer die Kasse führt.');
+    if (!kasseFrei()) return kassePinSheet(() => kasseOk(ids));
+    if (!ids.length) return;
     const now = today(), ops = [];
-    ids.forEach(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || !kasseOffen(b)) return;
-      const u = Object.assign({}, b, { Kasse_am: now, Kasse_von: S.name.trim() }); delete u._pending; ops.push({ bestellung: u }); });
-    if (ops.length) queueOps(ops, ops.length === 1 ? 'Bestätigt – Geld ist angekommen' : ops.length + ' Bestellungen bestätigt');
-    if (ids.length === 1 && $('#sheet') && !$('#sheet').hidden) openBest(ids[0]); else { closeSheet(); render(); }
+    ids.forEach(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id);
+      if (b && kasseOffen(b)) { const u = Object.assign({}, b, { Kasse_am: now, Kasse_von: S.name.trim() }); delete u._pending; ops.push({ bestellung: u }); return; }
+      const p = privList().find(x => x.Privat_ID === id);
+      if (p && privKasseOffen(p)) { const u = Object.assign({}, p, { Kasse_am: now, Kasse_von: S.name.trim() }); delete u._pending; ops.push({ privat: u }); } });
+    if (ops.length) queueOps(ops, ops.length === 1 ? 'Bestätigt – Geld ist angekommen' : ops.length + ' Zahlungen bestätigt');
+    const b1 = ids.length === 1 && S.snap.bestellungen.find(x => x.Bestellung_ID === ids[0]);
+    if (b1 && $('#sheet') && !$('#sheet').hidden) openBest(ids[0]); else { closeSheet(); render(); }
   }
   async function kassePinCheck(){
     const pin = (new FormData($('#frm'))).get('pin') || '';
     const h = await pinHash(pin);
     if (h !== einstW('kasse_pin')) return formError('PIN stimmt nicht.');
-    S.kasseHash = h; save(); closeSheet(); kasseOk(kassePend);
+    S.kasseHash = h; save(); closeSheet(); if (typeof kassePend === 'function') kassePend();
   }
   function kasseSetup(){
     const kn = kasseName(), hatPin = !!einstW('kasse_pin');
@@ -3418,7 +3472,13 @@ const App = (() => {
         <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">💌 Bekommt eine Karte zu</label>
         <div class="chips wrap">${ANLAESSE.map(([a, i]) => `<label class="chipradio"><input type="checkbox" name="anl_${a}" ${kAnl(k).includes(a) ? 'checked' : ''}><span>${i} ${a}</span></label>`).join('')}</div>
         ${field('Geburtstag', `<input name="Geburtstag" type="date" value="${esc(String(k.Geburtstag || '').slice(0, 10))}">`, '(optional – das Jahr ist egal)')}
-        <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
+        <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button>
+        ${id ? `<button class="btn sec" type="button" onclick="App.kundeDel('${esc(id)}', this)">🗑 Kunde löschen</button>` : ''}</form>`);
+  }
+  function kundeDel(id, btn){
+    const n = S.snap.bestellungen.filter(b => b.Kunde_ID === id).length;
+    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen?' + (n ? ` (${n} Bestellung${n === 1 ? '' : 'en'} bleiben mit Namen erhalten)` : '') + ' – nochmal tippen'; btn.classList.add('danger'); return; }
+    closeSheet(); queueOp({ del_kunde: id }, 'Kunde gelöscht');
   }
   function kundeSave(id){
     const fd = Object.fromEntries(new FormData($('#frm')).entries());
@@ -3526,7 +3586,7 @@ const App = (() => {
       rows = Object.keys(g).sort((a, b) => a.localeCompare(b, 'de')).map(k => `<div class="row"><div class="main"><div class="title">${esc(k)}</div><div class="sub">${g[k].n.toLocaleString('de-DE')} Flaschen · zuletzt ${fmtDate(g[k].last)}${g[k].txt.length ? ' · ' + esc(g[k].txt.join(', ')) : ''}</div></div><div class="right">${g[k].eur ? fmtEur(g[k].eur) : '–'}</div></div>`).join('');
     } else rows = list.map(p => p.Art === 'Zugang'
       ? `<button class="row" onclick="App.privForm('${esc(p.Privat_ID)}')"><div class="main"><div class="title">📥 Bestand + ${num(p.Menge) || 0}</div><div class="sub">${fmtDate(p.Datum)} · ${esc(p.Produkt || '')}${p.Notiz ? ' · ' + esc(p.Notiz) : ''}</div></div></button>`
-      : `<button class="row" onclick="App.privForm('${esc(p.Privat_ID)}')"><div class="main"><div class="title">${esc(p.Name || '–')}</div><div class="sub">${fmtDate(p.Datum)} · ${num(p.Menge) || 0}× ${esc(p.Produkt || '')}${p.Notiz ? ' · ' + esc(p.Notiz) : ''}</div></div><div class="right">${esc(privGeg(p)) || '<small>nichts</small>'}</div></button>`).join('');
+      : `<button class="row" onclick="App.privForm('${esc(p.Privat_ID)}')"><div class="main"><div class="title">${esc(p.Name || '–')}</div><div class="sub">${fmtDate(p.Datum)} · ${num(p.Menge) || 0}× ${esc(p.Produkt || '')}${p.Notiz ? ' · ' + esc(p.Notiz) : ''}</div></div><div class="right">${esc(privGeg(p)) || '<small>nichts</small>'}${privKasseOffen(p) ? '<small>⏳ Kasse</small>' : p.Kasse_am ? '<small>✅ Kasse</small>' : ''}</div></button>`).join('');
     const t = privStand(f);
     return `<div class="section-title"><h2>🧃 Privat</h2><small>zählt nicht zum Umsatz</small></div>
       <p class="note" style="margin:-4px 2px 12px">Was du privat an Familie und Freunde weitergibst. Taucht nicht im Flaschenlager, bei den Bestellungen oder im Umsatz auf.</p>
@@ -3551,7 +3611,8 @@ const App = (() => {
         ${zu ? '' : `<div class="two">${field('Gegeben', inNum('Gegeben_EUR', num(p.Gegeben_EUR), '€ – leer = nichts'))}${field('oder', inTxt('Gegeben_Text', p.Gegeben_Text, 'z. B. Kuchen, Eier'))}</div>`}
         ${field('Notiz', inTxt('Notiz', p.Notiz, 'optional'))}
         <button class="btn" type="submit">Speichern</button>
-        ${id ? `<button class="btn sec" type="button" onclick="App.privDel('${esc(id)}', this)">🗑 Löschen</button>` : ''}
+        ${p.Kasse_am ? `<p class="note">✅ Geld ist in der Kasse – bestätigt am ${fmtDate(p.Kasse_am)}${p.Kasse_von ? ' von ' + esc(p.Kasse_von) : ''}.</p>` : privKasseOffen(p) ? `<p class="note">⏳ Geld ist bei ${esc(p.Bezahlt_an)} – ${esc(kasseName() || 'die Kasse')} bestätigt noch.</p>` : ''}
+        ${id && !(p.Kasse_am && !istKasse()) ? `<button class="btn sec" type="button" onclick="App.privDel('${esc(id)}', this)">🗑 Löschen</button>` : ''}
         <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
   }
   function privSave(id, art){
@@ -3561,7 +3622,9 @@ const App = (() => {
     const old = (id && privList().find(x => x.Privat_ID === id)) || {};
     const p = { Privat_ID: id || 'P-' + uid().slice(0, 8), Datum: fd.Datum || today(), Produkt: fd.Produkt, Art: art, Name: art === 'Zugang' ? '' : fd.Name.trim(), Menge: m,
       Gegeben_EUR: art === 'Zugang' ? '' : (num(fd.Gegeben_EUR) || ''), Gegeben_Text: art === 'Zugang' ? '' : (fd.Gegeben_Text || '').trim(), Notiz: (fd.Notiz || '').trim(),
-      Erfasst_am: old.Erfasst_am || new Date().toISOString(), Erfasst_von: old.Erfasst_von || S.name || '' };
+      Erfasst_am: old.Erfasst_am || new Date().toISOString(), Erfasst_von: old.Erfasst_von || S.name || '',
+      Bezahlt_an: num(fd.Gegeben_EUR) ? (old.Bezahlt_an || S.name || '') : '', Kasse_am: num(fd.Gegeben_EUR) ? (old.Kasse_am || '') : '', Kasse_von: num(fd.Gegeben_EUR) ? (old.Kasse_von || '') : '' };
+    if (art !== 'Zugang' && num(fd.Gegeben_EUR) && !S.name) return formError('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.');
     closeSheet(); if (tab !== 'privat') { mode = 'verkauf'; S.ui.mode = mode; tab = 'privat'; }
     queueOp({ privat: p }, 'Gespeichert – zählt nicht zum Umsatz');
   }
@@ -4204,7 +4267,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
