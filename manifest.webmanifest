@@ -1,11 +1,11 @@
 {
-  "name": "Keller – Kellerbuch",
-  "short_name": "Keller",
+  "name": "Weingut Kraft",
+  "short_name": "Kraft",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5EFE6",
-  "theme_color": "#2B1B17",
+  "background_color": "#F7EFED",
+  "theme_color": "#590A21",
   "lang": "de",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
