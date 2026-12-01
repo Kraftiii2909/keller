@@ -3042,7 +3042,7 @@ const App = (() => {
       <button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}</small></span></button>
       <button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
       <button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>
-      ${kartenHinweis()}
+      ${kasseHinweis()}${kartenHinweis()}
       ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}
       ${newsBlock('', '📰 Neuigkeiten', 3)}${(S.snap.news || []).length ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
       ${feedHTML()}</div>`;
@@ -3328,6 +3328,13 @@ const App = (() => {
           <div class="sub">${bs.map(b => `<a href="#" onclick="event.preventDefault();App.openBest('${esc(b.Bestellung_ID)}')">${esc(b.Kunde || '–')}</a>`).join(', ')}</div></div>
           <div class="right">${fmtEur(sum)}${ich ? `<button class="btn small" style="width:auto;margin:6px 0 0" onclick="App.kasseOk(${esc(JSON.stringify(bs.map(b => b.Bestellung_ID)))})">✅ bestätigen</button>` : ''}</div></div>`; }).join('')}</div>
       ${!kn ? '<p class="note warn" style="margin-top:-8px">Noch ist niemand für die Kasse eingetragen – in den Einstellungen (⚙️) festlegen.</p>' : ich ? '' : `<p class="note" style="margin-top:-8px">Bestätigen kann nur ${esc(kn)}.</p>`}`;
+  }
+  function kasseHinweis(){ // Startseite: Kassenführung sieht, was zu bestätigen ist; alle anderen, welches Geld sie noch abgeben müssen
+    const l = S.snap.bestellungen.filter(kasseOffen); if (!l.length) return '';
+    const mein = l.filter(b => S.name && b.Bezahlt_an === S.name.trim()), sum = x => fmtEur(x.reduce((t, b) => t + (num(b.Summe) || 0), 0));
+    if (istKasse()) return `<button class="running" style="width:100%;text-align:left;background:#FCE9D6;border-color:#F0C9A0;color:#7A3A08" onclick="App.setMode('verkauf');App.go('best')">💶 <div><b>${l.length} Zahlung${l.length === 1 ? '' : 'en'} zu bestätigen · ${sum(l)}</b><br><small>Ist das Geld in der Kasse / auf dem Konto? – hier tippen</small></div></button>`;
+    if (mein.length) return `<button class="running" style="width:100%;text-align:left;background:#FCE9D6;border-color:#F0C9A0;color:#7A3A08" onclick="App.setMode('verkauf');App.go('best')">💶 <div><b>Du hast noch ${sum(mein)} von Kunden</b><br><small>${kasseName() ? 'an ' + esc(kasseName()) + ' geben' : 'in die Kasse legen'} – hier tippen</small></div></button>`;
+    return '';
   }
   let kassePend = [];
   async function kasseOk(ids){
