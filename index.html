@@ -238,6 +238,10 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .startcard.lese{background:#F6ECF0}
 .wz{display:inline-block;margin-top:6px;font-size:12.5px;color:#8A3A1A;background:#F9E3D8;border-radius:8px;padding:3px 8px}
 .chip.st-offen{background:#FBEFD5;color:#8A5A10}.chip.st-abgeholt{background:#F9E3D8;color:#8A3A1A}.chip.st-bezahlt{background:#E3EEF8;color:#2A5A8A}.chip.st-kasse{background:#FCE9D6;color:#9A4A10}
+.kr-head{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:var(--brand);margin:2px 4px 6px}.kr-head span:last-child{color:var(--muted);font-weight:600}
+.kassrow{padding:12px 14px;border-bottom:1px solid var(--line)}.kassrow:last-child{border-bottom:0}
+.kr-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px}.kr-top a{color:var(--ink);font-weight:700;text-decoration:none}.kr-top b{font-size:18px;color:var(--brand);white-space:nowrap}
+.kr-sub{color:var(--muted);font-size:13px;margin-top:2px}.kr-act{display:flex;gap:8px;margin-top:10px;align-items:center}.kr-act select{flex:1;min-width:0;margin:0}.kr-act .btn{width:auto;margin:0;white-space:nowrap}
 .sumrow{background:#FBF1EF}.sumrow .title{font-weight:800;font-size:17px}.sumrow .right{font-size:23px;font-weight:800;color:var(--brand)}.sumrow.priv{background:#F4F8EE}.sumrow.priv .right{color:#4A6A2A;font-size:19px}
 #bestSum{font-size:17px}#bestSum b{font-size:21px;color:var(--brand)}
 .chip.st-erledigt{background:#E2F0E6;color:#2F7D5B}.chip.st-storniert{background:#EEE;color:#888;text-decoration:line-through}
@@ -3095,6 +3099,8 @@ const App = (() => {
   const posTxt = p => `${p.n}× ${p.priv ? '🧃 ' : ''}${esc(p.name || artName(p.a))}`;
   /* ---------- Kasse: Geld vom Kunden erhalten → von der Kassenführung bestätigt ---------- */
   const ZAHLARTEN = ['bar', 'Überweisung', 'PayPal'];
+  const ZA_ICO = { bar: '💶', 'Überweisung': '🏦', PayPal: '📱' };
+  const zaSel = (attr, sel) => `<select ${attr}>${ZAHLARTEN.map(z => `<option value="${z}" ${z === (sel || 'bar') ? 'selected' : ''}>${ZA_ICO[z]} ${z}</option>`).join('')}</select>`;
   const einstW = k => ((S.snap.einst || []).find(e => e.Schluessel === k) || {}).Wert || '';
   const kasseName = () => String(einstW('kasse_name') || '').trim();
   const istKasse = () => !!kasseName() && (S.name || '').trim().toLowerCase() === kasseName().toLowerCase();
@@ -3103,8 +3109,8 @@ const App = (() => {
   const bestGesperrt = b => !!b.Kasse_am || privList().some(p => String(p.Privat_ID).startsWith(b.Bestellung_ID + '-p') && p.Kasse_am);
   const bestAenderbar = b => !bestGesperrt(b) || istKasse();
   // alles, was noch nicht in der Kasse ist: Wein-Bestellungen und Saft-Geld (privat, zählt nicht zum Umsatz)
-  const geldOffen = () => S.snap.bestellungen.filter(kasseOffen).map(b => ({ id: b.Bestellung_ID, wer: b.Bezahlt_an || '?', kunde: b.Kunde, eur: num(b.Summe) || 0, art: b.Zahlart, priv: false, best: b.Bestellung_ID }))
-    .concat(privList().filter(privKasseOffen).map(p => ({ id: p.Privat_ID, wer: p.Bezahlt_an || '?', kunde: p.Name, eur: num(p.Gegeben_EUR) || 0, art: 'bar', priv: true, best: (String(p.Privat_ID).match(/^(.*)-p\d+$/) || [])[1] || '' })));
+  const geldOffen = () => S.snap.bestellungen.filter(kasseOffen).map(b => ({ id: b.Bestellung_ID, wer: b.Bezahlt_an || '?', kunde: b.Kunde, eur: num(b.Summe) || 0, art: b.Zahlart, datum: b.Bezahlt_am, priv: false, best: b.Bestellung_ID }))
+    .concat(privList().filter(privKasseOffen).map(p => ({ id: p.Privat_ID, wer: p.Bezahlt_an || '?', kunde: p.Name, eur: num(p.Gegeben_EUR) || 0, art: p.Zahlart || '', datum: p.Datum, produkt: p.Produkt, priv: true, best: (String(p.Privat_ID).match(/^(.*)-p\d+$/) || [])[1] || '' })));
   const kasseFrei = () => istKasse() && !!S.kasseHash && S.kasseHash === einstW('kasse_pin');
   async function pinHash(pin){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kraft-kasse:' + pin)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   const bestStatus = b => b.Storniert_am ? 'storniert' : b.Abgeholt_am && (nurPriv(b) || (b.Bezahlt_am && !kasseOffen(b))) ? 'erledigt' : b.Abgeholt_am && b.Bezahlt_am ? 'kasse' : b.Abgeholt_am ? 'abgeholt' : b.Bezahlt_am ? 'bezahlt' : 'offen';
@@ -3269,7 +3275,7 @@ const App = (() => {
       if (old.Lieferkosten_Kunde === 'ja') b.Summe = +(b.Summe + (num(old.Lieferkosten) || 0)).toFixed(2);
       const alt = privList().filter(p => String(p.Privat_ID).startsWith(b.Bestellung_ID + '-p'));
       const { pv, fl } = uebBuchungen(b, String(old.Abgeholt_am).slice(0, 10), (i, p) => { const e = alt.find(x => x.Produkt === p.name) || {};
-        return { eur: num(e.Gegeben_EUR) || '', txt: e.Gegeben_Text || '', wer: e.Bezahlt_an, kasse: e.Kasse_am, kasseVon: e.Kasse_von }; });
+        return { eur: num(e.Gegeben_EUR) || '', txt: e.Gegeben_Text || '', wer: e.Bezahlt_an, za: e.Zahlart, kasse: e.Kasse_am, kasseVon: e.Kasse_von }; });
       op.undo_uebergabe = b.Bestellung_ID; op.flaschen = fl; op.privat = pv;
     }
     delete b._pending; op.bestellung = b;
@@ -3291,12 +3297,13 @@ const App = (() => {
       ${k.Telefon ? `<p class="note">📞 <a href="tel:${esc(k.Telefon)}">${esc(k.Telefon)}</a></p>` : ''}
       ${st === 'storniert' ? '' : `
         ${!b.Abgeholt_am && pos.some(p => p.priv) ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div style="font-weight:700;margin-bottom:6px">🧃 Für den Saft bekommen</div>
-        ${pos.map((p, i) => p.priv ? `<div class="two">${field(p.n + ' × ' + esc(p.name), `<input id="pvEur_${i}" type="number" inputmode="decimal" step="any" placeholder="€ – leer = nichts">`)}${field('oder', `<input id="pvTxt_${i}" placeholder="z. B. Eier">`)}</div>` : '').join('')}</div>` : ''}
+        ${pos.map((p, i) => p.priv ? `<div class="two">${field(p.n + ' × ' + esc(p.name), `<input id="pvEur_${i}" type="number" inputmode="decimal" step="any" placeholder="€ – leer = nichts">`)}${field('Wie bezahlt?', zaSel(`id="pvZa_${i}"`, 'bar'))}</div>
+          ${field('oder statt Geld', `<input id="pvTxt_${i}" placeholder="z. B. Eier">`)}` : '').filter(Boolean).join('<hr style="border:0;border-top:1px solid var(--line);margin:4px 0 10px">')}</div>` : ''}
       ${!b.Abgeholt_am && u[0] !== 'Abholung' ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div class="two">${field(u[1] + ' Kosten ' + (u[0] === 'Versand' ? 'für den Versand' : 'für die Lieferung'), '<input id="lkEur" type="number" inputmode="decimal" step="any" placeholder="€ – leer = keine">', 'z. B. Sprit, Porto')}
           ${field('Zahlt der Kunde?', '<select id="lkKunde"><option value="">nein – unsere Kosten</option><option value="ja">ja – kommt auf die Rechnung</option></select>')}</div></div>` : ''}
       ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : `<button class="btn" onclick="App.bestAbgeholt('${esc(id)}')">✓ ${u[3]}${nurPriv(b) ? '' : ' – Flaschen ausbuchen'}</button>`}
         ${nurPriv(b) ? '' : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
-          ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'])">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
+          ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'], '${esc(b.Zahlart || '')}')">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
           ${kasseOffen(b) && (istKasse() || (b.Bezahlt_an && b.Bezahlt_an === S.name)) ? `<button class="btn sec" onclick="App.bestUnbezahlt('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
           : `<button class="btn ${b.Abgeholt_am ? '' : 'sec'}" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld vom Kunden erhalten</button>`}
         ${bestAenderbar(b) ? `<button class="btn sec" onclick="App.bestForm('${esc(id)}')">✏️ Bestellung ändern</button>
@@ -3311,7 +3318,8 @@ const App = (() => {
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || b.Abgeholt_am) return;
     const now = new Date().toISOString();
     const vEur = i => { const e = $('#pvEur_' + i); return e && e.value !== '' ? num(e.value) : ''; }, vTxt = i => { const e = $('#pvTxt_' + i); return e ? e.value.trim() : ''; };
-    const { pv, fl } = uebBuchungen(b, today(), i => ({ eur: vEur(i), txt: vTxt(i) }));
+    const vZa = i => { const e = $('#pvZa_' + i); return e ? e.value : 'bar'; };
+    const { pv, fl } = uebBuchungen(b, today(), i => ({ eur: vEur(i), txt: vTxt(i), za: vEur(i) ? vZa(i) : '' }));
     const lk = $('#lkEur') && $('#lkEur').value !== '' ? num($('#lkEur').value) : null, lkK = $('#lkKunde') && $('#lkKunde').value === 'ja' && lk ? 'ja' : '';
     const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '' };
     if (lk) { patch.Lieferkosten = lk; patch.Lieferkosten_Kunde = lkK; if (lkK) patch.Summe = +((num(b.Summe) || 0) + lk).toFixed(2); }
@@ -3322,7 +3330,7 @@ const App = (() => {
     const id = b.Bestellung_ID, now = new Date().toISOString();
     const pv = bestPos(b).map((p, i) => { if (!p.priv) return null; const g = gegeben(i, p) || {};
       return { Privat_ID: `${id}-p${i}`, Datum: datum, Produkt: p.name, Art: 'Abgabe', Name: b.Kunde || '', Menge: p.n, Gegeben_EUR: g.eur || '', Gegeben_Text: g.txt || '', Notiz: 'aus Bestellung',
-        Erfasst_am: now, Erfasst_von: S.name || '', Bezahlt_an: g.eur ? (g.wer || S.name || '') : '', Kasse_am: g.kasse || '', Kasse_von: g.kasseVon || '' }; }).filter(Boolean);
+        Erfasst_am: now, Erfasst_von: S.name || '', Bezahlt_an: g.eur ? (g.wer || S.name || '') : '', Zahlart: g.eur ? (g.za || 'bar') : '', Kasse_am: g.kasse || '', Kasse_von: g.kasseVon || '' }; }).filter(Boolean);
     const fl = bestPos(b).map((p, i) => { if (p.priv) return null; const a = artikel(p.a) || {}; return { Bewegung_ID: `${id}-${i}`, Datum: today(), Artikel_ID: p.a, Artikel: p.name || a.Name || '', Weinnummer: a.Weinnummer || '', Groesse_L: a.Groesse_L || '',
       Anzahl: -Math.abs(p.n), Art: 'Verkauf', Bestellung_ID: id, Kunde: b.Kunde || '', Erfasst_am: now, Erfasst_von: S.name || '' }; }).filter(Boolean);
     return { pv, fl };
@@ -3361,14 +3369,16 @@ const App = (() => {
     const l = geldOffen(); if (!l.length) return '';
     const g = {}; l.forEach(x => { (g[x.wer] = g[x.wer] || []).push(x); });
     const kn = kasseName(), ich = istKasse(), sum = a => a.reduce((t, x) => t + x.eur, 0);
+    const row = x => { const k = esc(x.id), open = x.best ? `App.openBest('${esc(x.best)}')` : `App.privForm('${k}')`;
+      return `<div class="kassrow"><div class="kr-top"><a href="#" onclick="event.preventDefault();${open}">${esc(x.kunde || '–')}</a><b>${fmtEur(x.eur)}</b></div>
+        <div class="kr-sub">${x.priv ? '🧃 ' + esc(x.produkt || 'Saft') + ' · privat' : '🍷 Bestellung'} · ${fmtDate(x.datum)}${ich ? '' : ' · ' + (x.art ? ZA_ICO[x.art] + ' ' + x.art : 'Zahlart offen')}</div>
+        ${ich ? `<div class="kr-act">${zaSel(`id="kza_${k}" aria-label="Zahlart"`, x.art)}<button class="btn small" onclick="App.kasseOk(['${k}'], document.getElementById('kza_${k}').value)">✅ Ist angekommen</button></div>` : ''}</div>`; };
     return `<div class="section-title"><h2>💶 Noch nicht in der Kasse</h2><small>${fmtEur(sum(l))}</small></div>
-      <div class="card" style="margin-bottom:16px">${Object.keys(g).sort().map(k => { const xs = g[k], w = xs.filter(x => !x.priv), pv = xs.filter(x => x.priv);
-        const arten = ZAHLARTEN.map(z => { const y = w.filter(x => x.art === z); return y.length ? z + ' ' + fmtEur(sum(y)) : ''; }).filter(Boolean).concat(pv.length ? ['🧃 Saft privat ' + fmtEur(sum(pv))] : []).join(' · ');
-        return `<div class="row"><div class="main"><div class="title">${k === S.name ? 'Bei dir' : 'Bei ' + esc(k)}</div><div class="sub">${arten}</div>
-          <div class="sub">${xs.map(x => x.best ? `<a href="#" onclick="event.preventDefault();App.openBest('${esc(x.best)}')">${esc(x.kunde || '–')}${x.priv ? ' 🧃' : ''}</a>` : `<a href="#" onclick="event.preventDefault();App.privForm('${esc(x.id)}')">${esc(x.kunde || '–')} 🧃</a>`).join(', ')}</div></div>
-          <div class="right">${fmtEur(sum(xs))}${ich ? `<button class="btn small" style="width:auto;margin:6px 0 0" onclick="App.kasseOk(${esc(JSON.stringify(xs.map(x => x.id)))})">✅ bestätigen</button>` : ''}</div></div>`; }).join('')}</div>
-      ${!kn ? '<p class="note warn" style="margin-top:-8px">Noch ist niemand für die Kasse eingetragen – in den Einstellungen (⚙️) festlegen.</p>' : ich ? '' : `<p class="note" style="margin-top:-8px">Bestätigen kann nur ${esc(kn)}.</p>`}`;
+      ${ich ? '<p class="note" style="margin:-4px 2px 10px">Jede Zahlung einzeln prüfen: Zahlart stimmt? Geld in der Kasse bzw. auf dem Konto?</p>' : ''}
+      ${Object.keys(g).sort().map(k => `<div class="kr-head"><span>${k === S.name ? 'Bei dir' : 'Bei ' + esc(k)}</span><span>${g[k].length} × · ${fmtEur(sum(g[k]))}</span></div><div class="card" style="margin-bottom:14px">${g[k].map(row).join('')}</div>`).join('')}
+      ${!kn ? '<p class="note warn" style="margin-top:-6px">Noch ist niemand für die Kasse eingetragen – in den Einstellungen (⚙️) festlegen.</p>' : ich ? '' : `<p class="note" style="margin-top:-6px">Bestätigen kann nur ${esc(kn)}.</p>`}`;
   }
+
   function kasseHinweis(){ // Startseite: Kassenführung sieht, was zu bestätigen ist; alle anderen, welches Geld sie noch abgeben müssen
     const l = geldOffen(); if (!l.length) return '';
     const mein = l.filter(x => S.name && x.wer === S.name.trim()), sum = a => fmtEur(a.reduce((t, x) => t + x.eur, 0));
@@ -3390,15 +3400,15 @@ const App = (() => {
     ops.forEach(o => { delete (o.bestellung || o.privat)._pending; });
     queueOps(ops, 'Bestätigung zurückgenommen'); openBest(id);
   }
-  async function kasseOk(ids){
+  async function kasseOk(ids, za){
     if (!istKasse()) return toast(kasseName() ? 'Das kann nur ' + kasseName() + ' bestätigen.' : 'Erst in den Einstellungen festlegen, wer die Kasse führt.');
-    if (!kasseFrei()) return kassePinSheet(() => kasseOk(ids));
+    if (!kasseFrei()) return kassePinSheet(() => kasseOk(ids, za));
     if (!ids.length) return;
     const now = today(), ops = [];
     ids.forEach(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id);
-      if (b && kasseOffen(b)) { const u = Object.assign({}, b, { Kasse_am: now, Kasse_von: S.name.trim() }); delete u._pending; ops.push({ bestellung: u }); return; }
+      if (b && kasseOffen(b)) { const u = Object.assign({}, b, { Kasse_am: now, Kasse_von: S.name.trim() }, za ? { Zahlart: za } : {}); delete u._pending; ops.push({ bestellung: u }); return; }
       const p = privList().find(x => x.Privat_ID === id);
-      if (p && privKasseOffen(p)) { const u = Object.assign({}, p, { Kasse_am: now, Kasse_von: S.name.trim() }); delete u._pending; ops.push({ privat: u }); } });
+      if (p && privKasseOffen(p)) { const u = Object.assign({}, p, { Kasse_am: now, Kasse_von: S.name.trim(), Zahlart: za || p.Zahlart || 'bar' }); delete u._pending; ops.push({ privat: u }); } });
     if (ops.length) queueOps(ops, ops.length === 1 ? 'Bestätigt – Geld ist angekommen' : ops.length + ' Zahlungen bestätigt');
     const b1 = ids.length === 1 && S.snap.bestellungen.find(x => x.Bestellung_ID === ids[0]);
     if (b1 && $('#sheet') && !$('#sheet').hidden) openBest(ids[0]); else { closeSheet(); render(); }
@@ -3572,7 +3582,7 @@ const App = (() => {
     const zu = l.filter(p => p.Art === 'Zugang').reduce((s, p) => s + (num(p.Menge) || 0), 0), weg = ab.reduce((s, p) => s + (num(p.Menge) || 0), 0);
     return { zu, weg, rest: zu - weg, eur: ab.reduce((s, p) => s + (num(p.Gegeben_EUR) || 0), 0), n: ab.length };
   }
-  const privGeg = p => [num(p.Gegeben_EUR) ? fmtEur(p.Gegeben_EUR) : '', p.Gegeben_Text || ''].filter(Boolean).join(' + ');
+  const privGeg = p => [num(p.Gegeben_EUR) ? fmtEur(p.Gegeben_EUR) + (p.Zahlart && p.Zahlart !== 'bar' ? ' ' + p.Zahlart : '') : '', p.Gegeben_Text || ''].filter(Boolean).join(' + ');
   function viewPrivat(){
     const f = S.ui.privF || '', pers = !!S.ui.privPers, prods = privProdukte();
     const list = privList().filter(p => !f || p.Produkt === f).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)) || String(b.Erfasst_am || '').localeCompare(String(a.Erfasst_am || '')));
@@ -3608,10 +3618,10 @@ const App = (() => {
         <div class="two">${field('Datum', `<input name="Datum" type="date" value="${esc(p.Datum || today())}">`)}${field('Was?', `<select name="Produkt">${opts(privProdukte(), p.Produkt || S.ui.privF || PRIVAT_PRODUKTE[0])}</select>`)}</div>
         ${zu ? '' : field('Wer?', `<input name="Name" list="privNamen" value="${esc(p.Name || '')}" placeholder="Name" autocomplete="off"><datalist id="privNamen">${privNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`)}
         ${field('Menge', inNum('Menge', p.Menge != null && p.Menge !== '' ? p.Menge : null, 'Flaschen', '1'))}
-        ${zu ? '' : `<div class="two">${field('Gegeben', inNum('Gegeben_EUR', num(p.Gegeben_EUR), '€ – leer = nichts'))}${field('oder', inTxt('Gegeben_Text', p.Gegeben_Text, 'z. B. Kuchen, Eier'))}</div>`}
+        ${zu ? '' : `<div class="two">${field('Gegeben', inNum('Gegeben_EUR', num(p.Gegeben_EUR), '€ – leer = nichts'))}${field('Wie bezahlt?', zaSel('name="Zahlart"', p.Zahlart))}</div>${field('oder statt Geld', inTxt('Gegeben_Text', p.Gegeben_Text, 'z. B. Kuchen, Eier'))}`}
         ${field('Notiz', inTxt('Notiz', p.Notiz, 'optional'))}
         <button class="btn" type="submit">Speichern</button>
-        ${p.Kasse_am ? `<p class="note">✅ Geld ist in der Kasse – bestätigt am ${fmtDate(p.Kasse_am)}${p.Kasse_von ? ' von ' + esc(p.Kasse_von) : ''}.</p>` : privKasseOffen(p) ? `<p class="note">⏳ Geld ist bei ${esc(p.Bezahlt_an)} – ${esc(kasseName() || 'die Kasse')} bestätigt noch.</p>` : ''}
+        ${p.Kasse_am ? `<p class="note">✅ ${p.Zahlart && p.Zahlart !== 'bar' ? 'Geld ist angekommen (' + esc(p.Zahlart) + ')' : 'Geld ist in der Kasse'} – bestätigt am ${fmtDate(p.Kasse_am)}${p.Kasse_von ? ' von ' + esc(p.Kasse_von) : ''}.</p>` : privKasseOffen(p) ? `<p class="note">⏳ Geld ist bei ${esc(p.Bezahlt_an)} – ${esc(kasseName() || 'die Kasse')} bestätigt noch.</p>` : ''}
         ${id && !(p.Kasse_am && !istKasse()) ? `<button class="btn sec" type="button" onclick="App.privDel('${esc(id)}', this)">🗑 Löschen</button>` : ''}
         <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
   }
@@ -3623,7 +3633,7 @@ const App = (() => {
     const p = { Privat_ID: id || 'P-' + uid().slice(0, 8), Datum: fd.Datum || today(), Produkt: fd.Produkt, Art: art, Name: art === 'Zugang' ? '' : fd.Name.trim(), Menge: m,
       Gegeben_EUR: art === 'Zugang' ? '' : (num(fd.Gegeben_EUR) || ''), Gegeben_Text: art === 'Zugang' ? '' : (fd.Gegeben_Text || '').trim(), Notiz: (fd.Notiz || '').trim(),
       Erfasst_am: old.Erfasst_am || new Date().toISOString(), Erfasst_von: old.Erfasst_von || S.name || '',
-      Bezahlt_an: num(fd.Gegeben_EUR) ? (old.Bezahlt_an || S.name || '') : '', Kasse_am: num(fd.Gegeben_EUR) ? (old.Kasse_am || '') : '', Kasse_von: num(fd.Gegeben_EUR) ? (old.Kasse_von || '') : '' };
+      Bezahlt_an: num(fd.Gegeben_EUR) ? (old.Bezahlt_an || S.name || '') : '', Zahlart: num(fd.Gegeben_EUR) ? (fd.Zahlart || 'bar') : '', Kasse_am: num(fd.Gegeben_EUR) ? (old.Kasse_am || '') : '', Kasse_von: num(fd.Gegeben_EUR) ? (old.Kasse_von || '') : '' };
     if (art !== 'Zugang' && num(fd.Gegeben_EUR) && !S.name) return formError('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.');
     closeSheet(); if (tab !== 'privat') { mode = 'verkauf'; S.ui.mode = mode; tab = 'privat'; }
     queueOp({ privat: p }, 'Gespeichert – zählt nicht zum Umsatz');
