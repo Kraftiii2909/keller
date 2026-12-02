@@ -232,7 +232,8 @@ body.athome main{padding-bottom:30px}
 .tick:active{background:#2F7D5B;border-color:#2F7D5B}
 .todobadge{margin-top:6px;font-size:12.5px;color:#8A5A10;background:#FBEFD5;border-radius:8px;padding:3px 8px;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fff;resize:vertical}
-.homecard.verkauf{background:linear-gradient(135deg,#E35726,#A93A14)}
+.homecard.verkauf{background:linear-gradient(135deg,#E35726,#A93A14)}.homecard.werkstatt{background:linear-gradient(135deg,#5C6670,#2F363D)}
+.mode button.ws{flex:0 0 auto;padding:6px 10px}
 .mode button{font-size:15px;padding:6px 6px}
 @media (max-width:440px){#syncText{display:none}.pill{padding:8px}.mode{max-width:none}}
 .startcard.lese{background:#F6ECF0}
@@ -497,6 +498,9 @@ const App = (() => {
 
   /* ---------- Ansichten ---------- */
   const ICON = {
+    maschinen:'<circle cx="7" cy="17" r="3"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="M10 17h4M4 14V9h6l2 5M12 9h3l1 4"/>',
+    fristen:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+    wartbuch:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
     faesser:'<path d="M7 3h10c1.5 3 1.5 15 0 18H7C5.5 18 5.5 6 7 3z"/><path d="M5.9 8h12.2M5.9 16h12.2"/>',
     weine:'<path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0L8 3z"/><path d="M12 12.5V20M8.5 21h7"/>',
     buch:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
@@ -510,24 +514,31 @@ const App = (() => {
   };
   const NAV = { keller: [['faesser','Fässer'],['weine','Weine'],null,['buch','Kellerbuch'],['mehr','Mehr']],
                 weinberg: [['wb','Weinberge'],['wbbuch','Tagebuch'],null,['ps','Spritzen'],['mehr','Mehr']],
-                verkauf: [['lager','Lager'],['best','Bestellungen'],null,['kunden','Kunden'],['mehr','Mehr']] };
+                verkauf: [['lager','Lager'],['best','Bestellungen'],null,['kunden','Kunden'],['mehr','Mehr']],
+                werkstatt: [['maschinen','Maschinen'],['fristen','Fristen'],null,['wartbuch','Wartungen'],['mehr','Mehr']] };
+  const BEREICHE = [['keller', 'Keller', '🍷'], ['weinberg', 'Weinberg', '🍇'], ['verkauf', 'Verkauf', '🍾'], ['werkstatt', 'Werkstatt', '🔧']];
+  const bereiche = () => { const b = (S.ui.bereiche || []).filter(x => BEREICHE.some(y => y[0] === x)); return b.length ? b : BEREICHE.map(x => x[0]); };
+  const bAn = m => bereiche().includes(m);
   function renderNav(){
     $('#nav').hidden = tab === 'home'; document.body.classList.toggle('athome', tab === 'home');
     $('#nav').innerHTML = NAV[mode].map(n => n ? `<button data-tab="${n[0]}" class="${n[0]===tab?'on':''}" onclick="App.go('${n[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n[0]]}</svg>${n[0] === 'ps' ? (saisonTab() === 'lese' ? 'Lese' : 'Spritzen') : n[1]}</button>`
       : `<button class="fab" aria-label="Neuer Eintrag" onclick="App.fab()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`).join('');
+    const sw = $('#modeSw'), bs = bereiche();
+    if (sw) { sw.innerHTML = BEREICHE.filter(x => bs.includes(x[0])).map(([k, t]) => `<button data-mode="${k}" onclick="App.setMode('${k}')" ${k === 'werkstatt' ? 'aria-label="Werkstatt" class="ws"' : ''}>${k === 'werkstatt' && bs.length > 3 ? '🔧' : t}</button>`).join('');
+      sw.style.display = bs.length < 2 ? 'none' : ''; }
     document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', tab !== 'home' && b.dataset.mode === mode));
   }
   function render(){
     renderNav();
     $('#demoBanner').hidden = !S.demo;
     const v = $('#view');
-    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, mehr: viewMehr, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen };
+    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, mehr: viewMehr, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
     try { v.innerHTML = (V[tab] || viewFaesser)(); }
     catch (e) { console.error(e); v.innerHTML = `<div class="empty">Hier ist ein Fehler aufgetreten:<br><small>${esc(e.message)}</small><br><br><button class="btn sec" onclick="App.go('home')">Zur Startseite</button></div>`; }
     renderSync();
   }
-  function setMode(m){ mode = m; S.ui.mode = m; save(); tab = m === 'weinberg' ? 'wb' : m === 'verkauf' ? 'lager' : 'faesser'; closeSheet(); render(); window.scrollTo(0,0); }
-  function fab(){ return mode === 'weinberg' ? wbNewEntry() : mode === 'verkauf' ? verkaufNew() : newEntry(); }
+  function setMode(m){ mode = m; S.ui.mode = m; save(); tab = m === 'weinberg' ? 'wb' : m === 'verkauf' ? 'lager' : m === 'werkstatt' ? 'maschinen' : 'faesser'; closeSheet(); render(); window.scrollTo(0,0); }
+  function fab(){ return mode === 'weinberg' ? wbNewEntry() : mode === 'verkauf' ? verkaufNew() : mode === 'werkstatt' ? wsNew() : newEntry(); }
 
   /* ---------- Fassübersicht: Kellerplan (Draufsicht) & nach Wein ---------- */
   const WEIN_PAL = { 'Rosé': ['#E8A0B4', '#C2577A', '#F3C9D4', '#A33A5E'], 'Weiß': ['#E9C85A', '#C79A1F', '#F2DD95', '#A8851A'], 'Rot': ['#8E2A3E', '#B54A5E', '#5E1424', '#C96F80'] };
@@ -691,7 +702,7 @@ const App = (() => {
         <button class="row" onclick="App.feedAlle()"><div class="main"><div class="title">🕘 Zuletzt im Betrieb</div><div class="sub">Wer hat was eingetragen</div></div></button></div>
       <div class="grp">Werkzeuge</div><div class="card">
         <button class="row" onclick="App.go('fristen')"><div class="main"><div class="title">⏰ Fristen</div><div class="sub">Erntemeldung, Bestandsmeldung, TÜV, Wartung, eigene Termine – ${fristenFaellig().length} bald fällig</div></div></button>
-        <button class="row" onclick="App.go('maschinen')"><div class="main"><div class="title">🚜 Maschinen & Wartung</div><div class="sub">Traktoren, Anbaugeräte, Spritzen – TÜV, Ölwechsel & Co.</div></div></button>
+        ${bAn('werkstatt') ? `<button class="row" onclick="App.setMode('werkstatt')"><div class="main"><div class="title">🔧 Werkstatt</div><div class="sub">Traktoren, Anbaugeräte, Spritzen – TÜV, Ölwechsel & Co.</div></div></button>` : ''}
         <button class="row" onclick="App.setMode('keller');App.go('proben')"><div class="main"><div class="title">🍷 Proben</div><div class="sub">an Weinkommissionäre & Händler – ${probenList().filter(p => (p.Status || 'offen') === 'offen').length} warten auf Rückmeldung</div></div></button>
         <button class="row" onclick="App.rechner('')"><div class="main"><div class="title">🧮 Rechner</div><div class="sub">Öchsle & Alkohol, Anreicherung, Schwefeln, Säure, Süßreserve, Dosierung, Flaschen</div></div></button></div>
       <div class="grp">Stammdaten</div><div class="card">
@@ -1489,6 +1500,9 @@ const App = (() => {
     openSheet(`<h2>Einstellungen</h2><p class="lead">${verbunden ? 'Dieses Gerät ist mit deiner Google-Tabelle verbunden.' : 'Mit deiner Google-Tabelle verbinden. Die Daten aus dem Skript-Fenster hier einfügen – oder auf einem verbundenen Gerät den Einrichtungs-QR-Code scannen.'}</p>
       <form id="frm" onsubmit="event.preventDefault();App.saveSettings()"><p id="frmErr" class="note warn" hidden></p>
         ${field('Dein Name', `<input name="name" value="${esc(S.name||'')}" placeholder="z. B. Kevin" autocapitalize="words">`, '(steht bei jedem Eintrag dabei)')}
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Was soll dieses Handy zeigen?</label>
+        <div class="chips wrap" style="margin-bottom:6px">${BEREICHE.map(([k, t, i]) => `<label class="chipradio"><input type="checkbox" name="b_${k}" ${bAn(k) ? 'checked' : ''}><span>${i} ${t}</span></label>`).join('')}</div>
+        <p class="note" style="margin:0 2px 14px">Nur für dieses Handy. Ausgeblendete Bereiche erscheinen weder oben noch auf der Startseite – auch ihre Erinnerungen nicht. Die Daten bleiben natürlich erhalten.</p>
         ${field('Web-App-URL des Skripts', `<input name="url" value="${esc(S.settings.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false">`)}
         ${field('Schlüssel (TOKEN)', `<input name="token" value="${esc(S.settings.token||'')}" autocapitalize="off" autocorrect="off" spellcheck="false">`)}
         ${S.demo ? '<p class="note warn">Beim Verbinden werden die Beispieldaten durch deine echten Daten ersetzt. Einträge aus dem Demo-Modus werden verworfen.</p>' : ''}
@@ -1503,6 +1517,8 @@ const App = (() => {
   async function saveSettings(){
     const fd = Object.fromEntries(new FormData($('#frm')).entries());
     S.name = (fd.name || '').trim();
+    const bw = BEREICHE.map(x => x[0]).filter(k => fd['b_' + k]); if (!bw.length) return formError('Bitte mindestens einen Bereich auswählen.');
+    S.ui.bereiche = bw; if (!bw.includes(mode)) { mode = bw[0]; S.ui.mode = mode; tab = 'home'; }
     const url = (fd.url || '').trim(), token = (fd.token || '').trim();
     if (!url) { save(); closeSheet(); render(); return toast('Gespeichert'); }
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return formError('Die URL muss mit https://script.google.com/ beginnen.');
@@ -2569,7 +2585,7 @@ const App = (() => {
       <div class="card">${S.snap.geraete.filter(istSpritze).map(g => `<button class="row" onclick="App.geraetForm('${esc(g.Geraet_ID)}')"><span class="swatch" style="background:${g.Art === 'Herbizid' ? '#8C6B3F' : '#3F7FA6'}"></span><div class="main">
         <div class="title">${esc(g.Name)}</div><div class="sub">${esc(dueseTxt(g))} · ${fmtNum(num(g.Druck_bar), 1)} bar · ${fmtNum(num(g.Geschwindigkeit_kmh), 1)} km/h${g.Art === 'Herbizid' && num(g.Bandbreite_cm) ? ' · Band ' + fmtNum(num(g.Bandbreite_cm), 0) + ' cm' : ''}</div></div></button>`).join('') || '<div class="empty">Noch kein Gerät angelegt.</div>'}</div>
       <button class="btn sec" style="margin-top:14px" onclick="App.geraetForm()">+ Spritzgerät anlegen</button>
-      <button class="btn sec" style="margin-top:8px" onclick="App.go('maschinen')">🚜 Traktoren, Wartung & TÜV</button>
+      ${bAn('werkstatt') ? `<button class="btn sec" style="margin-top:8px" onclick="App.setMode('werkstatt')">🔧 Werkstatt: Traktoren, Wartung & TÜV</button>` : ''}
       <p class="note" style="margin-top:14px">Aufwandmengen, Auflagen und Wartezeiten immer mit der Gebrauchsanleitung und der aktuellen Zulassung abgleichen. Die App rechnet nur mit dem, was du hier einträgst.</p>`;
   }
   // Aus „Rebschutz 2026“ (DLR Rheinpfalz / DLR Rheinhessen-Nahe-Hunsrück, 1. Aufl. März 2026) – Aufwand Basis / ES61 / ES71 / ES75 je ha
@@ -2740,7 +2756,7 @@ const App = (() => {
       spr ? { Duesen_Anzahl: num(fd.Duesen_Anzahl), Duese_Typ: fd.Duese_Typ, Duese_Groesse: fd.Duese_Groesse, Duese_L_min_3bar: num(fd.Duese_L_min_3bar), Druck_bar: num(fd.Druck_bar), Geschwindigkeit_kmh: num(fd.Geschwindigkeit_kmh), Fahrweise: fd.Fahrweise, Bandbreite_cm: num(fd.Bandbreite_cm) } : {},
       fd.Art === 'Traktor' ? { Kennzeichen: fd.Kennzeichen || '', Baujahr: num(fd.Baujahr) || '', Stundenzaehler: fd.Stundenzaehler || 'ja', Stunden_aktuell: num(fd.Stunden_aktuell) || old.Stunden_aktuell || '' } : {});
     delete g._pending; queueOp({ geraet: g }, 'Gerät gespeichert');
-    if (spr && tab === 'ps') { closeSheet(); render(); } else geraetOpen(g.Geraet_ID);
+    if (spr && tab === 'ps') { closeSheet(); render(); } else { render(); geraetOpen(g.Geraet_ID); }
   }
   function geraetDel(id, btn){
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen? Nochmal tippen'; return; }
@@ -3089,10 +3105,13 @@ const App = (() => {
     return `<div class="home"><img class="wordmark" alt="Weingut Kraft" src="${WORDMARK}"><h1>${gruss}${S.name ? ', ' + esc(S.name) : ''}</h1><p class="lead">Wo arbeitest du gerade?</p>
       ${S.ui.job ? `<button class="running job" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">🚜 <div><b>${esc(S.ui.job.arbeit)} läuft</b><br><small>seit ${esc(S.ui.job.beginn)} Uhr – hier tippen</small></div></button>` : ''}
       ${S.ui.psDraft ? `<button class="running" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">💧 <div><b>Spritzung läuft</b><br><small>seit ${esc(S.ui.psDraft.beginn)} Uhr – hier tippen</small></div></button>` : ''}
-      <button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}</small></span></button>
-      <button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
-      <button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>
-      ${fristHinweis()}${kasseHinweis()}${offenHinweis()}${knappHinweis()}${kartenHinweis()}
+      ${bAn('keller') ? `<button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}</small></span></button>
+` : ''}
+      ${bAn('weinberg') ? `<button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
+` : ''}
+      ${bAn('verkauf') ? `<button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>` : ''}
+      ${bAn('werkstatt') ? `<button class="homecard werkstatt" onclick="App.setMode('werkstatt')"><span class="hc-ico">🔧</span><span><b>Werkstatt</b><small>${S.snap.geraete.length} Maschinen${(n => n ? ` · ⏰ ${n} bald fällig` : '')(fristenFaellig().filter(x => x.typ === 'geraet' || x.typ === 'wartung').length)}</small></span></button>` : ''}
+      ${fristHinweis()}${bAn('verkauf') ? kasseHinweis() + offenHinweis() + knappHinweis() + kartenHinweis() : ''}
       ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}
       ${newsBlock('', '📰 Neuigkeiten', 3)}${(S.snap.news || []).length ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
       ${feedHTML()}</div>`;
@@ -3110,7 +3129,9 @@ const App = (() => {
       if (a.Erledigt_am) it.push({ t: t(a.Erledigt_am), ico: '✅', txt: `Erledigt: ${a.Text}`, who: who(a.Erledigt_von) }); });
     S.snap.bestellungen.forEach(b => it.push({ t: t(b.Erfasst_am, b.Datum), ico: '🛒', txt: `Bestellung · ${b.Kunde || ''}`, who: who(b.Erfasst_von) }));
     const norm = v => { if (/Z$|[+-]\d\d:?\d\d$/.test(v)) { const x = new Date(v); if (!isNaN(x)) return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); } return v; };
-    return it.filter(x => x.t).map(x => Object.assign(x, { t: norm(x.t) })).sort((a, b) => b.t.localeCompare(a.t));
+    wartList().forEach(w => it.push({ t: t(w.Erfasst_am, w.Datum), ico: '🔧', txt: `${w.Art} · ${w.Geraet || ''}`, who: who(w.Erfasst_von) }));
+    const bereichVon = ico => ['🍷', '📝'].includes(ico) ? 'keller' : ['🍇', '💧', '🧺', '⚠️'].includes(ico) ? 'weinberg' : ico === '🛒' ? 'verkauf' : ico === '🔧' ? 'werkstatt' : '';
+    return it.filter(x => x.t && (!bereichVon(x.ico) || bAn(bereichVon(x.ico)))).map(x => Object.assign(x, { t: norm(x.t) })).sort((a, b) => b.t.localeCompare(a.t));
   }
   function feedWann(v){
     if (/Z$|[+-]\d\d:?\d\d$/.test(String(v))) { const x = new Date(v); if (!isNaN(x)) { const p2 = n => String(n).padStart(2, '0'); v = `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}T${p2(x.getHours())}:${p2(x.getMinutes())}`; } }
@@ -3978,11 +3999,12 @@ const App = (() => {
       else if (num(w.Naechste_Stunden) && num(g.Stunden_aktuell) && num(g.Stunden_aktuell) >= num(w.Naechste_Stunden) - 20) out.push({ gid: g.Geraet_ID, wid: w.Wartung_ID, art: w.Art, titel: '🔧 ' + w.Art + ' · ' + g.Name, d: t, vor: 0, typ: 'wartung', info: `fällig bei ${fmtNum(num(w.Naechste_Stunden), 0)} h – Stand ${fmtNum(num(g.Stunden_aktuell), 0)} h` }); });
     return out.map(x => Object.assign(x, { tage: tageBis(x.d) })).sort((a, b) => a.d - b.d);
   }
-  const fristenFaellig = () => fristenAlle().filter(x => x.tage <= x.vor);
+  const fristSichtbar = x => (x.typ === 'geraet' || x.typ === 'wartung') ? bAn('werkstatt') : x.typ === 'fest' ? (bAn('keller') || bAn('weinberg')) : (bAn('keller') || bAn('weinberg') || bAn('werkstatt'));
+  const fristenFaellig = () => fristenAlle().filter(x => x.tage <= x.vor && fristSichtbar(x));
   function fristHinweis(){ const f = fristenFaellig(); if (!f.length) return '';
     return `<button class="running" style="width:100%;text-align:left;background:#EEF3FA;border-color:#C9D7EA;color:#22406A" onclick="App.go('fristen')">⏰ <div><b>${f.slice(0, 3).map(x => esc(x.titel.replace(/^\S+\s/, '')) + ' ' + (x.tage < 0 ? 'überfällig' : tageTxt(x.tage))).join('<br>')}</b>${f.length > 3 ? `<br><small>+ ${f.length - 3} weitere</small>` : ''}<br><small>Fristen – hier tippen</small></div></button>`; }
   function viewFristen(){
-    const l = fristenAlle(), row = x => { const c = x.tage < 0 ? 'st-storniert' : x.tage <= x.vor ? 'st-kasse' : 'st-erledigt';
+    const l = fristenAlle().filter(fristSichtbar), row = x => { const c = x.tage < 0 ? 'st-storniert' : x.tage <= x.vor ? 'st-kasse' : 'st-erledigt';
       const act = x.typ === 'fest' ? `App.fristFest('${esc(x.key)}', this)` : x.typ === 'eigen' ? `App.fristForm('${esc(x.id)}')` : `App.geraetOpen('${esc(x.gid)}')`;
       return `<div class="row"><div class="main" onclick="${x.typ === 'fest' ? '' : act}"><div class="title">${esc(x.titel)}</div><div class="sub">${x.info ? esc(x.info) : ''}${x.wied ? ' · ' + (WIED.find(w => w[0] === String(x.wied)) || ['', ''])[1] : ''}</div>
         <span class="chip ${c}">${fmtDate(isoDate(x.d))} · ${x.tage < 0 ? 'überfällig' : tageTxt(x.tage)}</span></div>
@@ -4018,6 +4040,26 @@ const App = (() => {
     const n = num(f.Wiederholung), u = Object.assign({}, f, n ? { Datum: plusJahre(f.Datum, n) } : { Erledigt_am: today() }); delete u._pending;
     queueOp({ frist: u }, n ? 'Erledigt – nächstes Mal ' + fmtDate(u.Datum) : 'Erledigt ✓'); }
   function fristDel(id, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen? Nochmal tippen'; btn.classList.add('danger'); return; } closeSheet(); queueOp({ del_frist: id }, 'Gelöscht'); }
+
+  /* ---------- Werkstatt ---------- */
+  function wsNew(){
+    const ms = S.snap.geraete;
+    openSheet(`<h2>Neu in der Werkstatt</h2><p class="lead">Was willst du eintragen?</p>
+      ${ms.length ? `<div class="log-day">🔧 Wartung / Reparatur an …</div><div class="card">${ms.map(g => `<button class="row" onclick="App.wartForm('', '${esc(g.Geraet_ID)}')"><span class="hc-mini">${gart(g)[1]}</span><div class="main"><div class="title">${esc(g.Name)}</div></div></button>`).join('')}</div>` : ''}
+      <div class="actions" style="margin-top:12px"><button class="act" onclick="App.geraetForm('', 'Traktor')"><span class="ico">🚜</span>Traktor anlegen</button>
+        <button class="act" onclick="App.geraetForm('', 'Anbaugeraet')"><span class="ico">🔧</span>Anbaugerät anlegen</button>
+        <button class="act" onclick="App.geraetForm('', 'Spritze')"><span class="ico">💧</span>Spritzgerät anlegen</button>
+        <button class="act" onclick="App.fristForm()"><span class="ico">📌</span>Eigene Frist</button></div>`);
+  }
+  function viewWartbuch(){
+    const f = S.ui.wbGeraet || '', l = wartList().filter(w => !f || w.Geraet_ID === f).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum))), j = fvJahr();
+    const kosten = wartList().filter(w => String(w.Datum).startsWith(j)).reduce((t, w) => t + (num(w.Kosten) || 0), 0);
+    return `<div class="section-title"><h2>🔧 Wartungen</h2><small>${kosten ? fmtEur(kosten) + ' in ' + j : l.length + ' Einträge'}</small></div>
+      ${S.snap.geraete.length > 1 ? `<div class="chips" style="margin-bottom:10px;flex-wrap:wrap"><button class="${!f ? 'on' : ''}" onclick="App.wbGeraetFilter('')">Alle</button>${S.snap.geraete.map(g => `<button class="${f === g.Geraet_ID ? 'on' : ''}" onclick="App.wbGeraetFilter('${esc(g.Geraet_ID)}')">${gart(g)[1]} ${esc(g.Name)}</button>`).join('')}</div>` : ''}
+      <div class="card">${l.map(w => `<button class="row" onclick="App.wartForm('${esc(w.Wartung_ID)}')"><div class="main"><div class="title">${esc(w.Art)} · ${esc(w.Geraet || (S.snap.geraete.find(g => g.Geraet_ID === w.Geraet_ID) || {}).Name || '')}</div>
+        <div class="sub">${[fmtDate(w.Datum), num(w.Stunden) ? fmtNum(num(w.Stunden), 0) + ' h' : '', w.Notiz ? esc(w.Notiz) : '', w.Erfasst_von ? esc(w.Erfasst_von) : ''].filter(Boolean).join(' · ')}</div></div><div class="right">${num(w.Kosten) ? fmtEur(w.Kosten) : ''}</div></button>`).join('') || '<div class="empty">Noch keine Wartung eingetragen. Über das <b>+</b> unten geht es los.</div>'}</div>`;
+  }
+  function wbGeraetFilter(id){ S.ui.wbGeraet = id; save(); render(); }
 
   function verkaufNew(){
     openSheet(`<h2>Verkauf</h2><p class="lead">Was möchtest du eintragen?</p><div class="actions" style="grid-template-columns:1fr 1fr">
@@ -4774,7 +4816,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
