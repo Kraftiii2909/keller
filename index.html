@@ -258,7 +258,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .kr-head{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:var(--brand);margin:2px 4px 6px}.kr-head span:last-child{color:var(--muted);font-weight:600}
 .kassrow{padding:12px 14px;border-bottom:1px solid var(--line)}.kassrow:last-child{border-bottom:0}
 .kr-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px}.kr-top a{color:var(--ink);font-weight:700;text-decoration:none}.kr-top b{font-size:18px;color:var(--brand);white-space:nowrap}
-.kr-sub{color:var(--muted);font-size:13px;margin-top:2px}.kr-act{display:flex;gap:8px;margin-top:10px;align-items:center}.kr-act select{flex:1;min-width:0;margin:0}.kr-act .btn{width:auto;margin:0;white-space:nowrap}
+.kr-sub{color:var(--muted);font-size:13px;margin-top:2px}.kr-act{display:flex;gap:8px;margin-top:10px;align-items:center}.kr-act select{flex:1;min-width:0;margin:0}.kr-act .btn{width:auto;margin:0;white-space:nowrap}.kr-betrag{flex-wrap:wrap}.kr-betrag label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex:1 1 100%}.kr-betrag label input{flex:1;margin:0;font-weight:700;color:var(--ink,#222)}
 .sumrow{background:#FBF1EF}.sumrow .title{font-weight:800;font-size:17px}.sumrow .right{font-size:23px;font-weight:800;color:var(--brand)}.sumrow.priv{background:#F4F8EE}.sumrow.priv .right{color:#4A6A2A;font-size:19px}
 #bestSum{font-size:17px}#bestSum b{font-size:21px;color:var(--brand)}
 .chip.st-erledigt{background:#E2F0E6;color:#2F7D5B}.chip.st-storniert{background:#EEE;color:#888;text-decoration:line-through}
@@ -3182,7 +3182,7 @@ const App = (() => {
   const bestAenderbar = b => !bestGesperrt(b) || istKasse();
   // alles, was noch nicht in der Kasse ist: Wein-Bestellungen und Saft-Geld (privat, zählt nicht zum Umsatz)
   const geldOffen = () => S.snap.bestellungen.filter(kasseOffen).map(b => ({ id: b.Bestellung_ID, wer: b.Bezahlt_an || '?', kunde: b.Kunde, eur: num(b.Summe) || 0, art: b.Zahlart, datum: b.Bezahlt_am, priv: false, best: b.Bestellung_ID }))
-    .concat(fvList().filter(fvKasseOffen).map(v => ({ id: v.FV_ID, wer: v.Bezahlt_an || '?', kunde: v.Kunde, eur: num(v.Summe) || 0, art: v.Zahlart, datum: v.Bezahlt_am, fv: fvA(v), priv: false, best: '' })))
+    .concat(fvList().filter(fvKasseOffen).map(v => ({ id: v.FV_ID, wer: fvErwartet(v) ? '🏦 Überweisung erwartet' : v.Bezahlt_an || '?', erw: fvErwartet(v), summe: num(v.Summe) || 0, kunde: v.Kunde, eur: num(v.Summe) || 0, art: v.Zahlart, datum: v.Bezahlt_am || v.Datum, fv: fvA(v), priv: false, best: '' })))
     .concat(privList().filter(privKasseOffen).map(p => ({ id: p.Privat_ID, wer: p.Bezahlt_an || '?', kunde: p.Name, eur: num(p.Gegeben_EUR) || 0, art: p.Zahlart || '', datum: p.Datum, produkt: p.Produkt, priv: true, best: (String(p.Privat_ID).match(/^(.*)-p\d+$/) || [])[1] || '' })));
   const kasseFrei = () => istKasse() && !!S.kasseHash && S.kasseHash === einstW('kasse_pin');
   async function pinHash(pin){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kraft-kasse:' + pin)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -3450,11 +3450,12 @@ const App = (() => {
     const kn = kasseName(), ich = istKasse(), sum = a => a.reduce((t, x) => t + x.eur, 0);
     const row = x => { const k = esc(x.id), open = x.fv ? `App.fvOpen('${k}')` : x.best ? `App.openBest('${esc(x.best)}')` : `App.privForm('${k}')`;
       return `<div class="kassrow"><div class="kr-top"><a href="#" onclick="event.preventDefault();${open}">${esc(x.kunde || '–')}</a><b>${fmtEur(x.eur)}</b></div>
-        <div class="kr-sub">${x.fv ? x.fv[1] + ' ' + x.fv[0] : x.priv ? '🧃 ' + esc(x.produkt || 'Saft') + ' · privat' : '🍷 Bestellung'} · ${fmtDate(x.datum)}${ich ? '' : ' · ' + (x.art ? ZA_ICO[x.art] + ' ' + x.art : 'Zahlart offen')}</div>
-        ${ich ? `<div class="kr-act">${zaSel(`id="kza_${k}" aria-label="Zahlart"`, x.art)}<button class="btn small" onclick="App.kasseOk(['${k}'], document.getElementById('kza_${k}').value)">✅ Ist angekommen</button></div>` : ''}</div>`; };
+        <div class="kr-sub">${x.fv ? x.fv[1] + ' ' + x.fv[0] + (x.erw ? ' verkauft' : '') : x.priv ? '🧃 ' + esc(x.produkt || 'Saft') + ' · privat' : '🍷 Bestellung'} · ${fmtDate(x.datum)}${ich ? '' : ' · ' + (x.art ? ZA_ICO[x.art] + ' ' + x.art : 'Zahlart offen')}</div>
+        ${ich && x.fv ? `<div class="kr-act kr-betrag"><label>${x.erw ? 'Auf dem Konto' : 'Angekommen'}<input id="kerh_${k}" type="number" inputmode="decimal" step="0.01" value="${x.eur.toFixed(2)}" aria-label="Betrag angekommen"></label>${x.erw ? `<input type="hidden" id="kza_${k}" value="Überweisung">` : zaSel(`id="kza_${k}" aria-label="Zahlart"`, x.art)}<button class="btn small" onclick="App.kasseOk(['${k}'], document.getElementById('kza_${k}').value, document.getElementById('kerh_${k}').value)">✅ Ist angekommen</button></div><div class="kr-sub" style="margin-top:4px">Weniger angekommen (Provision, Gebühren)? Einfach den echten Betrag eintragen.</div>`
+          : ich ? `<div class="kr-act">${zaSel(`id="kza_${k}" aria-label="Zahlart"`, x.art)}<button class="btn small" onclick="App.kasseOk(['${k}'], document.getElementById('kza_${k}').value)">✅ Ist angekommen</button></div>` : ''}</div>`; };
     return `<div class="section-title"><h2>💶 Noch nicht in der Kasse</h2><small>${fmtEur(sum(l))}</small></div>
       ${ich ? '<p class="note" style="margin:-4px 2px 10px">Jede Zahlung einzeln prüfen: Zahlart stimmt? Geld in der Kasse bzw. auf dem Konto?</p>' : ''}
-      ${Object.keys(g).sort().map(k => `<div class="kr-head"><span>${k === S.name ? 'Bei dir' : 'Bei ' + esc(k)}</span><span>${g[k].length} × · ${fmtEur(sum(g[k]))}</span></div><div class="card" style="margin-bottom:14px">${g[k].map(row).join('')}</div>`).join('')}
+      ${Object.keys(g).sort().map(k => `<div class="kr-head"><span>${k === S.name ? 'Bei dir' : k.startsWith('🏦') ? k : 'Bei ' + esc(k)}</span><span>${g[k].length} × · ${fmtEur(sum(g[k]))}</span></div><div class="card" style="margin-bottom:14px">${g[k].map(row).join('')}</div>`).join('')}
       ${!kn ? '<p class="note warn" style="margin-top:-6px">Noch ist niemand für die Kasse eingetragen – in den Einstellungen (⚙️) festlegen.</p>' : ich ? '' : `<p class="note" style="margin-top:-6px">Bestätigen kann nur ${esc(kn)}.</p>`}`;
   }
 
@@ -3479,15 +3480,19 @@ const App = (() => {
     ops.forEach(o => { delete (o.bestellung || o.privat)._pending; });
     queueOps(ops, 'Bestätigung zurückgenommen'); openBest(id);
   }
-  async function kasseOk(ids, za){
+  async function kasseOk(ids, za, erh){
     if (!istKasse()) return toast(kasseName() ? 'Das kann nur ' + kasseName() + ' bestätigen.' : 'Erst in den Einstellungen festlegen, wer die Kasse führt.');
-    if (!kasseFrei()) return kassePinSheet(() => kasseOk(ids, za));
+    if (!kasseFrei()) return kassePinSheet(() => kasseOk(ids, za, erh));
     if (!ids.length) return;
     const now = today(), ops = [];
     ids.forEach(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id);
       if (b && kasseOffen(b)) { const u = Object.assign({}, b, { Kasse_am: now, Kasse_von: S.name.trim() }, za ? { Zahlart: za } : {}); delete u._pending; ops.push({ bestellung: u }); return; }
       const fvv = fvList().find(x => x.FV_ID === id);
-      if (fvv && fvKasseOffen(fvv)) { const u = Object.assign({}, fvv, { Kasse_am: now, Kasse_von: S.name.trim() }, za ? { Zahlart: za } : {}); delete u._pending; ops.push({ fassverkauf: u }); return; }
+      if (fvv && fvKasseOffen(fvv)) { const u = Object.assign({}, fvv, { Kasse_am: now, Kasse_von: S.name.trim() }, za ? { Zahlart: za } : {});
+        if (fvErwartet(fvv)) Object.assign(u, { Bezahlt_am: now, Bezahlt_an: 'Konto', Zahlart: 'Überweisung' });
+        const e = erh != null && String(erh).trim() !== '' ? num(String(erh).replace(',', '.')) : null;
+        if (e != null && !isNaN(e)) { const su = num(fvv.Summe) || 0; u.Erhalten = +e.toFixed(2); u.Abzug = su ? +(su - e).toFixed(2) : ''; }
+        delete u._pending; ops.push({ fassverkauf: u }); return; }
       const p = privList().find(x => x.Privat_ID === id);
       if (p && privKasseOffen(p)) { const u = Object.assign({}, p, { Kasse_am: now, Kasse_von: S.name.trim(), Zahlart: za || p.Zahlart || 'bar' }); delete u._pending; ops.push({ privat: u }); } });
     if (ops.length) queueOps(ops, ops.length === 1 ? 'Bestätigt – Geld ist angekommen' : ops.length + ' Zahlungen bestätigt');
@@ -3650,15 +3655,17 @@ const App = (() => {
   const FV_ART = [['Fasswein', '🛢️', 'L'], ['Most', '🍇', 'L'], ['Trauben', '🧺', 'kg']];
   const fvList = () => S.snap.fassverkauf || (S.snap.fassverkauf = []);
   const fvA = v => FV_ART.find(a => a[0] === v.Art) || FV_ART[0];
-  const fvKasseOffen = v => !!v.Bezahlt_am && !!v.Bezahlt_an && !v.Kasse_am;
+  const fvErwartet = v => !v.Bezahlt_am && v.Zahlart === 'Überweisung' && !v.Kasse_am; // Überweisung kommt direkt aufs Konto – Kasse bestätigt den Eingang
+  const fvKasseOffen = v => !v.Kasse_am && ((!!v.Bezahlt_am && !!v.Bezahlt_an) || fvErwartet(v));
+  const fvEur = v => v.Erhalten !== '' && v.Erhalten != null && !isNaN(num(v.Erhalten)) && v.Kasse_am ? num(v.Erhalten) : (num(v.Summe) || 0); // zählt: was wirklich ankam
   const fvJahr = () => String(new Date().getFullYear());
   function fvStand(jahr){ const l = fvList().filter(v => !jahr || String(v.Datum).startsWith(jahr));
-    return FV_ART.map(([a, i, e]) => { const x = l.filter(v => (v.Art || 'Fasswein') === a); return { a, i, e, n: x.length, menge: x.reduce((t, v) => t + (num(v.Menge) || 0), 0), eur: x.reduce((t, v) => t + (num(v.Summe) || 0), 0) }; }); }
+    return FV_ART.map(([a, i, e]) => { const x = l.filter(v => (v.Art || 'Fasswein') === a); return { a, i, e, n: x.length, menge: x.reduce((t, v) => t + (num(v.Menge) || 0), 0), eur: x.reduce((t, v) => t + fvEur(v), 0) }; }); }
   const fvTiles = st => `<div class="stats">${st.filter(x => x.n).map(x => `<div class="stat"><small>${x.i} ${x.a}</small><b>${fmtNum(x.menge, 0)} ${x.e}</b><span>${fmtEur(x.eur) || '0,00 €'}</span></div>`).join('')}</div>`;
   function fvRow(v){ const a = fvA(v), offen = !v.Bezahlt_am;
     return `<button class="row" onclick="App.fvOpen('${esc(v.FV_ID)}')"><span class="hc-mini">${a[1]}</span><div class="main"><div class="title">${esc(v.Kunde || '–')}</div>
       <div class="sub">${fmtDate(v.Datum)} · ${fmtNum(num(v.Menge) || 0, 0)} ${a[2]} ${esc(a[0])}${v.Bezeichnung ? ' · ' + esc(v.Bezeichnung) : ''}</div>
-      ${offen ? '<span class="chip st-offen">noch nicht bezahlt</span>' : fvKasseOffen(v) ? '<span class="chip st-kasse">bezahlt · noch nicht in der Kasse</span>' : ''}</div><div class="right">${fmtEur(v.Summe) || '–'}</div></button>`; }
+      ${fvErwartet(v) ? '<span class="chip st-kasse">🏦 Überweisung erwartet</span>' : offen ? '<span class="chip st-offen">noch nicht bezahlt</span>' : fvKasseOffen(v) ? '<span class="chip st-kasse">bezahlt · noch nicht in der Kasse</span>' : num(v.Abzug) ? '<span class="chip">− ' + fmtEur(v.Abzug) + ' Abzug</span>' : ''}</div><div class="right">${fmtEur(fvEur(v)) || '–'}</div></button>`; }
   function viewFv(){
     const j = S.ui.fvJahr || fvJahr(), l = fvList().filter(v => String(v.Datum).startsWith(j)).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
     const jahre = [...new Set([fvJahr(), ...fvList().map(v => String(v.Datum).slice(0, 4))].filter(Boolean))].sort().reverse(), st = fvStand(j);
@@ -3682,7 +3689,7 @@ const App = (() => {
         <div class="two">${field('Menge', `<input name="Menge" type="number" inputmode="decimal" step="any" value="${v.Menge != null && v.Menge !== '' ? esc(v.Menge) : ''}" ${fest ? 'readonly' : ''}>`, '<span id="fvEinh">L</span>')}${field('Preis je <span id="fvEinh2">Liter</span>', `<input name="Preis_je" type="number" inputmode="decimal" step="any" value="${v.Preis_je != null && v.Preis_je !== '' ? esc(v.Preis_je) : ''}" placeholder="€">`)}</div>
         ${field('Gesamtpreis', `<input name="Summe" type="number" inputmode="decimal" step="any" value="${v.Summe != null && v.Summe !== '' ? esc(v.Summe) : ''}" placeholder="wird ausgerechnet">`, 'nur ändern, wenn ein fester Betrag ausgemacht ist')}
         <div id="fvSum" class="fvsum"></div>
-        ${id ? '' : `<div class="two">${field('Schon bezahlt?', `<select name="bez"><option value="">noch nicht</option>${ZAHLARTEN.map(z => `<option value="${z}">${ZA_ICO[z]} ja – ${z}</option>`).join('')}</select>`)}${field('Beleg-Nr.', inTxt('Beleg', v.Beleg, 'Begleitdokument / Rechnung'))}</div>`}
+        ${id ? '' : `<div class="two">${field('Schon bezahlt?', `<select name="bez"><option value="">noch nicht</option><option value="erwartet">🏦 kommt per Überweisung – Kasse bestätigt</option>${ZAHLARTEN.map(z => `<option value="${z}">${ZA_ICO[z]} ja – ${z}</option>`).join('')}</select>`)}${field('Beleg-Nr.', inTxt('Beleg', v.Beleg, 'Begleitdokument / Rechnung'))}</div>`}
         ${id ? field('Beleg-Nr.', inTxt('Beleg', v.Beleg, 'Begleitdokument / Rechnung')) : ''}
         ${field('Anschrift des Käufers', inTxt('Anschrift', v.Anschrift, 'fürs Kellerbuch – bei Verkauf Pflicht'))}
         ${field('Notiz', inTxt('Notiz', v.Notiz, 'optional'))}
@@ -3710,7 +3717,8 @@ const App = (() => {
     const v = Object.assign({}, old, { FV_ID: id || 'FV-' + uid().slice(0, 8), Datum: fd.Datum || today(), Art: art, Kunde: fd.Kunde.trim(), Kunde_ID: k ? k.Kunde_ID : (old.Kunde_ID || ''),
       Behaelter_Nr: fnr || '', Weinnummer: fest ? old.Weinnummer : (w ? w.Weinnummer : ''), Bezeichnung: fest ? old.Bezeichnung : (w ? w.Bezeichnung : (fd.Bezeichnung || '').trim()), Menge: m, Einheit: (FV_ART.find(a => a[0] === art) || FV_ART[0])[2],
       Preis_je: num(fd.Preis_je) || '', Summe: sum, Beleg: fd.Beleg || '', Anschrift: fd.Anschrift || '', Notiz: fd.Notiz || '', Erfasst_am: old.Erfasst_am || now, Erfasst_von: old.Erfasst_von || S.name || '' });
-    if (!id && fd.bez) { if (!S.name) return formError('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.'); Object.assign(v, { Bezahlt_am: today(), Zahlart: fd.bez, Bezahlt_an: S.name }); }
+    if (!id && fd.bez === 'erwartet') Object.assign(v, { Zahlart: 'Überweisung' });
+    else if (!id && fd.bez) { if (!S.name) return formError('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.'); Object.assign(v, { Bezahlt_am: today(), Zahlart: fd.bez, Bezahlt_an: S.name }); }
     if (!fest && art !== 'Trauben') v.Eintrag_ID = opId;
     delete v._pending;
     const op = { fassverkauf: v };
@@ -3728,11 +3736,16 @@ const App = (() => {
     const a = fvA(v), gesperrt = !!v.Kasse_am && !istKasse();
     openSheet(`<h2>${a[1]} ${esc(a[0])} · ${esc(v.Kunde || '')}</h2><p class="lead">${fmtDate(v.Datum)}${v.Behaelter_Nr ? ' · aus Fass ' + esc(v.Behaelter_Nr) : ''}${v.Bezeichnung ? ' · ' + esc(v.Bezeichnung) : ''}</p>
       <div class="card"><div class="row"><div class="main"><div class="title">${fmtNum(num(v.Menge) || 0, 1)} ${a[2]} ${esc(a[0])}</div><div class="sub">${v.Preis_je ? fmtEur(v.Preis_je) + ' je ' + (a[2] === 'kg' ? 'kg' : 'Liter') : ''}</div></div></div>
-        <div class="row sumrow"><div class="main"><div class="title">Gesamtsumme</div><div class="sub">das zahlt der Käufer</div></div><div class="right">${fmtEur(v.Summe) || '–'}</div></div></div>
-      ${v.Eintrag_ID ? '<p class="note">📒 Steht im Kellerbuch als Ausgang' + (v.Behaelter_Nr ? ' – das Fass wurde entsprechend geleert.' : '.') + '</p>' : ''}
+        <div class="row sumrow"><div class="main"><div class="title">Gesamtsumme</div><div class="sub">${v.Kasse_am && v.Erhalten !== '' && v.Erhalten != null ? 'laut Preis' : 'das zahlt der Käufer'}</div></div><div class="right">${fmtEur(v.Summe) || '–'}</div></div>
+        ${v.Kasse_am && v.Erhalten !== '' && v.Erhalten != null ? `${num(v.Abzug) ? `<div class="row"><div class="main"><div class="title">Abzug</div><div class="sub">Provision, Gebühren o. ä.</div></div><div class="right">− ${fmtEur(v.Abzug)}</div></div>` : ''}
+        <div class="row sumrow"><div class="main"><div class="title">Angekommen</div><div class="sub">zählt zum Umsatz</div></div><div class="right">${fmtEur(v.Erhalten)}</div></div>` : ''}</div>
+      ${String(v.Eintrag_ID || '').startsWith('LESE') ? '<p class="note">🍇 Steht im Lesegut als „Most verkauft“ – kein Fass betroffen.</p>' : v.Eintrag_ID ? '<p class="note">📒 Steht im Kellerbuch als Ausgang' + (v.Behaelter_Nr ? ' – das Fass wurde entsprechend geleert.' : '.') + '</p>' : ''}
       ${v.Anschrift ? `<p class="note">📍 ${esc(v.Anschrift)}</p>` : ''}${v.Beleg ? `<p class="note">🧾 Beleg ${esc(v.Beleg)}</p>` : ''}${v.Notiz ? `<p class="note">${esc(v.Notiz)}</p>` : ''}
-      ${v.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(v.Bezahlt_am)} · ${ZA_ICO[v.Zahlart] || ''} ${esc(v.Zahlart || '')}${v.Bezahlt_an ? ' · von ' + esc(v.Bezahlt_an) : ''}${v.Kasse_am ? `<br>✅ Angekommen – bestätigt am ${fmtDate(v.Kasse_am)}${v.Kasse_von ? ' von ' + esc(v.Kasse_von) : ''}` : `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}`}</p>
-          ${fvKasseOffen(v) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'], '${esc(v.Zahlart || '')}')">✅ Ist angekommen</button>` : ''}
+      ${fvErwartet(v) ? `<p class="note">🏦 Überweisung erwartet – ${esc(kasseName() || 'die Kasse')} bestätigt, was wirklich auf dem Konto ankommt (Provision o. ä. wird abgezogen).</p>
+          ${istKasse() ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px">${field('Auf dem Konto angekommen', `<input id="fvErh" type="number" inputmode="decimal" step="0.01" value="${(num(v.Summe) || 0).toFixed(2)}">`, 'Betrag laut Kontoauszug')}</div><button class="btn" onclick="App.kasseOk(['${esc(id)}'], 'Überweisung', document.getElementById('fvErh').value)">✅ Ist angekommen</button>` : ''}
+          <button class="btn sec" onclick="App.fvUpd('${esc(id)}', { Zahlart: '' }, 'Zurückgesetzt')">Doch nicht per Überweisung</button>`
+        : v.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(v.Bezahlt_am)} · ${ZA_ICO[v.Zahlart] || ''} ${esc(v.Zahlart || '')}${v.Bezahlt_an === 'Konto' ? ' · aufs Konto' : v.Bezahlt_an ? ' · von ' + esc(v.Bezahlt_an) : ''}${v.Kasse_am ? `<br>✅ Angekommen – bestätigt am ${fmtDate(v.Kasse_am)}${v.Kasse_von ? ' von ' + esc(v.Kasse_von) : ''}` : `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}`}</p>
+          ${fvKasseOffen(v) && istKasse() ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px">${field('Angekommen', `<input id="fvErh" type="number" inputmode="decimal" step="0.01" value="${(num(v.Summe) || 0).toFixed(2)}">`, 'weniger, wenn etwas abgezogen wurde')}</div><button class="btn" onclick="App.kasseOk(['${esc(id)}'], '${esc(v.Zahlart || '')}', document.getElementById('fvErh').value)">✅ Ist angekommen</button>` : ''}
           ${fvKasseOffen(v) ? `<button class="btn sec" onclick="App.fvUnbez('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
         : `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px">${field('Wie bezahlt?', zaSel('id="fvZa"', 'bar'))}</div><button class="btn" onclick="App.fvBez('${esc(id)}')">💶 Geld erhalten</button>`}
       ${gesperrt ? `<p class="note">🔒 Von ${esc(kasseName() || 'der Kasse')} bestätigt – ändern kann sie nur noch selbst.</p>` : `<button class="btn sec" onclick="App.fvForm('${esc(id)}')">✏️ Ändern</button>
@@ -3742,7 +3755,7 @@ const App = (() => {
   function fvUpd(id, patch, msg){ const v = fvList().find(x => x.FV_ID === id); if (!v) return; const u = Object.assign({}, v, patch); delete u._pending; queueOp({ fassverkauf: u }, msg); fvOpen(id); }
   function fvBez(id){ if (!S.name) return toast('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen.'); fvUpd(id, { Bezahlt_am: today(), Zahlart: ($('#fvZa') || {}).value || 'bar', Bezahlt_an: S.name, Kasse_am: '', Kasse_von: '' }, 'Geld erhalten – wartet auf Bestätigung'); }
   function fvUnbez(id, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen?'; btn.classList.add('danger'); return; } fvUpd(id, { Bezahlt_am: '', Zahlart: '', Bezahlt_an: '' }, 'Zurückgenommen'); }
-  function fvKasseUndo(id){ if (!istKasse()) return; if (!kasseFrei()) return kassePinSheet(() => fvKasseUndo(id)); fvUpd(id, { Kasse_am: '', Kasse_von: '' }, 'Bestätigung zurückgenommen'); }
+  function fvKasseUndo(id){ if (!istKasse()) return; if (!kasseFrei()) return kassePinSheet(() => fvKasseUndo(id)); const v = fvList().find(x => x.FV_ID === id) || {}; fvUpd(id, Object.assign({ Kasse_am: '', Kasse_von: '', Erhalten: '', Abzug: '' }, v.Bezahlt_an === 'Konto' ? { Bezahlt_am: '', Bezahlt_an: '' } : {}), 'Bestätigung zurückgenommen'); }
   function fvDel(id, btn){
     const v = fvList().find(x => x.FV_ID === id) || {};
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen?' + (v.Eintrag_ID ? ' Der Kellerbuch-Eintrag bleibt – dort ggf. korrigieren.' : ''); btn.classList.add('danger'); return; }
@@ -3852,7 +3865,7 @@ const App = (() => {
   function geldPosten(){ // alle Geldbewegungen: Datum = wann das Geld kam
     const out = [];
     S.snap.bestellungen.filter(b => !b.Storniert_am && !nurPriv(b) && num(b.Summe)).forEach(b => out.push({ ru: 'wein', ico: '🍾', txt: 'Flaschenwein', kunde: b.Kunde, eur: num(b.Summe), bez: b.Bezahlt_am, ueb: b.Abgeholt_am || b.Datum, za: b.Zahlart, kasse: b.Kasse_am, open: `App.openBest('${esc(b.Bestellung_ID)}')`, id: b.Bestellung_ID, tel: (kunde(b.Kunde_ID) || {}).Telefon, ok: !!b.Abgeholt_am }));
-    fvList().filter(v => num(v.Summe)).forEach(v => out.push({ ru: 'fass', ico: fvA(v)[1], txt: fvA(v)[0], kunde: v.Kunde, eur: num(v.Summe), bez: v.Bezahlt_am, ueb: v.Datum, za: v.Zahlart, kasse: v.Kasse_am, open: `App.fvOpen('${esc(v.FV_ID)}')`, id: v.FV_ID, tel: (kunde(v.Kunde_ID) || S.snap.kunden.find(k => k.Name === v.Kunde) || {}).Telefon, ok: true }));
+    fvList().filter(v => num(v.Summe)).forEach(v => out.push({ ru: 'fass', ico: fvA(v)[1], txt: fvA(v)[0], kunde: v.Kunde, eur: fvEur(v), bez: v.Bezahlt_am, ueb: v.Datum, za: v.Zahlart, kasse: v.Kasse_am, open: `App.fvOpen('${esc(v.FV_ID)}')`, id: v.FV_ID, tel: (kunde(v.Kunde_ID) || S.snap.kunden.find(k => k.Name === v.Kunde) || {}).Telefon, ok: true }));
     privList().filter(p => p.Art !== 'Zugang' && p.Art !== 'Korrektur' && num(p.Gegeben_EUR)).forEach(p => out.push({ ru: 'saft', ico: '🧃', txt: 'Saft privat', kunde: p.Name, eur: num(p.Gegeben_EUR), bez: p.Datum, ueb: p.Datum, za: p.Zahlart || 'bar', kasse: p.Kasse_am || (p.Bezahlt_an ? '' : p.Datum), open: `App.privForm('${esc(p.Privat_ID)}')`, id: p.Privat_ID, ok: true }));
     return out;
   }
@@ -4889,7 +4902,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
