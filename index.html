@@ -233,6 +233,12 @@ body.athome main{padding-bottom:30px}
 .todobadge{margin-top:6px;font-size:12.5px;color:#8A5A10;background:#FBEFD5;border-radius:8px;padding:3px 8px;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fff;resize:vertical}
 .homecard.verkauf{background:linear-gradient(135deg,#E35726,#A93A14)}.mstat{background:var(--card);border:1px solid var(--line);border-left-width:6px;border-radius:14px;padding:12px 14px;margin-bottom:12px}.mstat-t{font-size:20px;font-weight:800;font-family:var(--serif)}.mstat-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.mstat-b .btn{width:auto;margin:0}
+.areaT{flex:1;display:flex;min-width:0}.areaT+span{display:none}.areaT button{display:flex;flex-direction:column;align-items:flex-start;color:#F7EFED;text-align:left;padding:2px 4px;min-width:0}
+.areaT small{font-size:12px;opacity:.75;font-family:var(--sans,inherit)}.areaT b{font-family:var(--serif);font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#startSync{position:fixed;inset:0;z-index:90;background:rgba(247,239,237,.96);display:flex;align-items:center;justify-content:center;padding:24px;transition:opacity .35s}
+#startSync.weg{opacity:0;pointer-events:none}#startSync .box{text-align:center;max-width:320px}#startSync .box img{width:64px;height:64px;margin-bottom:14px}
+#startSync h3{font-family:var(--serif);font-size:22px;margin:0 0 6px;color:var(--brand)}#startSync p{color:var(--muted);margin:0 0 16px;font-size:15px}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--rosa);border-top-color:var(--brand);margin:0 auto 14px;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .homecard.werkstatt{background:linear-gradient(135deg,#5C6670,#2F363D)}
 .mode button.ws{flex:0 0 auto;padding:6px 10px}
 .mode button{font-size:15px;padding:6px 6px}
@@ -525,10 +531,8 @@ const App = (() => {
     $('#nav').hidden = tab === 'home'; document.body.classList.toggle('athome', tab === 'home');
     $('#nav').innerHTML = NAV[mode].map(n => n ? `<button data-tab="${n[0]}" class="${n[0]===tab?'on':''}" onclick="App.go('${n[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n[0]]}</svg>${n[0] === 'ps' ? (saisonTab() === 'lese' ? 'Lese' : 'Spritzen') : n[1]}</button>`
       : `<button class="fab" aria-label="Neuer Eintrag" onclick="App.fab()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`).join('');
-    const sw = $('#modeSw'), bs = bereiche();
-    if (sw) { sw.innerHTML = BEREICHE.filter(x => bs.includes(x[0])).map(([k, t]) => `<button data-mode="${k}" onclick="App.setMode('${k}')" ${k === 'werkstatt' ? 'aria-label="Werkstatt" class="ws"' : ''}>${k === 'werkstatt' && bs.length > 3 ? '🔧' : t}</button>`).join('');
-      sw.style.display = bs.length < 2 ? 'none' : ''; }
-    document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', tab !== 'home' && b.dataset.mode === mode));
+    const sw = $('#modeSw'), B = BEREICHE.find(x => x[0] === mode) || BEREICHE[0];
+    if (sw) { sw.className = 'areaT'; sw.innerHTML = tab === 'home' ? '' : `<button onclick="App.go('home')" aria-label="Zur Startseite"><small>‹ Start</small><b>${B[2]} ${B[1]}</b></button>`; }
   }
   function render(){
     renderNav();
@@ -1488,7 +1492,7 @@ const App = (() => {
       S.queue = S.queue.filter(o => !done.has(o.id));
       S.snap = res.snapshot; S.demo = false; ensure();
       S.queue.forEach(applyLocal);
-      lastError = ''; save();
+      lastError = ''; S.lastSyncAt = new Date().toISOString(); save();
       if (manual) toast(done.size ? done.size + ' Einträge übertragen' : 'Alles aktuell');
     } catch (e) {
       lastError = e.message;
@@ -1509,6 +1513,9 @@ const App = (() => {
         ${field('Schlüssel (TOKEN)', `<input name="token" value="${esc(S.settings.token||'')}" autocapitalize="off" autocorrect="off" spellcheck="false">`)}
         ${S.demo ? '<p class="note warn">Beim Verbinden werden die Beispieldaten durch deine echten Daten ersetzt. Einträge aus dem Demo-Modus werden verworfen.</p>' : ''}
         <button class="btn" type="submit">${verbunden ? 'Speichern' : 'Speichern & verbinden'}</button>
+        ${verbunden ? `<div class="card" style="padding:12px 14px;margin:6px 0 10px"><div style="font-weight:700">💾 Sicherung</div>
+          <div class="sub" style="color:var(--muted);font-size:14px;margin:2px 0 8px">${(S.snap.sicherung || {}).letzte ? 'Letzte Sicherung: ' + fmtDate(String(S.snap.sicherung.letzte).slice(0, 10)) : 'Noch keine Sicherung.'} Die App legt etwa einmal im Monat automatisch eine Kopie der Tabelle in Google Drive an (Ordner „Keller-App Sicherungen“, die letzten 12 bleiben).</div>
+          <div class="btnrow"><button class="btn sec small" type="button" onclick="App.sichernJetzt()">Jetzt sichern</button>${(S.snap.sicherung || {}).ordner ? `<a class="btn sec small" href="https://drive.google.com/drive/folders/${esc(S.snap.sicherung.ordner)}" target="_blank" rel="noopener">Ordner öffnen</a>` : ''}</div></div>` : ''}
         <button class="btn sec" type="button" onclick="App.kasseSetup()">💶 Kasse: ${kasseName() ? 'führt ' + esc(kasseName()) + (istKasse() ? ' (du)' : '') : 'noch niemand festgelegt'}</button>
         ${verbunden ? '<button class="btn sec" type="button" onclick="App.showSetupQR()">Weiteres Gerät verbinden (QR-Code)</button>' : ''}
         ${verbunden ? '<button class="btn sec" type="button" onclick="App.disconnect()">Verbindung trennen</button>' : ''}
@@ -4852,19 +4859,37 @@ const App = (() => {
   }
 
   /* ---------- Start ---------- */
+  /* ---------- Beim Öffnen kurz abgleichen, damit alle auf dem aktuellen Stand arbeiten ---------- */
+  let hiddenAt = 0;
+  async function startAbgleich(){
+    if (!S.settings.url || S.demo) return;
+    let el = $('#startSync'); if (!el) { el = document.createElement('div'); el.id = 'startSync'; document.body.appendChild(el); }
+    const logo = (document.querySelector('.homebtn img') || {}).src || '';
+    const zeig = (h, weiter) => { el.className = ''; el.innerHTML = `<div class="box">${logo ? `<img src="${logo}" alt="">` : ''}${h}${weiter ? `<button class="btn" onclick="App.startWeiter()">Weiter</button>` : ''}</div>`; };
+    const stand = S.lastSyncAt ? 'vom ' + fmtDate(String(S.lastSyncAt).slice(0, 10)) + ' ' + String(new Date(S.lastSyncAt).toTimeString()).slice(0, 5) + ' Uhr' : 'auf dem Gerät';
+    if (!navigator.onLine) { zeig(`<h3>Offline</h3><p>Du arbeitest mit dem Stand ${esc(stand)}. Neue Einträge werden übertragen, sobald wieder Netz da ist.</p>`, true); return; }
+    zeig(`<div class="spin"></div><h3>Daten werden aktualisiert …</h3><p>Einen Moment – damit du mit dem neuesten Stand arbeitest.</p>`);
+    const lang = setTimeout(() => { if (syncing) zeig(`<div class="spin"></div><h3>Dauert etwas länger …</h3><p>Schwaches Netz? Du kannst schon weitermachen – der Abgleich läuft im Hintergrund weiter.</p>`, true); }, 12000);
+    await syncNow(false); clearTimeout(lang);
+    if (lastError) { zeig(`<h3>Abgleich hat nicht geklappt</h3><p>${esc(lastError)}<br>Du arbeitest mit dem Stand ${esc(stand)}. Oben rechts kannst du es erneut versuchen.</p>`, true); return; }
+    zeig(`<h3 style="color:#2F7D5B">✓ Alles aktuell</h3><p>&nbsp;</p>`); setTimeout(startWeiter, 600);
+  }
+  function sichernJetzt(){ closeSheet(); queueOp({ sicherung_jetzt: true }, 'Sicherung wird beim nächsten Abgleich angelegt'); }
+  function startWeiter(){ const el = $('#startSync'); if (el) { el.classList.add('weg'); setTimeout(() => el.remove(), 400); } }
   function init(){
     ensure(); if (!location.hash) tab = 'home'; render(); route();
     if (curJob()) trkStart();
     window.addEventListener('hashchange', route);
     window.addEventListener('online', () => syncNow(false));
     window.addEventListener('offline', renderSync);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncNow(false); if (curJob()) wakeOn(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 20 * 60000) startAbgleich(); else syncNow(false); hiddenAt = 0; if (curJob()) wakeOn(); });
     setInterval(() => syncNow(false), 120000);
-    syncNow(false);
+    if (S.settings.url && !S.demo) startAbgleich(); else syncNow(false);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
