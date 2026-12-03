@@ -538,7 +538,7 @@ const App = (() => {
     renderNav();
     $('#demoBanner').hidden = !S.demo;
     const v = $('#view');
-    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, mehr: viewMehr, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
+    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, mehr: viewMehr, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, ertrag: viewErtrag, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
     try { v.innerHTML = (V[tab] || viewFaesser)(); }
     catch (e) { console.error(e); v.innerHTML = `<div class="empty">Hier ist ein Fehler aufgetreten:<br><small>${esc(e.message)}</small><br><br><button class="btn sec" onclick="App.go('home')">Zur Startseite</button></div>`; }
     renderSync();
@@ -573,7 +573,9 @@ const App = (() => {
     const total = voll.reduce((s, f) => s + (num(f.Fuellstand_L) || 0), 0);
     const v = S.ui.fassView || 'plan';
     const sw = `<div class="mapctl" style="margin-bottom:12px">${[['plan', 'Kellerplan'], ['wein', 'Nach Wein'], ['aufg', `Aufgaben${offeneAufg().length ? ' (' + offeneAufg().length + ')' : ''}`]].map(([k, t]) => `<button type="button" class="${v === k ? 'on' : ''}" onclick="App.fassView('${k}')">${t}</button>`).join('')}</div>`;
+    const pf = fassPflege(), dr = pf.filter(istDreckig), hs = pf.filter(holzSchwefeln);
     return `<div class="section-title"><h2>Im Keller</h2><small>${voll.length} belegt · ${leer.length} leer · ${fmtL(total)}</small></div>${sw}`
+      + (pf.length && v !== 'aufg' ? `<p class="note" style="margin:-4px 2px 12px">${dr.length ? `🧽 Reinigen: <b>${dr.map(f => esc(f.Behaelter_Nr)).join(', ')}</b>` : ''}${dr.length && hs.length ? '<br>' : ''}${hs.length ? `🔥 Einschwefeln: <b>${hs.map(f => esc(f.Behaelter_Nr)).join(', ')}</b>` : ''}</p>` : '')
       + (v === 'aufg' ? viewAufgKeller() : (!list.length ? '<div class="empty">Noch keine Fässer angelegt.</div>' : v === 'wein' ? viewNachWein(voll, leer) : viewPlan())
         + `<button class="btn sec small" style="margin-top:14px" onclick="App.fassEdit('')">+ Fass anlegen</button>`);
   }
@@ -607,7 +609,7 @@ const App = (() => {
       const sel = ed && planEdit.sel === nr;
       return `<button class="ptile ${w ? '' : 'pleer'} ${sel ? 'psel' : ''}" onclick="App.planTap('${esc(nr)}')">${aufgBadge(offeneFass(nr))}
         <span class="pcirc pm-${matArt(f) || 'x'}" style="width:${size}px;height:${size}px;${w ? `background:conic-gradient(${c.bg} ${pct * 360}deg, ${c.bg}55 0)` : ''}"><span class="pin" style="${w ? `color:${c.fg}` : ''}"><b>${esc(f.Behaelter_Nr)}</b>${w ? `<small>${fmtNum(num(f.Fuellstand_L), 0)}</small>` : ''}</span></span>
-        <span class="plab">${w ? esc(kurzName(w)) : `leer · ${fmtNum(cap, 0)} L`}</span></button>`;
+        <span class="plab">${w ? esc(kurzName(w)) : f.Reinigung === 'dreckig' ? `🧽 reinigen · ${fmtNum(cap, 0)} L` : `leer · ${fmtNum(cap, 0)} L`}</span></button>`;
     };
     const door = t => `<div class="pdoor">🚪 ${t}</div>`;
     const leg = [...new Set(S.snap.behaelter.filter(f => f.Aktuelle_Weinnummer).map(f => f.Aktuelle_Weinnummer))].map(w => { const c = weinFarbe(w); return `<span class="pleg"><i style="background:${c.bg}"></i>${esc(kurzName(w))}</span>`; }).join('');
@@ -710,6 +712,7 @@ const App = (() => {
         <button class="row" onclick="App.go('fristen')"><div class="main"><div class="title">⏰ Fristen</div><div class="sub">Erntemeldung, Bestandsmeldung, TÜV, Wartung, eigene Termine – ${fristenFaellig().length} bald fällig</div></div></button>
         ${bAn('werkstatt') ? `<button class="row" onclick="App.setMode('werkstatt')"><div class="main"><div class="title">🔧 Werkstatt</div><div class="sub">Traktoren, Anbaugeräte, Spritzen – TÜV, Ölwechsel & Co.</div></div></button>` : ''}
         <button class="row" onclick="App.setMode('keller');App.go('proben')"><div class="main"><div class="title">🍷 Proben</div><div class="sub">an Weinkommissionäre & Händler – ${probenList().filter(p => (p.Status || 'offen') === 'offen').length} warten auf Rückmeldung</div></div></button>
+        ${bAn('weinberg') ? `<button class="row" onclick="App.setMode('weinberg');App.go('ertrag')"><div class="main"><div class="title">📈 Ertrag pro Weinberg</div><div class="sub">kg/ha, hl/ha und Öchsle – Jahr für Jahr</div></div></button>` : ''}
         <button class="row" onclick="App.rechner('')"><div class="main"><div class="title">🧮 Rechner</div><div class="sub">Öchsle & Alkohol, Anreicherung, Schwefeln, Säure, Süßreserve, Dosierung, Flaschen</div></div></button></div>
       <div class="grp">Stammdaten</div><div class="card">
         <button class="row" onclick="App.fassEdit('')"><div class="main"><div class="title">🛢️ Fass anlegen</div><div class="sub">Ändern und Entfernen direkt im Fass unter „⚙️ Fass bearbeiten“</div></div></button>
@@ -734,7 +737,7 @@ const App = (() => {
     const acts = w
       ? `<div class="actions main4">${A('schwefeln','🧪','Schwefeln') + A('behandlung','⚗️','Zusatz / Behandlung') + A('analyse','📋','Analyse') + A('umpumpen','🔁','Umpumpen')}</div>
          <div class="weitere">${B('abfuellung','🍾','Abfüllen') + B('abgang','📤','Abgang') + B('zugang','📥','Zugang') + B('korrektur','✏️','Füllstand')}<button type="button" onclick="App.rechner('${esc(nr)}')">🧮 Rechner</button></div>`
-      : `<div class="actions main4">${A('befuellen','🍇','Wein einlagern') + A('korrektur','✏️','Füllstand / Inhalt')}</div>`;
+      : `${fassReinBlock(f)}<div class="actions main4">${A('befuellen','🍇','Wein einlagern') + A('korrektur','✏️','Füllstand / Inhalt')}</div>`;
     openSheet(`<div class="hero" ${w ? `onclick="App.openWein('${esc(w.Weinnummer)}')" style="cursor:pointer" title="Zum Wein"` : ''}>${fassSVG(f,true)}<div><div class="nr" style="font-size:13px;color:var(--muted);font-weight:700">${esc(f.Behaelter_Nr)} · ${esc(f.Bezeichnung||'')}</div>
       <div class="big">${w ? esc(w.Bezeichnung) : '<i style="color:#A99C92">leer</i>'}</div>
       <div class="meta">${w ? `<b>${fmtL(num(f.Fuellstand_L))}</b> von ${fmtL(num(f.Fassungsvermoegen_L))}${f.Befuellt_am?'<br>im Fass seit '+fmtDate(f.Befuellt_am):''}<br><span style="color:var(--wine);font-weight:600">Zum Wein ›</span>` : fmtL(num(f.Fassungsvermoegen_L)) + ' · ' + esc(f.Material||'')}</div></div></div>
@@ -743,6 +746,25 @@ const App = (() => {
       ${w ? `<button class="btn sec" style="margin:0 0 8px" onclick="App.openWein('${esc(w.Weinnummer)}')">Alles zu diesem Wein ansehen</button>` : ''}
       <div class="btnrow"><button class="btn sec small" onclick="App.aufgForm('', '${esc(w ? w.Weinnummer : '')}', '${w ? '' : esc(nr)}')">+ Aufgabe</button><button class="btn sec small" onclick="App.fassEdit('${esc(nr)}')">⚙️ Fass bearbeiten</button></div>
       <div class="log-day" style="margin-top:14px">Verlauf dieses Fasses</div>${logRows(hist).replace(/<div class="log-day">[^<]*<\/div>/g,'')}`);
+  }
+  /* ---------- Fassreinigung & Holzfass-Pflege ---------- */
+  const SCHWEFEL_TAGE = 42; // leere Holzfässer etwa alle 6 Wochen einschwefeln
+  const istDreckig = f => !f.Aktuelle_Weinnummer && f.Reinigung === 'dreckig';
+  const holzSchwefeln = f => !f.Aktuelle_Weinnummer && matArt(f) === 'holz' && !istDreckig(f) && (!f.Geschwefelt_am || tageSeit(f.Geschwefelt_am) >= SCHWEFEL_TAGE);
+  const fassPflege = () => S.snap.behaelter.filter(f => istDreckig(f) || holzSchwefeln(f));
+  function fassReinBlock(f){
+    const nr = esc(f.Behaelter_Nr), holz = matArt(f) === 'holz';
+    const zeile = [f.Gereinigt_am ? 'gereinigt ' + fmtDate(f.Gereinigt_am) : '', holz && f.Geschwefelt_am ? 'eingeschwefelt ' + fmtDate(f.Geschwefelt_am) : ''].filter(Boolean).join(' · ');
+    return `<div class="card" style="padding:12px 14px;margin-bottom:12px;${istDreckig(f) ? 'background:#FFF4E0;border-color:#F0D49A' : ''}">
+      ${istDreckig(f) ? '<b>🧽 Muss gereinigt werden</b><br><small>Der Wein ist raus – vor dem nächsten Befüllen sauber machen.</small>' : '<b>✨ Sauber</b>' + (zeile ? `<br><small>${zeile}</small>` : '')}
+      ${holzSchwefeln(f) ? `<p class="note warn" style="margin:8px 0 0">🔥 Leeres Holzfass ${f.Geschwefelt_am ? 'seit ' + tageSeit(f.Geschwefelt_am) + ' Tagen nicht' : 'noch nicht'} eingeschwefelt – etwa alle ${SCHWEFEL_TAGE / 7} Wochen, damit nichts schimmelt.</p>` : ''}
+      <div class="btnrow" style="margin-top:10px">${istDreckig(f) ? `<button class="btn small" onclick="App.fassPflegeSet('${nr}','rein')">✓ Gereinigt</button>` : `<button class="btn sec small" onclick="App.fassPflegeSet('${nr}','dreckig')">🧽 Als dreckig markieren</button>`}
+        ${holz ? `<button class="btn ${holzSchwefeln(f) ? '' : 'sec '}small" onclick="App.fassPflegeSet('${nr}','schwefel')">🔥 Eingeschwefelt</button>` : ''}</div></div>`;
+  }
+  function fassPflegeSet(nr, was){
+    const p = was === 'rein' ? { Reinigung: '', Gereinigt_am: today() } : was === 'dreckig' ? { Reinigung: 'dreckig' } : { Geschwefelt_am: today() };
+    queueOp({ fass: [Object.assign({ Behaelter_Nr: nr }, p)] }, was === 'rein' ? 'Fass ' + nr + ' ist sauber' : was === 'dreckig' ? 'Markiert' : 'Eingeschwefelt ✓');
+    openFass(nr);
   }
   function fassEdit(nr){
     const f = nr ? fass(nr) : null, mats = Array.from(new Set(MATERIAL.concat(f && f.Material ? [f.Material] : [])));
@@ -785,6 +807,10 @@ const App = (() => {
       <div class="card" style="padding:14px;margin:10px 0 6px"><dl class="kv">${kv}</dl></div>
       ${Math.abs(bestand(wnr) - inhalt(wnr)) > 0.5 && hist.length ? `<p class="note">Kellerbuch (${fmtL(bestand(wnr))}) und Füllstände (${fmtL(inhalt(wnr))}) weichen ab – fehlt ein Eintrag (z. B. Zugang oder Schwund)?</p>`:''}
       ${fs.length ? `<div class="actions" style="grid-template-columns:repeat(2,1fr)">${fs.map(f=>`<button class="act" onclick="App.openFass('${f.Behaelter_Nr}')"><span class="ico">🛢️</span>${f.Behaelter_Nr}</button>`).join('')}</div>`:''}
+      ${fs.length ? `<details class="card" style="padding:10px 14px;margin:10px 0"><summary style="cursor:pointer;font-weight:700">🍾 Abfüllbereit? – Check ansehen</summary><div style="margin-top:10px">${abfCheck(wnr)}</div></details>` : ''}
+      ${(al => al.length ? `<div class="log-day" style="margin-top:14px">🍾 Abfüllungen</div><div class="card">${al.map(a => `<div class="row"><div class="main"><div class="title">${fmtNum(num(a.Flaschen) || 0, 0)} × ${fmtNum(num(a.Groesse_L) || 0, 2).replace(/,?0+$/, '')} L · Los ${esc(a.Los_Nr || '–')}</div>
+        <div class="sub">${fmtDate(a.Datum)} · aus ${esc(a.Behaelter_Nr || '')} ${fmtL(num(a.Liter_aus_Fass))}${num(a.Verlust_L) ? ' · Verlust ' + fmtL(num(a.Verlust_L)) : ''}${num(a.Bruch) ? ' · ' + a.Bruch + ' Bruch' : ''}${a.Alkohol_vol !== '' && a.Alkohol_vol != null ? ' · ' + fmtNum(num(a.Alkohol_vol), 1) + ' % vol' : ''}${a.Restzucker_gl !== '' && a.Restzucker_gl != null ? ' · RZ ' + fmtNum(num(a.Restzucker_gl), 1) + ' g/l' : ''}</div></div>
+        <div class="right">${num(a.Kosten_je_Flasche) ? fmtEur(num(a.Kosten_je_Flasche)) + '<br><small>/Fl.</small>' : ''}</div></div>`).join('')}</div>` : '')(abfList().filter(a => a.Weinnummer === wnr).sort((x, y) => String(y.Datum).localeCompare(String(x.Datum))))}
       ${aufgBlock(wnr)}
       ${probenBlock(wnr)}
       <button class="btn sec small" style="margin-top:8px" onclick="App.printRun('weinkonto','${esc(wnr)}')">🖨️ Weinkonto drucken</button>
@@ -858,7 +884,7 @@ const App = (() => {
   /* ---------- Formulare ---------- */
   const optFaesser = (sel, filter) => S.snap.behaelter.filter(filter || (()=>true))
     .sort((a,b)=>a.Behaelter_Nr.localeCompare(b.Behaelter_Nr,'de',{numeric:true}))
-    .map(f => `<option value="${esc(f.Behaelter_Nr)}" ${f.Behaelter_Nr===sel?'selected':''}>${esc(f.Behaelter_Nr)} – ${f.Aktuelle_Weinnummer ? esc(weinName(f.Aktuelle_Weinnummer))+' ('+fmtL(num(f.Fuellstand_L))+')' : 'leer ('+fmtL(num(f.Fassungsvermoegen_L))+')'}</option>`).join('');
+    .map(f => `<option value="${esc(f.Behaelter_Nr)}" ${f.Behaelter_Nr===sel?'selected':''}>${esc(f.Behaelter_Nr)} – ${f.Aktuelle_Weinnummer ? esc(weinName(f.Aktuelle_Weinnummer))+' ('+fmtL(num(f.Fuellstand_L))+')' : 'leer ('+fmtL(num(f.Fassungsvermoegen_L))+')'+(f.Reinigung === 'dreckig' ? ' · 🧽 noch reinigen' : '')}</option>`).join('');
   // Zielfässer fürs Umpumpen: leer oder gleicher Wein, das kleinste passende leere Fass zuerst
   function zielOptionen(von){
     if (!von || !von.Behaelter_Nr) return '';
@@ -957,14 +983,68 @@ const App = (() => {
   const gsGrenze = (cat, S) => cat === 'trocken' ? Math.max(4, Math.min(9, S + 2)) : cat === 'halbtrocken' ? Math.max(12, Math.min(18, S + 10)) : 45;
   const geschmack = (rz, S) => rz <= gsGrenze('trocken', S) ? 'trocken' : rz <= gsGrenze('halbtrocken', S) ? 'halbtrocken' : rz < 45 ? 'lieblich' : 'süß';
 
+  const WERTE_RE = [['oe', /(\d+(?:[.,]\d+)?)\s*°\s*Oe/i], ['saeure', /(?:Gesamts[äa]ure|\bGS\b)\s*:?\s*(\d+(?:[.,]\d+)?)/i], ['rz', /Restzucker\s*:?\s*(\d+(?:[.,]\d+)?)/i],
+      ['alk', /Alkohol\s*:?\s*(\d+(?:[.,]\d+)?)\s*%/i], ['ph', /\bpH\s*:?\s*(\d(?:[.,]\d+)?)/i], ['so2g', /(?:ges(?:amte|\.)?\s*SO2|SO2\s*gesamt)\s*:?\s*(\d+(?:[.,]\d+)?)/i],
+      ['so2f', /(?:nachher|freie\s*SO2(?!\s*vorher))\s*:?\s*(\d+(?:[.,]\d+)?)/i]];
+  function werteDatum(wn){ // letzter Wert je Messgröße mit Datum
+    const o = {}, z = x => +String(x).replace(',', '.');
+    S.snap.register.filter(r => r.Weinnummer === wn && r.Analysewerte).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)))
+      .forEach(r => WERTE_RE.forEach(([k, re]) => { if (!o[k]) { const m = String(r.Analysewerte).match(re); if (m) o[k] = { v: z(m[1]), d: String(r.Datum).slice(0, 10) }; } }));
+    return o;
+  }
+  const weinFarbTyp = p => p.Farbe || (/ros[eé]/i.test(p.Bezeichnung) ? 'Rosé' : /spätburgunder|dornfelder|regent|portugieser|merlot|cabernet|\brot/i.test((p.Bezeichnung || '') + ' ' + (p.Rebsorte || '')) ? 'Rot' : 'Weiß');
+  function abfCheck(wn){ // Abfüllbereit? – prüft, was im Kellerbuch steht
+    const p = wein(wn); if (!p) return '';
+    const W = werteDatum(wn), rot = weinFarbTyp(p) === 'Rot', L = [], ok = (t, s) => L.push([true, t, s]), warn = (t, s) => L.push([false, t, s]);
+    const ana = S.snap.register.filter(r => r.Weinnummer === wn && r.Vorgangsart === 'Analyse').sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)))[0];
+    if (!ana) warn('Noch keine Analyse eingetragen', 'Vor dem Abfüllen messen lassen (Alkohol, Restzucker, Säure, SO₂).');
+    else if (tageSeit(ana.Datum) > 30) warn(`Letzte Analyse ist ${tageSeit(ana.Datum)} Tage alt`, 'Kurz vor dem Abfüllen frisch messen lassen.');
+    else ok('Analyse vom ' + fmtDate(ana.Datum));
+    const f = W.so2f; if (!f) warn('Freie SO₂ unbekannt', 'Wichtig für die Haltbarkeit in der Flasche.');
+    else if (f.v < (rot ? 20 : 25)) warn(`Freie SO₂ nur ${fmtNum(f.v, 0)} mg/l (${fmtDate(f.d)})`, `Vor dem Abfüllen auf etwa ${rot ? '25–30' : '30–40'} mg/l nachschwefeln.`);
+    else ok(`Freie SO₂ ${fmtNum(f.v, 0)} mg/l`, fmtDate(f.d));
+    const rz = W.rz && W.rz.v, gw = (rot ? 150 : 200) + (rz != null && rz >= 5 ? 50 : 0);
+    if (W.so2g) { if (W.so2g.v > gw) warn(`Gesamte SO₂ ${fmtNum(W.so2g.v, 0)} mg/l – über dem Grenzwert ${gw}`, 'Bitte mit dem Labor klären.'); else ok(`Gesamte SO₂ ${fmtNum(W.so2g.v, 0)} mg/l`, 'Grenzwert ' + gw); }
+    if (!W.alk || rz == null) warn('Alkohol / Restzucker fehlen', 'Brauchst du fürs Etikett und die Geschmacksangabe.');
+    else ok(`Alkohol ${fmtNum(W.alk.v, 1)} % vol · Restzucker ${fmtNum(rz, 1)} g/l`, W.saeure ? 'Geschmack: ' + geschmack(rz, W.saeure.v) : '');
+    if (!rot) { const hist = S.snap.register.filter(r => r.Weinnummer === wn);
+      if (hist.some(r => /bentonit/i.test((r.Stoff || '') + ' ' + (r.Notiz || '')) || r.Vorgangsart === 'Stabilisierung')) ok('Eiweiß / Stabilisierung eingetragen');
+      else warn('Keine Eiweißstabilisierung (Bentonit) eingetragen', 'Sonst kann der Wein in der Flasche trüb werden – ggf. Wärmetest machen lassen.'); }
+    const auf = offeneAufg(wn); if (auf.length) warn(`${auf.length} offene Aufgabe${auf.length === 1 ? '' : 'n'} zu diesem Wein`, auf.slice(0, 2).map(a => a.Text || '').filter(Boolean).join(', '));
+    const n = L.filter(x => !x[0]).length;
+    return `<div class="card" style="padding:12px 14px;margin-bottom:12px;${n ? 'background:#FFF8EC;border-color:#F0D49A' : 'background:#EEF7EE;border-color:#BFDDBF'}">
+      <b>${n ? `🍾 Abfüllbereit? ${n} Punkt${n === 1 ? '' : 'e'} prüfen` : '🍾 Sieht abfüllbereit aus'}</b>
+      ${L.map(([g, t, x]) => `<div style="margin-top:6px;display:flex;gap:8px"><span>${g ? '✅' : '⚠️'}</span><div>${esc(t)}${x ? `<br><small style="color:var(--muted)">${esc(x)}</small>` : ''}</div></div>`).join('')}
+      <div style="margin-top:8px"><small style="color:var(--muted)">Selbst abhaken: Filtration · Flaschen & Verschlüsse da · Etiketten mit Losnummer</small></div></div>`;
+  }
+  const abfList = () => S.snap.abfuellungen || (S.snap.abfuellungen = []);
+  const abfKosten = () => jparse(einstW('abf_kosten'), {}) || {};
+  const abfLos = wn => 'L' + wn + '-' + (abfList().filter(a => a.Weinnummer === wn).length + 1);
+  function abfRechnung(fd, f){
+    const n = Math.max(0, Math.round(num(fd.Flaschen_Anzahl) || 0)), bruch = Math.max(0, Math.round(num(fd.Bruch) || 0)), g = num(fd.Nennfuellmenge_L) || 0.75;
+    const abgefuellt = (n + bruch) * g, lvl = f ? (num(f.Fuellstand_L) || 0) : 0;
+    const liter = fd.Liter !== '' && fd.Liter != null && !isNaN(num(fd.Liter)) && num(fd.Liter) > 0 ? num(fd.Liter) : fd.leer ? lvl : abgefuellt;
+    return { n, bruch, g, abgefuellt, liter, verlust: Math.max(0, liter - abgefuellt), lvl };
+  }
+  function abfCalc(){
+    const fr = $('#frm'); if (!fr) return;
+    const fd = Object.fromEntries(new FormData(fr).entries()), f = fass(fd.fass), w = f && wein(f.Aktuelle_Weinnummer);
+    if (w && fr.dataset.wn !== w.Weinnummer) { // anderer Wein gewählt: Check und Etikettwerte neu
+      fr.dataset.wn = w.Weinnummer; $('#abfCheck').innerHTML = abfCheck(w.Weinnummer);
+      const W = letzteWerte(w.Weinnummer), set = (n, v) => { const el = fr.querySelector(`[name=${n}]`); if (el) el.value = v != null && !isNaN(v) ? v : ''; };
+      set('alk', W.alk); set('rz', W.rz); set('saeure', W.saeure); fr.querySelector('[name=Los_Nr]').value = abfLos(w.Weinnummer);
+    }
+    const r = abfRechnung(fd, f), li = fr.querySelector('[name=Liter]'); if (li) li.placeholder = fd.leer ? fmtNum(r.lvl, 0) + ' (alles)' : r.abgefuellt ? fmtNum(r.abgefuellt, 1) : 'automatisch';
+    const kj = ['k_fl', 'k_vs', 'k_ka', 'k_et'].reduce((t, k) => t + (num(fd[k]) || 0), 0);
+    $('#abfSum').innerHTML = r.n ? `<span>${fmtNum(r.n, 0)} Flaschen ins Lager${r.verlust > 0.05 ? ` · Verlust ${fmtL(r.verlust)}${r.liter ? ' (' + fmtNum(r.verlust / r.liter * 100, 1) + ' %)' : ''}` : ''}${r.lvl && r.liter < r.lvl - 0.5 && !fd.leer ? ` · Rest im Fass ${fmtL(r.lvl - r.liter)}` : ''}</span>${kj ? `<b>${fmtEur(kj)}/Fl.</b>` : ''}` : '';
+    const gs = $('#abfGs'), rz = num(fd.rz), sa = num(fd.saeure);
+    if (gs) { gs.hidden = isNaN(rz) || fd.rz === ''; gs.textContent = gs.hidden ? '' : 'Geschmacksangabe: ' + (fd.saeure !== '' && !isNaN(sa) ? geschmack(rz, sa) : rz <= 4 ? 'trocken' : rz <= 12 ? 'halbtrocken (Säure fehlt für genaue Grenze)' : rz < 45 ? 'lieblich' : 'süß'); }
+  }
   function letzteWerte(wn){
     const o = {}, p = wein(wn) || {};
     const rs = S.snap.register.filter(r => r.Weinnummer === wn && r.Analysewerte).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
     const z = s => +String(s).replace(',', '.');
-    const R = [['oe', /(\d+(?:[.,]\d+)?)\s*°\s*Oe/i], ['saeure', /(?:Gesamts[äa]ure|\bGS\b)\s*:?\s*(\d+(?:[.,]\d+)?)/i], ['rz', /Restzucker\s*:?\s*(\d+(?:[.,]\d+)?)/i],
-      ['alk', /Alkohol\s*:?\s*(\d+(?:[.,]\d+)?)\s*%/i], ['ph', /\bpH\s*:?\s*(\d(?:[.,]\d+)?)/i], ['so2g', /(?:ges(?:amte|\.)?\s*SO2|SO2\s*gesamt)\s*:?\s*(\d+(?:[.,]\d+)?)/i],
-      ['so2f', /(?:nachher|freie\s*SO2(?!\s*vorher))\s*:?\s*(\d+(?:[.,]\d+)?)/i]];
-    rs.forEach(r => R.forEach(([k, re]) => { if (o[k] == null) { const m = String(r.Analysewerte).match(re); if (m) o[k] = z(m[1]); } }));
+    rs.forEach(r => WERTE_RE.forEach(([k, re]) => { if (o[k] == null) { const m = String(r.Analysewerte).match(re); if (m) o[k] = z(m[1]); } }));
     if (o.oe == null && num(p.Mostgewicht_Oe)) o.oe = num(p.Mostgewicht_Oe);
     return o;
   }
@@ -1238,11 +1318,21 @@ const App = (() => {
       + field('Menge (L)', inNum('Abgang_L')) + field('Käufer (Name, Anschrift)', inTxt('Partner_Name_Anschrift','', 'bei Verkauf'))
       + field('Beleg-Nr.', inTxt('Begleitdokument_Beleg','', 'Begleitdokument / Rechnung')) }),
 
-    abfuellung: nr => ({ title:'Abfüllen', lead:'Wein auf Flaschen ziehen.', html:
-      fassPick(nr) + inDate()
-      + `<div class="two">${field('Flaschen', inNum('Flaschen_Anzahl', null, 'Anzahl', '1'))}${field('Größe', `<select name="Nennfuellmenge_L">${['0.75','1','0.5','0.375','1.5'].map(v=>`<option value="${v}">${v.replace('.',',')} L</option>`).join('')}</select>`)}</div>`
+    abfuellung: nr => { const k = abfKosten(); return { title:'Abfüllen', lead:'Wein auf Flaschen ziehen – Verlust, Losnummer, Etikettwerte und Materialkosten gleich mit.', html:
+      fassPick(nr) + inDate() + '<div id="abfCheck"></div>'
+      + `<div class="two">${field('Flaschen (heil)', inNum('Flaschen_Anzahl', null, 'Anzahl', '1'))}${field('Größe', `<select name="Nennfuellmenge_L">${['0.75','1','0.5','0.375','1.5'].map(v=>`<option value="${v}">${v.replace('.',',')} L</option>`).join('')}</select>`)}</div>`
+      + `<div class="two">${field('Bruch', inNum('Bruch', null, 'Flaschen', '1'), 'kaputt gegangen')}${field('Liter aus dem Fass', inNum('Liter', null, 'automatisch'), 'wenn bekannt')}</div>`
+      + `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:2px 0 12px"><input type="checkbox" name="leer" style="width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:var(--brand,#5B2333)"><span>Fass ist danach leer<br><small style="color:var(--muted)">Rest im Fass zählt als Abfüllverlust</small></span></label>`
+      + '<div id="abfSum" class="fvsum"></div>'
+      + '<div class="log-day" style="margin-top:14px">🏷️ Fürs Etikett</div>'
+      + `<div class="two">${field('Losnummer', inTxt('Los_Nr', '', 'z. B. L26-01-1'))}${field('Alkohol % vol', inNum('alk'))}</div>`
+      + `<div class="two">${field('Restzucker g/l', inNum('rz'))}${field('Säure g/l', inNum('saeure'))}</div>`
+      + '<div id="abfGs" class="note" style="margin:-4px 2px 10px" hidden></div>'
+      + '<div class="log-day" style="margin-top:6px">💶 Material je Flasche <small style="font-weight:400">(ohne Arbeitszeit)</small></div>'
+      + `<div class="two">${field('Flasche €', inNum('k_fl', k.fl, '0,00'))}${field('Verschluss €', inNum('k_vs', k.vs, '0,00'))}</div>`
+      + `<div class="two">${field('Kapsel €', inNum('k_ka', k.ka, '0,00'))}${field('Etikett €', inNum('k_et', k.et, '0,00'))}</div>`
       + field('Lohnabfüller', inTxt('Lohnabfueller','', 'nur wenn jemand anderes abfüllt'))
-      + field('Notiz', inTxt('Notiz','', 'z. B. Losnummer')) }),
+      + field('Notiz', inTxt('Notiz','', 'optional')) }; },
 
     befuellen: nr => { const freie = S.snap.behaelter.filter(f=>!f.Aktuelle_Weinnummer); return { title:'Wein einlagern', lead:'Neuen oder vorhandenen Wein in ein leeres Fass legen.', html:
       field('Fass', `<select name="fass">${optFaesser(nr || (freie[0]||{}).Behaelter_Nr, f => !f.Aktuelle_Weinnummer || f.Behaelter_Nr===nr)}</select>`)
@@ -1273,6 +1363,7 @@ const App = (() => {
       <button class="btn" type="submit">Speichern</button>
       <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
     if (kind === 'befuellen') toggleNeu($('#frm [name=wein]'));
+    if (kind === 'abfuellung') { const fr = $('#frm'); fr.addEventListener('input', abfCalc); fr.addEventListener('change', abfCalc); abfCalc(); }
   }
   function toggleNeu(sel){ const box = $('#neuWein'); if (box) box.style.display = sel.value === '__neu' ? '' : 'none'; }
   function fillMenge(sel){
@@ -1295,7 +1386,8 @@ const App = (() => {
     }
     let op;
     try { op = build(kind, fd, base); } catch (e) { return formError(e.message); }
-    op.id = uid(); op.kind = kind; op.at = now;
+    op.id = op.id || uid(); op.kind = kind; op.at = now;
+    (op.fass || []).forEach(x => { if (x.Aktuelle_Weinnummer) x.Reinigung = ''; }); // Wein rein = Fass war sauber
     const tId = S.ui.aufgNachEintrag; delete S.ui.aufgNachEintrag;
     const t = tId && S.snap.aufgaben.find(x => x.Aufgabe_ID === tId);
     if (t) { op.aufgabe = Object.assign({}, t, { Erledigt_am: base.Datum, Erledigt_von: S.name || '' }); delete op.aufgabe._pending; delete op.aufgabe._foto; }
@@ -1321,7 +1413,7 @@ const App = (() => {
     const lvl = f ? (num(f.Fuellstand_L) || 0) : 0;
     const reg = (o) => Object.assign({}, base, { Weinnummer: w && w.Weinnummer, Behaelter_nach: fnr, Bezeichnung_vorher: name, Bezeichnung_nachher: name }, o);
     const setLvl = (nr, v) => v <= 0.5
-      ? { Behaelter_Nr: nr, Aktuelle_Weinnummer: null, Fuellstand_L: null, Befuellt_am: null }
+      ? { Behaelter_Nr: nr, Aktuelle_Weinnummer: null, Fuellstand_L: null, Befuellt_am: null, Reinigung: 'dreckig' }
       : { Behaelter_Nr: nr, Fuellstand_L: Math.round(v * 10) / 10 };
     switch (kind) {
       case 'schwefeln': {
@@ -1376,14 +1468,25 @@ const App = (() => {
       }
       case 'abfuellung': {
         need(w, 'In diesem Fass liegt kein Wein.');
-        const n = need(num(fd.Flaschen_Anzahl), 'Bitte die Anzahl Flaschen eintragen.'), g = num(fd.Nennfuellmenge_L);
-        const ab = Math.round(n * g * 10) / 10;
-        const aid = artId(w.Weinnummer, g), art = artikel(aid);
+        const r = abfRechnung(fd, f);
+        if (!r.n) throw new Error('Bitte die Anzahl Flaschen eintragen.');
+        if (r.liter > lvl + 0.5) throw new Error(`Im Fass sind nur ${fmtL(lvl)} – mehr kann nicht raus.`);
+        if (r.liter + 0.5 < r.abgefuellt) throw new Error(`${r.n + r.bruch} Flaschen à ${fmtNum(r.g, 2)} L sind ${fmtL(r.abgefuellt)} – das ist mehr als die Liter aus dem Fass.`);
+        const g = r.g, n = r.n, aid = artId(w.Weinnummer, g), art = artikel(aid);
         const aname = art ? art.Name : `${w.Jahrgang || ''} ${w.Bezeichnung.replace(/\s*20\d\d\s*/, ' ').trim()} ${fmtG(g)}`.trim();
-        return { register: reg({ Vorgangsart: 'Abfüllung', Flaschen_Anzahl: n, Nennfuellmenge_L: g, Abgang_L: ab, Lohnabfueller: fd.Lohnabfueller, Notiz: fd.Notiz }),
-                 fass: [setLvl(fnr, lvl - ab)],
+        const los = (fd.Los_Nr || '').trim() || abfLos(w.Weinnummer), opId = uid();
+        const notiz = [los ? 'Los ' + los : '', r.bruch ? r.bruch + ' Fl. Bruch' : '', r.verlust > 0.05 ? 'Abfüllverlust ' + fmtL(r.verlust) : '', fd.Notiz].filter(Boolean).join(' · ');
+        const k = { fl: num(fd.k_fl) || 0, vs: num(fd.k_vs) || 0, ka: num(fd.k_ka) || 0, et: num(fd.k_et) || 0 }, kj = +(k.fl + k.vs + k.ka + k.et).toFixed(3);
+        const kostenAlt = abfKosten(), kostenNeu = { fl: fd.k_fl, vs: fd.k_vs, ka: fd.k_ka, et: fd.k_et };
+        const out = { id: opId, register: reg({ Vorgangsart: 'Abfüllung', Flaschen_Anzahl: n, Nennfuellmenge_L: g, Abgang_L: Math.round(r.liter * 10) / 10, Lohnabfueller: fd.Lohnabfueller, Notiz: notiz }),
+                 fass: [setLvl(fnr, fd.leer ? 0 : lvl - r.liter)],
                  artikel: art ? undefined : { Artikel_ID: aid, Name: aname, Weinnummer: w.Weinnummer, Groesse_L: g, Preis: null, Aktiv: 'ja' },
-                 flaschen: [{ Bewegung_ID: uid(), Datum: base.Datum, Artikel_ID: aid, Artikel: aname, Weinnummer: w.Weinnummer, Groesse_L: g, Anzahl: n, Art: 'Abfüllung', Notiz: fd.Notiz || '', Erfasst_am: base.Erfasst_am, Erfasst_von: base.Erfasst_von }] };
+                 flaschen: [{ Bewegung_ID: uid(), Datum: base.Datum, Artikel_ID: aid, Artikel: aname, Weinnummer: w.Weinnummer, Groesse_L: g, Anzahl: n, Art: 'Abfüllung', Notiz: los ? 'Los ' + los : (fd.Notiz || ''), Erfasst_am: base.Erfasst_am, Erfasst_von: base.Erfasst_von }],
+                 abfuellung: { Abf_ID: 'A-' + opId.slice(0, 8), Datum: base.Datum, Weinnummer: w.Weinnummer, Bezeichnung: w.Bezeichnung, Behaelter_Nr: fnr, Liter_aus_Fass: Math.round(r.liter * 10) / 10, Flaschen: n, Groesse_L: g, Bruch: r.bruch || '',
+                   Verlust_L: Math.round(r.verlust * 10) / 10, Los_Nr: los, Alkohol_vol: fd.alk || '', Restzucker_gl: fd.rz || '', Saeure_gl: fd.saeure || '', Kosten_Flasche: fd.k_fl || '', Kosten_Verschluss: fd.k_vs || '', Kosten_Kapsel: fd.k_ka || '', Kosten_Etikett: fd.k_et || '',
+                   Kosten_je_Flasche: kj || '', Kosten_gesamt: kj ? +(kj * (n + r.bruch)).toFixed(2) : '', Artikel_ID: aid, Eintrag_ID: opId, Lohnabfueller: fd.Lohnabfueller || '', Notiz: fd.Notiz || '', Erfasst_am: base.Erfasst_am, Erfasst_von: base.Erfasst_von } };
+        if (['fl', 'vs', 'ka', 'et'].some(x => String(kostenNeu[x] || '') !== String(kostenAlt[x] || ''))) out.einst = { Schluessel: 'abf_kosten', Wert: JSON.stringify(kostenNeu), Geaendert_am: base.Erfasst_am, Geaendert_von: base.Erfasst_von };
+        return out;
       }
       case 'befuellen': {
         need(f, 'Bitte ein Fass wählen.');
@@ -1421,6 +1524,9 @@ const App = (() => {
     if (op.del_bestellung) S.snap.bestellungen = S.snap.bestellungen.filter(x => x.Bestellung_ID !== op.del_bestellung);
     if (op.del_kunde) S.snap.kunden = S.snap.kunden.filter(x => x.Kunde_ID !== op.del_kunde);
     if (op.fassverkauf) upsert(fvList(), 'FV_ID', op.fassverkauf);
+    if (op.abfuellung) upsert(abfList(), 'Abf_ID', op.abfuellung);
+    [].concat(op.material || []).forEach(m => upsert(matList(), 'Mat_ID', m));
+    if (op.del_material) S.snap.material = matList().filter(x => x.Mat_ID !== op.del_material);
     if (op.probe) upsert(probenList(), 'Probe_ID', op.probe);
     if (op.wartung) upsert(wartList(), 'Wartung_ID', op.wartung);
     if (op.del_wartung) S.snap.wartung = wartList().filter(x => x.Wartung_ID !== op.del_wartung);
@@ -3115,11 +3221,11 @@ const App = (() => {
     return `<div class="home"><img class="wordmark" alt="Weingut Kraft" src="${WORDMARK}"><h1>${gruss}${S.name ? ', ' + esc(S.name) : ''}</h1><p class="lead">Wo arbeitest du gerade?</p>
       ${S.ui.job ? `<button class="running job" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">🚜 <div><b>${esc(S.ui.job.arbeit)} läuft</b><br><small>seit ${esc(S.ui.job.beginn)} Uhr – hier tippen</small></div></button>` : ''}
       ${S.ui.psDraft ? `<button class="running" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">💧 <div><b>Spritzung läuft</b><br><small>seit ${esc(S.ui.psDraft.beginn)} Uhr – hier tippen</small></div></button>` : ''}
-      ${bAn('keller') ? `<button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}</small></span></button>
+      ${bAn('keller') ? `<button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${bel.length} Fässer belegt · ${fmtNum(liter, 0)} L${offeneAufg().length ? ` · 📝 ${offeneAufg().length} offen` : ''}${fassPflege().length ? ` · 🧽 ${fassPflege().length}` : ''}</small></span></button>
 ` : ''}
       ${bAn('weinberg') ? `<button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbs.length} Weinberge · ${fmtHa(ha) || '0 ha'}${wbOffen().length ? ` · ⚠️ ${wbOffen().length} offen` : ''}</small></span></button>
 ` : ''}
-      ${bAn('verkauf') ? `<button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>` : ''}
+      ${bAn('verkauf') ? `<button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${S.snap.flaschen.reduce((s, b) => s + (num(b.Anzahl) || 0), 0).toLocaleString('de-DE')} Flaschen · ${(n => n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}${nkFaellig().length ? ' · 🔔 ' + nkFaellig().length : ''}</small></span></button>` : ''}
       ${bAn('werkstatt') ? `<button class="homecard werkstatt" onclick="App.setMode('werkstatt')"><span class="hc-ico">🔧</span><span><b>Werkstatt</b><small>${S.snap.geraete.length} Maschinen${nichtBereit().length ? ` · 🔴 ${nichtBereit().length} nicht einsatzbereit` : S.snap.geraete.length ? ' · alle einsatzbereit' : ''}${(n => n ? ` · ⏰ ${n} fällig` : '')(fristenFaellig().filter(x => x.typ === 'geraet' || x.typ === 'wartung').length)}</small></span></button>` : ''}
       ${bAn('werkstatt') && nichtBereit().length ? `<button class="running" style="width:100%;text-align:left;background:#FDECEC;border-color:#F1C4C4;color:#8A2A2A" onclick="App.setMode('werkstatt')">🔴 <div><b>${nichtBereit().slice(0, 3).map(g => esc(g.Name) + ': ' + MST[mst(g)][1]).join('<br>')}</b><br><small>${esc(nichtBereit()[0].Status_Notiz || '')} – hier tippen</small></div></button>` : ''}
       ${fristHinweis()}${bAn('verkauf') ? kasseHinweis() + offenHinweis() + knappHinweis() + kartenHinweis() : ''}
@@ -3216,8 +3322,88 @@ const App = (() => {
         return `<button class="row" onclick="App.privOpen('${esc(pr)}')"><span class="swatch" style="background:${/ros/i.test(pr) ? 'var(--rose)' : /rot/i.test(pr) ? 'var(--rot)' : 'var(--weiss)'}"></span>
           <div class="main"><div class="title">${esc(pr)}</div><div class="sub">${[st.weg.toLocaleString('de-DE') + ' abgegeben', r ? `<b style="color:#8A5A10">${r} bestellt</b>` : '', st.gezaehlt ? '' : 'Bestand noch nicht eingetragen'].filter(Boolean).join(' · ')}</div></div>
           <div class="right">${st.gezaehlt ? st.rest.toLocaleString('de-DE') : '–'}<small>Flaschen</small></div></button>`; }).join('')}
-        <button class="row" onclick="App.go('privat')"><div class="main"><div class="title">Privat-Liste öffnen</div><div class="sub">wer was bekommen hat · ${fmtEur(privStand('').eur) || '0,00 €'} bekommen</div></div></button></div>`;
+        <button class="row" onclick="App.go('privat')"><div class="main"><div class="title">Privat-Liste öffnen</div><div class="sub">wer was bekommen hat · ${fmtEur(privStand('').eur) || '0,00 €'} bekommen</div></div></button></div>` + matBlock();
   }
+  /* ---------- Ertrag pro Weinberg ---------- */
+  const ausbeute = () => num(einstW('ausbeute')) || 0.75; // Liter Most je kg Trauben
+  function ertragDaten(jahr){
+    const a = ausbeute(), g = {};
+    (S.snap.lesegut || []).filter(l => String(l.Datum).startsWith(jahr)).forEach(l => {
+      const kgE = num(l.Menge_kg) || 0, LE = num(l.Menge_L) || 0; if (!kgE && !LE) return;
+      const key = l.Weinberg_ID || l.Weinberg || l.Herkunft || '?', w = l.Weinberg_ID && wbById(l.Weinberg_ID);
+      const x = g[key] = g[key] || { name: w ? w.Name : (l.Weinberg || l.Herkunft || 'ohne Weinberg'), ha: w ? num(w.Flaeche_ha) || 0 : 0, sorten: new Set(), kg: 0, L: 0, oeL: 0, oeN: 0, geschKg: false, geschL: false, verkauft: 0 };
+      const kg = kgE || LE / a, L = LE || kgE * a;
+      x.kg += kg; x.L += L; if (!kgE) x.geschKg = true; if (!LE) x.geschL = true; if (l.Rebsorte) x.sorten.add(l.Rebsorte);
+      if (num(l.Mostgewicht_Oe)) { x.oeL += num(l.Mostgewicht_Oe) * L; x.oeN += L; }
+      if (/verkauf/i.test(l.Verbleib || '')) x.verkauft += L;
+    });
+    return Object.values(g).sort((p, q) => p.name.localeCompare(q.name, 'de', { numeric: true }));
+  }
+  function viewErtrag(){
+    const jahre = [...new Set((S.snap.lesegut || []).map(l => String(l.Datum).slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
+    const j = S.ui.ertragJahr && jahre.includes(S.ui.ertragJahr) ? S.ui.ertragJahr : jahre[0] || String(new Date().getFullYear());
+    const D = ertragDaten(j), a = ausbeute(), sum = D.reduce((t, x) => ({ kg: t.kg + x.kg, L: t.L + x.L, ha: t.ha + x.ha }), { kg: 0, L: 0, ha: 0 });
+    const st = (v, g) => (g ? '≈ ' : '') + fmtNum(v, 0);
+    const row = x => `<div class="row"><div class="main"><div class="title">${esc(x.name)}</div><div class="sub">${[...x.sorten].map(esc).join(', ')}${x.ha ? ' · ' + fmtHa(x.ha) : ''}${x.oeN ? ' · ' + fmtNum(x.oeL / x.oeN, 0) + ' °Oe' : ''}</div>
+      <div class="sub">${st(x.kg, x.geschKg)} kg · ${st(x.L, x.geschL)} L${x.verkauft ? ` · davon ${fmtNum(x.verkauft, 0)} L verkauft` : ''}</div></div>
+      <div class="right">${x.ha ? `${fmtNum(x.kg / x.ha, 0)}<small>kg/ha</small><br><span style="font-size:13px;${x.L / x.ha / 100 > 105 ? 'color:#A0281C' : ''}">${fmtNum(x.L / x.ha / 100, 0)} hl/ha</span>` : '<small>Fläche fehlt</small>'}</div></div>`;
+    const alle = jahre.slice(0, 5).reverse(), vgl = {};
+    alle.forEach(y => ertragDaten(y).forEach(x => { (vgl[x.name] = vgl[x.name] || {})[y] = x.ha ? x.kg / x.ha : null; }));
+    return `<div class="section-title"><h2>📈 Ertrag pro Weinberg</h2><small>Lese ${j}</small></div>
+      ${jahre.length > 1 ? `<div class="chips" style="margin-bottom:10px">${jahre.map(y => `<button class="${y === j ? 'on' : ''}" onclick="App.ertragJahr('${y}')">${y}</button>`).join('')}</div>` : ''}
+      ${D.length ? `<div class="stats"><div class="stat"><small>🍇 Trauben</small><b>${D.some(x => x.geschKg) ? '≈ ' : ''}${fmtNum(sum.kg, 0)} kg</b><span>${sum.ha ? fmtNum(sum.kg / sum.ha, 0) + ' kg/ha' : ''}</span></div>
+        <div class="stat"><small>🫗 Most</small><b>${fmtNum(sum.L, 0)} L</b><span>${sum.ha ? fmtNum(sum.L / sum.ha / 100, 0) + ' hl/ha' : ''}</span></div></div>
+        <div class="card" style="margin-top:12px">${D.map(row).join('')}</div>` : '<div class="empty">Für dieses Jahr ist noch keine Lese mit Menge eingetragen.</div>'}
+      ${Object.keys(vgl).length && alle.length > 1 ? `<div class="log-day" style="margin-top:16px">Jahresvergleich (kg/ha)</div><div class="card" style="padding:10px 14px;overflow-x:auto"><table style="width:100%;font-size:14px;border-collapse:collapse"><tr><th style="text-align:left">Weinberg</th>${alle.map(y => `<th style="text-align:right">${y}</th>`).join('')}</tr>${Object.entries(vgl).map(([n, v]) => `<tr><td>${esc(n)}</td>${alle.map(y => `<td style="text-align:right">${v[y] != null ? fmtNum(v[y], 0) : '–'}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}
+      <div class="card" style="padding:12px 14px 4px;margin-top:14px"><b>⚖️ Umrechnung Liter ↔ kg</b><p class="note" style="margin:6px 0 8px">Ohne Waage rechnet die App aus den Litern zurück. Werte mit <b>≈</b> sind geschätzt. Üblich sind etwa 0,70–0,80 L Most je kg Trauben (weiß gepresst eher 0,70–0,75, Maische rot eher 0,75–0,80).</p>
+        <div class="two">${field('Liter Most je kg', `<input id="ausb" type="number" inputmode="decimal" step="0.01" value="${a}">`)}<div class="f"><label>&nbsp;</label><button class="btn sec small" style="margin:0" onclick="App.ertragAusbeute(document.getElementById('ausb').value)">Übernehmen</button></div></div></div>
+      <p class="note" style="margin-top:10px">hl/ha in Rot: über 105 hl/ha – das ist in Rheinhessen der Hektarhöchstertrag für Qualitätswein (gilt für den Betrieb im Schnitt, nicht je Weinberg).</p>`;
+  }
+  function ertragJahr(y){ S.ui.ertragJahr = y; save(); render(); }
+  function ertragAusbeute(v){ const x = num(String(v).replace(',', '.')); if (!x || x < 0.5 || x > 0.95) return toast('Bitte einen Wert zwischen 0,5 und 0,95 eintragen.');
+    queueOp({ einst: { Schluessel: 'ausbeute', Wert: String(x), Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' } }, 'Umrechnung gespeichert'); }
+  /* ---------- Verpackung & Versandmaterial ---------- */
+  const matList = () => S.snap.material || (S.snap.material = []);
+  const MAT_VORSCHLAG = [['Karton 6 × 0,75 L', 'Stück'], ['Karton 6 × 1 L', 'Stück'], ['Versandkarton 1 Flasche', 'Stück'], ['Versandkarton 3 Flaschen', 'Stück'], ['Versandkarton 6 Flaschen', 'Stück'], ['Packpapier / Füllmaterial', 'Rolle'], ['Paketklebeband', 'Rolle'], ['Geschenkkarton', 'Stück']];
+  const matKnapp = () => matList().filter(m => num(m.Mindest) && (num(m.Bestand) || 0) <= num(m.Mindest));
+  function matBlock(){
+    const l = [...matList()].sort((a, b) => String(a.Name).localeCompare(String(b.Name), 'de', { numeric: true })), fehlt = MAT_VORSCHLAG.filter(v => !l.some(m => m.Name === v[0]));
+    return `<div class="section-title" style="margin-top:22px"><h2>📦 Verpackung & Versand</h2><small>${l.length ? matKnapp().length ? '⚠️ ' + matKnapp().length + ' knapp' : 'alles da' : ''}</small></div>
+      <div class="card">${l.map(m => { const kn = matKnapp().includes(m); return `<button class="row" onclick="App.matOpen('${esc(m.Mat_ID)}')"><div class="main"><div class="title">${kn ? '⚠️ ' : ''}${esc(m.Name)}</div>
+        <div class="sub">${num(m.Mindest) ? 'Mindestens ' + fmtNum(num(m.Mindest), 0) + ' ' + esc(m.Einheit || 'Stück') : 'kein Mindestbestand'}${num(m.Preis) ? ' · ' + fmtEur(num(m.Preis)) + '/' + esc(m.Einheit || 'Stück') : ''}</div></div>
+        <div class="right" style="${kn ? 'color:#A0281C' : ''}">${fmtNum(num(m.Bestand) || 0, 0)}<small>${esc(m.Einheit || 'Stück')}</small></div></button>`; }).join('') || '<div class="empty">Noch nichts angelegt.</div>'}</div>
+      ${fehlt.length ? `<div class="chips wrap" style="margin-top:10px">${fehlt.map(v => `<button onclick="App.matForm('', '${esc(v[0])}', '${esc(v[1])}')">+ ${esc(v[0])}</button>`).join('')}</div>` : ''}
+      <button class="btn sec small" style="margin-top:10px" onclick="App.matForm('')">+ Anderes Material</button>`;
+  }
+  function matForm(id, name, einh){
+    const m = (id && matList().find(x => x.Mat_ID === id)) || { Name: name || '', Einheit: einh || 'Stück' };
+    openSheet(`<h2>${id ? 'Material ändern' : '📦 Material anlegen'}</h2><p class="lead">Kartons, Füllmaterial & Co. – mit Mindestbestand, damit ihr rechtzeitig nachkauft.</p>
+      <form id="frm" onsubmit="event.preventDefault();App.matSave('${esc(id || '')}')"><p id="frmErr" class="note warn" hidden></p>
+        ${field('Was?', inTxt('Name', m.Name, 'z. B. Karton 6 × 0,75 L'))}
+        <div class="two">${field(id ? 'Bestand' : 'Habt ihr gerade', inNum('Bestand', m.Bestand != null && m.Bestand !== '' ? m.Bestand : null, '0', '1'))}${field('Einheit', inTxt('Einheit', m.Einheit, 'Stück'))}</div>
+        <div class="two">${field('Mindestbestand', inNum('Mindest', m.Mindest || null, 'z. B. 20', '1'), 'dann Hinweis')}${field('Preis je Einheit €', inNum('Preis', m.Preis || null, 'optional'))}</div>
+        ${field('Notiz', inTxt('Notiz', m.Notiz, 'z. B. wo gekauft'))}
+        <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="${id ? `App.matOpen('${esc(id)}')` : 'App.closeSheet()'}">Abbrechen</button>
+        ${id ? `<button class="btn sec" type="button" onclick="App.matDel('${esc(id)}', this)">🗑 Löschen</button>` : ''}</form>`);
+  }
+  function matSave(id){
+    const fd = Object.fromEntries(new FormData($('#frm')).entries()); if (!(fd.Name || '').trim()) return formError('Bitte eintragen, was es ist.');
+    const old = (id && matList().find(x => x.Mat_ID === id)) || {};
+    const m = Object.assign({}, old, { Mat_ID: id || 'M-' + uid().slice(0, 8), Name: fd.Name.trim(), Einheit: (fd.Einheit || 'Stück').trim(), Bestand: num(fd.Bestand) || 0, Mindest: num(fd.Mindest) || '', Preis: num(fd.Preis) || '', Notiz: fd.Notiz || '', Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' });
+    delete m._pending; queueOp({ material: m }, 'Gespeichert'); matOpen(m.Mat_ID);
+  }
+  function matOpen(id){
+    const m = matList().find(x => x.Mat_ID === id); if (!m) return closeSheet();
+    const b = num(m.Bestand) || 0, kn = matKnapp().includes(m), e = esc(m.Einheit || 'Stück');
+    openSheet(`<h2>📦 ${esc(m.Name)}</h2><p class="lead">${num(m.Mindest) ? 'Mindestbestand ' + fmtNum(num(m.Mindest), 0) + ' ' + e : 'Kein Mindestbestand eingestellt'}${m.Notiz ? ' · ' + esc(m.Notiz) : ''}</p>
+      <div class="card" style="padding:16px;text-align:center;margin-bottom:12px;${kn ? 'background:#FDECEC;border-color:#F1C4C4' : ''}"><div style="font-size:42px;font-weight:800">${fmtNum(b, 0)}</div><small>${e} da${kn ? ' – bald nachkaufen' : ''}</small></div>
+      <div class="two"><button class="btn sec" onclick="App.matPlus('${esc(id)}', -1)">− 1 verbraucht</button><button class="btn sec" onclick="App.matPlus('${esc(id)}', 1)">+ 1</button></div>
+      <div class="card" style="padding:12px 14px 2px;margin:10px 0"><div class="two">${field('Menge', `<input id="matN" type="number" inputmode="numeric" step="1" placeholder="z. B. 25">`)}<div class="f"><label>&nbsp;</label><div class="btnrow" style="margin:0"><button class="btn small" style="margin:0" onclick="App.matPlus('${esc(id)}', +(document.getElementById('matN').value||0))">+ gekauft</button><button class="btn sec small" style="margin:0" onclick="App.matPlus('${esc(id)}', -(document.getElementById('matN').value||0))">− verbraucht</button></div></div></div></div>
+      <button class="btn sec" onclick="App.matForm('${esc(id)}')">✏️ Ändern / Bestand korrigieren</button>`);
+  }
+  function matPlus(id, d){ const m = matList().find(x => x.Mat_ID === id); if (!m || !d) return; const u = Object.assign({}, m, { Bestand: Math.max(0, (num(m.Bestand) || 0) + d), Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' }); delete u._pending;
+    queueOp({ material: u }, d > 0 ? `+${d} ${m.Einheit || 'Stück'}` : `${d} ${m.Einheit || 'Stück'}`); matOpen(id); }
+  function matDel(id, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen?'; btn.classList.add('danger'); return; } closeSheet(); queueOp({ del_material: id }, 'Gelöscht'); }
   function openArtikel(id){
     const a = artikel(id); if (!a) return;
     const mv = S.snap.flaschen.filter(b => b.Artikel_ID === id).sort((x, y) => String(y.Datum).localeCompare(String(x.Datum))).slice(0, 60);
@@ -3380,7 +3566,8 @@ const App = (() => {
           ${field('oder statt Geld', `<input id="pvTxt_${i}" placeholder="z. B. Eier">`)}` : '').filter(Boolean).join('<hr style="border:0;border-top:1px solid var(--line);margin:4px 0 10px">')}</div>` : ''}
       ${!b.Abgeholt_am && u[0] !== 'Abholung' ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div class="two">${field(u[1] + ' Kosten ' + (u[0] === 'Versand' ? 'für den Versand' : 'für die Lieferung'), '<input id="lkEur" type="number" inputmode="decimal" step="any" placeholder="€ – leer = keine">', 'z. B. Sprit, Porto')}
           ${field('Zahlt der Kunde?', '<select id="lkKunde"><option value="">nein – unsere Kosten</option><option value="ja">ja – kommt auf die Rechnung</option></select>')}</div></div>` : ''}
-      ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : `<button class="btn" onclick="App.bestAbgeholt('${esc(id)}')">✓ ${u[3]}${nurPriv(b) ? '' : ' – Flaschen ausbuchen'}</button>`}
+      ${!b.Abgeholt_am ? verpackWahl(b) : ''}
+      ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${verpackTxt(b) ? `<br>📦 ${verpackTxt(b)}` : ''}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : `<button class="btn" onclick="App.bestAbgeholt('${esc(id)}')">✓ ${u[3]}${nurPriv(b) ? '' : ' – Flaschen ausbuchen'}</button>`}
         ${nurPriv(b) ? '' : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
           ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'], '${esc(b.Zahlart || '')}')">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
           ${kasseOffen(b) && (istKasse() || (b.Bezahlt_an && b.Bezahlt_an === S.name)) ? `<button class="btn sec" onclick="App.bestUnbezahlt('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
@@ -3392,6 +3579,34 @@ const App = (() => {
       ${bestAenderbar(b) && !bestGesperrt(b) ? `<button class="btn sec" onclick="App.bestDel('${esc(id)}', this)">🗑 Bestellung löschen</button>` : ''}
       ${b.Kunde_ID ? `<button class="btn sec" onclick="App.openKunde('${esc(b.Kunde_ID)}')">Alle Käufe von ${esc(b.Kunde)}</button>` : ''}`);
   }
+  // Verpackung bei der Übergabe ausbuchen
+  function verpackVorschlag(b){ // grobe Vorschläge nach Flaschenzahl – nur bei passendem Material
+    const pos = bestPos(b), n = g => pos.filter(p => { const a = p.priv ? null : artikel(p.a); return Math.abs((a ? num(a.Groesse_L) : 0.75) - g) < 0.01 || (p.priv && g === 1); }).reduce((t, p) => t + (num(p.n) || 0), 0);
+    const v = {}, find = re => matList().find(m => re.test(m.Name));
+    if (ueb(b)[0] === 'Versand') { const ges = pos.reduce((t, p) => t + (num(p.n) || 0), 0);
+      [[6, /versand\D*6/i], [3, /versand\D*3/i], [1, /versand\D*1\b/i]].reduce((rest, [k, re]) => { const m = find(re); if (m && rest >= k) { v[m.Mat_ID] = Math.floor(rest / k); return rest % k; } return rest; }, ges);
+    } else {
+      const k75 = find(/6\s*[×x]\s*0[,.]75/i), k1 = find(/6\s*[×x]\s*1\s*l/i);
+      if (k75 && n(0.75) >= 6) v[k75.Mat_ID] = Math.floor(n(0.75) / 6);
+      if (k1 && n(1) >= 6) v[k1.Mat_ID] = Math.floor(n(1) / 6);
+    }
+    return v;
+  }
+  function verpackWahl(b){
+    const l = [...matList()].sort((x, y) => String(x.Name).localeCompare(String(y.Name), 'de', { numeric: true })); if (!l.length) return '';
+    const vs = verpackVorschlag(b);
+    return `<details class="card" style="padding:10px 14px;margin-bottom:10px" ${Object.keys(vs).length ? 'open' : ''}><summary style="cursor:pointer;font-weight:700">📦 Verpackung verbraucht?</summary>
+      <p class="note" style="margin:8px 0">Wird beim Übergeben automatisch aus dem Lager ausgebucht.${Object.keys(vs).length ? ' Vorschlag nach Flaschenzahl – bitte prüfen.' : ''}</p>
+      ${l.map(m => { const k = m.Mat_ID.replace(/\W/g, ''), v = vs[m.Mat_ID] || 0;
+        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="flex:1;min-width:0">${esc(m.Name)}<br><small style="color:var(--muted)">${fmtNum(num(m.Bestand) || 0, 0)} ${esc(m.Einheit || 'Stück')} da</small></div>
+          <button type="button" class="btn sec small" style="width:40px;margin:0" onclick="const e=document.getElementById('vp_${k}');e.value=Math.max(0,(+e.value||0)-1)">−</button>
+          <input id="vp_${k}" type="number" inputmode="numeric" min="0" step="1" value="${v}" style="width:60px;margin:0;text-align:center">
+          <button type="button" class="btn sec small" style="width:40px;margin:0" onclick="const e=document.getElementById('vp_${k}');e.value=(+e.value||0)+1">+</button></div>`; }).join('')}</details>`;
+  }
+  function verpackBuchen(vp, vz){ const now = new Date().toISOString();
+    return Object.entries(vp).map(([mid, n]) => { const m = matList().find(x => x.Mat_ID === mid); if (!m) return null;
+      const u = Object.assign({}, m, { Bestand: Math.max(0, (num(m.Bestand) || 0) + vz * n), Geaendert_am: now, Geaendert_von: S.name || '' }); delete u._pending; return u; }).filter(Boolean); }
+  const verpackTxt = b => Object.entries(jparse(b.Verpackung, {}) || {}).map(([mid, n]) => { const m = matList().find(x => x.Mat_ID === mid); return n + '× ' + (m ? m.Name : 'Material'); }).join(', ');
   function bestUpd(id, patch, extra, msg){ const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return; const u = Object.assign({}, b, patch); delete u._pending; queueOp(Object.assign({ bestellung: u }, extra || {}), msg); openBest(id); }
   function bestAbgeholt(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || b.Abgeholt_am) return;
@@ -3402,7 +3617,10 @@ const App = (() => {
     const lk = $('#lkEur') && $('#lkEur').value !== '' ? num($('#lkEur').value) : null, lkK = $('#lkKunde') && $('#lkKunde').value === 'ja' && lk ? 'ja' : '';
     const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '' };
     if (lk) { patch.Lieferkosten = lk; patch.Lieferkosten_Kunde = lkK; if (lkK) patch.Summe = +((num(b.Summe) || 0) + lk).toFixed(2); }
-    bestUpd(id, patch, pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl }, ueb(b)[3] + (pv.length ? ' – Saft steht in der Privat-Liste' : ' – Flaschen ausgebucht'));
+    const vp = {}; matList().forEach(m => { const e = $('#vp_' + m.Mat_ID.replace(/\W/g, '')); const n = e ? Math.round(num(e.value) || 0) : 0; if (n > 0) vp[m.Mat_ID] = n; });
+    const extra = pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl };
+    if (Object.keys(vp).length) { patch.Verpackung = JSON.stringify(vp); extra.material = verpackBuchen(vp, -1); }
+    bestUpd(id, patch, extra, ueb(b)[3] + (pv.length ? ' – Saft steht in der Privat-Liste' : ' – Flaschen ausgebucht') + (extra.material ? ' · Verpackung ausgebucht' : ''));
   }
   // Flaschen-Ausbuchungen und Privat-Einträge einer Bestellung (bei Übergabe und beim Ändern einer übergebenen Bestellung)
   function uebBuchungen(b, datum, gegeben){
@@ -3417,8 +3635,9 @@ const App = (() => {
   function bestUndoUeb(id, btn){
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen? Flaschen kommen zurück ins Lager'; btn.classList.add('danger'); return; }
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
-    const u = Object.assign({}, b, { Abgeholt_am: '', Uebergeben_von: '', Lieferkosten: '', Lieferkosten_Kunde: '', Summe: +((num(b.Summe) || 0) - (b.Lieferkosten_Kunde === 'ja' ? num(b.Lieferkosten) || 0 : 0)).toFixed(2) }); delete u._pending;
-    queueOp({ undo_uebergabe: id, bestellung: u }, 'Übergabe zurückgenommen'); openBest(id);
+    const vpz = jparse(b.Verpackung, {}) || {}, matZ = Object.keys(vpz).length ? verpackBuchen(vpz, 1) : null;
+    const u = Object.assign({}, b, { Verpackung: '', Abgeholt_am: '', Uebergeben_von: '', Lieferkosten: '', Lieferkosten_Kunde: '', Summe: +((num(b.Summe) || 0) - (b.Lieferkosten_Kunde === 'ja' ? num(b.Lieferkosten) || 0 : 0)).toFixed(2) }); delete u._pending;
+    queueOp(Object.assign({ undo_uebergabe: id, bestellung: u }, matZ && matZ.length ? { material: matZ } : {}), 'Übergabe zurückgenommen' + (matZ && matZ.length ? ' · Verpackung zurück im Lager' : '')); openBest(id);
   }
   function bestDel(id, btn){
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen? Nochmal tippen'; btn.classList.add('danger'); return; }
@@ -3536,7 +3755,7 @@ const App = (() => {
     const q = (S.ui.kq || '').toLowerCase();
     const list = [...S.snap.kunden].filter(k => !q || String(k.Name).toLowerCase().includes(q)).sort((a, b) => String(a.Name).localeCompare(String(b.Name), 'de'));
     const sumK = id => S.snap.bestellungen.filter(b => b.Kunde_ID === id && !b.Storniert_am);
-    return `${kartenHinweis()}<div class="section-title"><h2>Kunden</h2><small>${S.snap.kunden.length}</small></div>
+    return `${kartenHinweis()}${nkBlock()}<div class="section-title"><h2>Kunden</h2><small>${S.snap.kunden.length}</small></div>
       <button class="btn sec small" style="margin-bottom:10px" onclick="App.go('karten')">💌 Karten (${S.snap.kunden.filter(k => kAnl(k).length).length})</button>
       <input class="search" placeholder="Suchen …" value="${esc(S.ui.kq || '')}" oninput="App.kSuche(this.value)">
       <div class="card" id="kList">${list.map(k => { const bs = sumK(k.Kunde_ID); return `<button class="row" onclick="App.openKunde('${esc(k.Kunde_ID)}')"><div class="main"><div class="title">${esc(k.Name)}</div>
@@ -3549,6 +3768,7 @@ const App = (() => {
     const bs = S.snap.bestellungen.filter(b => b.Kunde_ID === id).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
     openSheet(`<h2>${esc(k.Name)}</h2><p class="lead">${[k.Telefon ? `📞 <a href="tel:${esc(k.Telefon)}">${esc(k.Telefon)}</a>` : '', k.EMail ? `✉️ ${esc(k.EMail)}` : '', k.Adresse ? esc(k.Adresse) : ''].filter(Boolean).join('<br>')}</p>
       ${k.Notiz ? `<p class="note">${esc(k.Notiz)}</p>` : ''}
+      ${kLetzte(k) ? `<p class="note">🔔 ${nkMon(k) ? `Erinnerung, wenn ${nkMon(k)} Monate nichts bestellt` : 'Keine Nachkauf-Erinnerung'} · letzte Bestellung ${fmtDate(kLetzte(k))}</p>` : ''}
       ${kAnl(k).length ? `<p class="note">💌 Karten: ${kAnl(k).join(', ')}${gebMT(k) ? ` · 🎂 ${gebMT(k)[1]}.${gebMT(k)[0]}.` : ''}</p>` : ''}
       <button class="btn" onclick="App.bestForm('', '${esc(id)}')">+ Neue Bestellung</button>
       <div class="log-day" style="margin-top:14px">Käufe</div>
@@ -3569,6 +3789,7 @@ const App = (() => {
         <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">💌 Bekommt eine Karte zu</label>
         <div class="chips wrap">${ANLAESSE.map(([a, i]) => `<label class="chipradio"><input type="checkbox" name="anl_${a}" ${kAnl(k).includes(a) ? 'checked' : ''}><span>${i} ${a}</span></label>`).join('')}</div>
         ${field('Geburtstag', `<input name="Geburtstag" type="date" value="${esc(String(k.Geburtstag || '').slice(0, 10))}">`, '(optional – das Jahr ist egal)')}
+        ${field('🔔 Erinnern, wenn so lange nichts bestellt', `<select name="Erinnerung_Monate">${NK_OPT.map(([v, t]) => `<option value="${v}" ${String(k.Erinnerung_Monate || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`, 'nur ein Hinweis für euch')}
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button>
         ${id ? `<button class="btn sec" type="button" onclick="App.kundeDel('${esc(id)}', this)">🗑 Kunde löschen</button>` : ''}</form>`);
   }
@@ -3582,12 +3803,39 @@ const App = (() => {
     if (!fd.Name || !fd.Name.trim()) return formError('Bitte den Namen eintragen.');
     const old = (id && kunde(id)) || {};
     const k = Object.assign({}, old, { Kunde_ID: id || 'K-' + uid().slice(0, 8), Name: fd.Name.trim(), Telefon: fd.Telefon || '', EMail: fd.EMail || '', Adresse: fd.Adresse || '', Notiz: fd.Notiz || '',
-      Karte: ANLAESSE.map(a => a[0]).filter(a => fd['anl_' + a]).join(','), Geburtstag: fd.Geburtstag || '', Erstellt_am: old.Erstellt_am || new Date().toISOString() });
+      Karte: ANLAESSE.map(a => a[0]).filter(a => fd['anl_' + a]).join(','), Geburtstag: fd.Geburtstag || '', Erinnerung_Monate: fd.Erinnerung_Monate || '', Erstellt_am: old.Erstellt_am || new Date().toISOString() });
     delete k._pending;
     queueOp({ kunde: k }, 'Kunde gespeichert');
     if (id) { const upd = S.snap.bestellungen.filter(b => b.Kunde_ID === id && b.Kunde !== k.Name); upd.forEach(b => { b.Kunde = k.Name; }); }
     openKunde(k.Kunde_ID);
   }
+  /* ---------- Nachkauf-Erinnerung: wer lange nichts bestellt hat ---------- */
+  const NK_STANDARD = 6, NK_OPT = [['', 'Standard (6 Monate)'], ['3', 'nach 3 Monaten'], ['6', 'nach 6 Monaten'], ['12', 'nach 1 Jahr'], ['24', 'nach 2 Jahren'], ['nie', 'nie erinnern']];
+  const kBest = k => S.snap.bestellungen.filter(b => !b.Storniert_am && (b.Kunde_ID ? b.Kunde_ID === k.Kunde_ID : b.Kunde === k.Name));
+  const kLetzte = k => kBest(k).map(b => String(b.Datum || '').slice(0, 10)).filter(Boolean).sort().pop() || '';
+  const nkMon = k => k.Erinnerung_Monate === 'nie' ? 0 : (num(k.Erinnerung_Monate) || NK_STANDARD);
+  const monateSeit = d => Math.floor(tageSeit(d) / 30.44);
+  function nkFaellig(){
+    return S.snap.kunden.map(k => { const l = kLetzte(k), m = nkMon(k); if (!l || !m) return null;
+      const basis = [l, String(k.Erinnert_am || '').slice(0, 10)].sort().pop();
+      return tageSeit(basis) >= m * 30.44 ? { k, l, m, mon: monateSeit(l) } : null; }).filter(Boolean).sort((a, b) => a.l.localeCompare(b.l));
+  }
+  function nkBlock(){
+    const l = nkFaellig(); if (!l.length) return '';
+    const offen = !!S.ui.nkAuf;
+    return `<div class="card" style="padding:12px 14px;margin-bottom:12px;background:#FFF8EC;border-color:#F0D49A">
+      <button style="all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%" onclick="App.nkToggle()"><b>🔔 ${l.length} Kunde${l.length === 1 ? '' : 'n'} lange nichts bestellt</b><span>${offen ? '▲' : '▼'}</span></button>
+      ${offen ? l.map(({ k, l: d, m, mon }) => { const id = esc(k.Kunde_ID);
+        return `<div style="border-top:1px solid #F0E2C4;margin-top:10px;padding-top:10px"><a href="#" onclick="event.preventDefault();App.openKunde('${id}')"><b>${esc(k.Name)}</b></a>
+          <div class="kr-sub">letzte Bestellung ${fmtDate(d)} · vor ${mon} Monat${mon === 1 ? '' : 'en'} · Erinnerung alle ${m} Monate</div>
+          <div class="btnrow" style="margin-top:8px">${k.Telefon ? `<a class="btn small" style="width:auto;margin:0" href="${waLink(k.Telefon, waText('nachfrage', { kunde: k.Name, letzte: nkLetzteWeine(k) }))}" target="_blank" rel="noopener" onclick="App.nkErledigt('${id}', true)">💬 Nachfragen</a>` : ''}
+            <button class="btn sec small" style="width:auto;margin:0" onclick="App.nkErledigt('${id}')">✓ Erledigt</button><button class="btn sec small" style="width:auto;margin:0" onclick="App.kundeForm('${id}')">⚙️ Abstand</button></div></div>`; }).join('')
+        + '<p class="note" style="margin:10px 0 0">„Erledigt“ blendet den Kunden bis zur nächsten Erinnerung aus. Wer nur einmal im Jahr kauft: beim Kunden den Abstand auf 1 Jahr stellen.</p>' : ''}</div>`;
+  }
+  function nkLetzteWeine(k){ const b = kBest(k).sort((x, y) => String(y.Datum).localeCompare(String(x.Datum)))[0]; return b ? bestPos(b).filter(p => !p.priv).map(p => `${p.n}× ${p.name || artName(p.a)}`).join(', ') : ''; }
+  function nkToggle(){ S.ui.nkAuf = !S.ui.nkAuf; save(); render(); }
+  function nkErledigt(id, still){ const k = kunde(id); if (!k) return; const u = Object.assign({}, k, { Erinnert_am: today() }); delete u._pending;
+    if (still) setTimeout(() => queueOp({ kunde: u }, 'Gemerkt – nächste Erinnerung in ' + nkMon(k) + ' Monaten'), 300); else queueOp({ kunde: u }, 'Erledigt – nächste Erinnerung in ' + nkMon(k) + ' Monaten'); }
   /* ---------- Karten für gute Kunden (Weihnachten, Ostern, Geburtstag) ---------- */
   const ANLAESSE = [['Weihnachten', '🎄', 30], ['Ostern', '🐣', 21], ['Geburtstag', '🎂', 10]]; // Erinnerung x Tage vorher
   const kAnl = k => String(k.Karte || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -3726,7 +3974,7 @@ const App = (() => {
       op.register = { Datum: v.Datum, Erfasst_am: now, Erfasst_von: S.name || 'Web-App', Vorgangsart: art === 'Most' ? 'Ausgang Verkauf Most' : 'Ausgang Verkauf Fasswein', Abgang_L: m,
         Weinnummer: w ? w.Weinnummer : '', Behaelter_nach: fnr || '', Bezeichnung_vorher: v.Bezeichnung, Bezeichnung_nachher: v.Bezeichnung,
         Partner_Name_Anschrift: [v.Kunde, v.Anschrift].filter(Boolean).join(', '), Begleitdokument_Beleg: v.Beleg, Notiz: 'Verkauf ' + art + (v.Summe ? ' · ' + fmtEur(v.Summe) : '') };
-      if (f) { const rest = (num(f.Fuellstand_L) || 0) - m; op.fass = [rest <= 0.5 ? { Behaelter_Nr: fnr, Aktuelle_Weinnummer: null, Fuellstand_L: null, Befuellt_am: null } : { Behaelter_Nr: fnr, Fuellstand_L: Math.round(rest * 10) / 10 }]; } }
+      if (f) { const rest = (num(f.Fuellstand_L) || 0) - m; op.fass = [rest <= 0.5 ? { Behaelter_Nr: fnr, Aktuelle_Weinnummer: null, Fuellstand_L: null, Befuellt_am: null, Reinigung: 'dreckig' } : { Behaelter_Nr: fnr, Fuellstand_L: Math.round(rest * 10) / 10 }]; } }
     if (tab !== 'fv') { mode = 'verkauf'; S.ui.mode = mode; tab = 'fv'; }
     queueOp(op, id ? 'Gespeichert' : 'Verkauf gespeichert' + (op.register ? ' – steht im Kellerbuch' : ''));
     fvOpen(v.FV_ID);
@@ -3769,8 +4017,8 @@ const App = (() => {
       .concat(privProdukte().map(pr => { const st = privStand(pr); return { key: pr, name: pr + ' (privat)', typ: 'saft', ist: st.gezaehlt ? st.rest : null }; }));
   }
   const knapp = () => { const m = mindest(); return lagerPosten().filter(x => m[x.key] && x.ist != null && x.ist <= m[x.key]); };
-  function knappHinweis(){ const k = knapp(); if (!k.length) return '';
-    return `<button class="running" style="width:100%;text-align:left;background:#FFF4E0;border-color:#F0D49A;color:#7A5208" onclick="App.setMode('verkauf');App.go('lager')">📦 <div><b>Wenig Bestand: ${k.slice(0, 3).map(x => esc(x.name.replace(' (privat)', '')) + ' ' + x.ist).join(' · ')}${k.length > 3 ? ' …' : ''}</b><br><small>Flaschen – hier tippen</small></div></button>`; }
+  function knappHinweis(){ const k = knapp().concat(matKnapp().map(m => ({ name: m.Name, ist: num(m.Bestand) || 0 }))); if (!k.length) return '';
+    return `<button class="running" style="width:100%;text-align:left;background:#FFF4E0;border-color:#F0D49A;color:#7A5208" onclick="App.setMode('verkauf');App.go('lager')">📦 <div><b>Wenig Bestand: ${k.slice(0, 3).map(x => esc(x.name.replace(' (privat)', '')) + ' ' + x.ist).join(' · ')}${k.length > 3 ? ' …' : ''}</b><br><small>${matKnapp().length && knapp().length ? 'Flaschen & Verpackung' : matKnapp().length ? 'Verpackung – nachkaufen' : 'Flaschen'} – hier tippen</small></div></button>`; }
   function inventur(){
     const L = lagerPosten(), m = mindest();
     openSheet(`<h2>📋 Inventur</h2><p class="lead">Zähl nach und trag ein, was wirklich da ist. Leer lassen = stimmt. Die App bucht nur die Unterschiede.</p>
@@ -3919,6 +4167,7 @@ const App = (() => {
     const hallo = `Hallo ${vorname(x.kunde)},`, gruss = `\n\nViele Grüße\n${S.name ? S.name + ' – ' : ''}Weingut Kraft`;
     if (art === 'abholbereit') return `${hallo}\n\ndeine Bestellung ist fertig:\n${x.pos}${x.eur ? `\n\nZusammen ${fmtEur(x.eur)}.` : ''}\n\nWann passt es dir zum Abholen?${gruss}`;
     if (art === 'zahlung') return `${hallo}\n\nkleine Erinnerung: für ${x.txt === 'Flaschenwein' ? 'deine Bestellung' : 'den ' + x.txt} vom ${fmtDate(x.ueb)} sind noch ${fmtEur(x.eur)} offen. Bezahlen kannst du bar oder per Überweisung/PayPal – sag einfach Bescheid.\n\nDanke dir!${gruss}`;
+    if (art === 'nachfrage') return `${hallo}\n\nlange nichts gehört – wir hoffen, es geht dir gut! Falls der Weinvorrat langsam leer wird: sag einfach Bescheid, dann stellen wir dir etwas zusammen.${x.letzte ? `\n\nLetztes Mal hattest du: ${x.letzte}.` : ''} 🍷${gruss}`;
     if (art === 'danke') return `${hallo}\n\nvielen Dank für deine Bestellung – wir hoffen, der Wein schmeckt dir! 🍷${gruss}`;
     return hallo + gruss;
   }
@@ -4902,7 +5151,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, fassPflegeSet, abfCalc, nkToggle, nkErledigt, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
