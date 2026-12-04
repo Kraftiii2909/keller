@@ -4757,7 +4757,7 @@ const App = (() => {
   function kartenHinweisBest(b){
     if (b.Storniert_am) return '';
     const id = esc(b.Bestellung_ID), gem = jparse(b.Karte, null);
-    if (gem && gem.am) return `<button class="row card" style="margin-bottom:10px" onclick="App.dankeForm('${id}')"><div class="main"><div class="title">💌 Karte beigelegt</div><div class="sub">${(gem.ks || []).map(x => KARTEN[x] ? KARTEN[x].name : x).join(', ')} · ${THEMEN.find(x => x[0] === gem.thema)?.[1] || ''} · ${fmtDate(gem.am)}</div></div><div class="right"><small>nochmal</small></div></button>`;
+    if (gem && gem.am) return `<button class="row card" style="margin-bottom:10px" onclick="App.dankeForm('${id}')"><div class="main"><div class="title">💌 ${gem.reserve ? 'Vorgedruckte Karte' : 'Karte'} beigelegt</div><div class="sub">${(gem.ks || []).map(x => KARTEN[x] ? KARTEN[x].name : x).join(', ')} · ${THEMEN.find(x => x[0] === gem.thema)?.[1] || ''} · ${fmtDate(gem.am)}</div></div><div class="right"><small>nochmal</small></div></button>`;
     const v = kartenVorschlag(b);
     return `<button class="row card" style="margin-bottom:10px;${v.ja ? 'background:#FFF4F2;border-color:#F3C9BE' : ''}" onclick="App.dankeForm('${id}')"><div class="main"><div class="title">${v.ja ? '💌 Karte beilegen' : '💌 Karte'}</div><div class="sub">${esc(v.grund)}</div></div><div class="right"><small>${v.ja ? 'drucken ›' : 'trotzdem ›'}</small></div></button>`;
   }
@@ -4784,7 +4784,26 @@ const App = (() => {
           <p class="note" style="margin:0 0 8px">Die zweite Karte auf dem Blatt kommt ohne Namen – als Reserve für die nächste Bestellung.</p>
           <button class="btn sec small" type="button" onclick="App.karteEdit('${esc(id)}')">✏️ Kartentexte ansehen & ändern</button></details>
         <button class="btn" type="submit">🖨️ Drucken</button>
+        <button class="btn sec" type="button" onclick="App.karteReserve('${esc(id)}')">📇 Vorgedruckte Karte beigelegt</button>
         <button class="btn sec" type="button" onclick="App.openBest('${esc(id)}')">Abbrechen</button></form>`);
+  }
+  function karteReserve(id){ // Reservekarte (2. Karte vom Blatt) beigelegt – nur merken, nichts drucken
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
+    const v = kartenVorschlag(b), k0 = v.ks[0] || 'saft';
+    openSheet(`<h2>📇 Vorgedruckte Karte</h2><p class="lead">Welche Karte hast du ${esc(b.Kunde || 'dem Kunden')} beigelegt? Die App merkt sich das, damit beim nächsten Mal etwas anderes drin liegt.</p>
+      <form id="frmR" onsubmit="event.preventDefault();App.karteReserveSave('${esc(id)}')">
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Wein</label>
+        <div class="chips wrap" style="margin-bottom:10px">${Object.entries(KARTEN).map(([k, c]) => `<label class="chipradio"><input type="radio" name="k" value="${k}" ${k === k0 ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('')}</div>
+        <div class="two">${field('Jahreszeit', `<select name="jz">${JZ.map(([k, t]) => `<option value="${k}" ${k === v.jz ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
+          ${field('Rückseite', `<select name="thema">${THEMEN.map(([k, t]) => `<option value="${k}" ${k === 'tipps' ? 'selected' : ''}>${t}</option>`).join('')}</select>`, 'Reservekarten sind „So schmeckt er“')}</div>
+        <button class="btn" type="submit">✓ Gemerkt – Karte liegt drin</button>
+        <button class="btn sec" type="button" onclick="App.dankeForm('${esc(id)}')">Zurück</button></form>`);
+  }
+  function karteReserveSave(id){
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
+    const fd = Object.fromEntries(new FormData($('#frmR')).entries());
+    const u = Object.assign({}, b, { Karte: JSON.stringify({ ks: [fd.k || 'saft'], thema: fd.thema || 'tipps', jz: fd.jz || jzJetzt(), am: today(), von: S.name || '', reserve: 1 }) }); delete u._pending;
+    queueOp({ bestellung: u }, 'Gemerkt 💌'); openBest(id);
   }
   function dankeWahl(){ const fd = Object.fromEntries(new FormData($('#frm')).entries()); return { ks: Object.keys(KARTEN).filter(k => fd['k_' + k]), jz: fd.jz || jzJetzt(), name: (fd.kname || '').trim(), pers: (fd.persoenlich || '').trim(), tipp: fd.tipp || '', thema: fd.thema || 'tipps' }; }
   function karteEdit(id, key, jz){
@@ -5524,7 +5543,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
