@@ -253,7 +253,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .invrow .qty{width:64px;margin-left:6px;text-align:center}.invhead{padding-top:8px;padding-bottom:4px}.invhead span{width:64px;margin-left:6px;font-size:11px;color:var(--muted);text-align:center;font-weight:600}.btnrow.wa{flex-wrap:wrap;gap:8px}
 .stats.stack{grid-template-columns:1fr;gap:8px}.stats.stack .stat{flex-direction:row;align-items:center;flex-wrap:wrap;padding:14px 16px;column-gap:10px}
 .stats.stack .stat small{font-size:15px;flex:1 1 auto;color:var(--ink);font-weight:600}.stats.stack .stat b{font-size:30px;order:2}.stats.stack .stat span{order:3;width:100%;text-align:right;margin-top:-2px}
-.stat.green{background:#F4F8EE;border-color:#DCE8CC}.stat.green b{color:#3F6A1E}.stat.blue{background:#EEF3FA;border-color:#C9D8EC}.stat.blue b{color:#3F6FA8}.chip.st-arbeit{background:#FFF1D6;color:#8A5A10}.chip.st-gepackt{background:#E3F2E3;color:#2F6B3A}.chip.st-bedingt{background:#E4ECF7;color:#2F5A8C}
+.stat.green{background:#F4F8EE;border-color:#DCE8CC}.stat.green b{color:#3F6A1E}.stat.blue{background:#EEF3FA;border-color:#C9D8EC}.stat.blue b{color:#3F6FA8}.dokrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.dokrow:last-child{border-bottom:0}.dokrow img{width:40px;height:40px;object-fit:cover;border-radius:6px}.dokrow span,.dokrow a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dokrow button{all:unset;cursor:pointer;padding:2px 8px;color:var(--muted)}.dokrow button.danger{color:#A0281C;font-weight:700}.chip.st-arbeit{background:#FFF1D6;color:#8A5A10}.chip.st-gepackt{background:#E3F2E3;color:#2F6B3A}.chip.st-bedingt{background:#E4ECF7;color:#2F5A8C}
 .hc-mini{font-size:22px;margin-right:4px}.fvsum{display:flex;justify-content:space-between;align-items:baseline;background:#FBF1EF;border-radius:12px;padding:10px 14px;margin:-2px 0 12px}.fvsum:empty{display:none}.fvsum b{font-size:22px;color:var(--brand)}
 .kr-head{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:var(--brand);margin:2px 4px 6px}.kr-head span:last-child{color:var(--muted);font-weight:600}
 .kassrow{padding:12px 14px;border-bottom:1px solid var(--line)}.kassrow:last-child{border-bottom:0}
@@ -742,6 +742,7 @@ const App = (() => {
     openSheet(`<div class="hero" ${w ? `onclick="App.openWein('${esc(w.Weinnummer)}')" style="cursor:pointer" title="Zum Wein"` : ''}>${fassSVG(f,true)}<div><div class="nr" style="font-size:13px;color:var(--muted);font-weight:700">${esc(f.Behaelter_Nr)} · ${esc(f.Bezeichnung||'')}</div>
       <div class="big">${w ? esc(w.Bezeichnung) : '<i style="color:#A99C92">leer</i>'}</div>
       <div class="meta">${w ? `<b>${fmtL(num(f.Fuellstand_L))}</b> von ${fmtL(num(f.Fassungsvermoegen_L))}${f.Befuellt_am?'<br>im Fass seit '+fmtDate(f.Befuellt_am):''}<br><span style="color:var(--wine);font-weight:600">Zum Wein ›</span>` : fmtL(num(f.Fassungsvermoegen_L)) + ' · ' + esc(f.Material||'')}</div></div></div>
+      ${(l => l.length ? `<div class="card" style="padding:10px 14px;margin-bottom:10px;background:#FFF8EC;border-color:#F0D49A">${l.map(v => `<div style="cursor:pointer" onclick="App.fvOpen('${esc(v.FV_ID)}')">📝 <b>Verkauft (vereinbart)</b>: ${num(v.Menge) ? 'ca. ' + fmtNum(num(v.Menge), 0) + ' L' : 'Menge offen'} an ${esc(v.Kunde || '–')}${v.Abholung_geplant ? ' · Abholung ' + fmtDate(v.Abholung_geplant) : ''} ›</div>`).join('')}</div>` : '')(fvList().filter(v => fvVer(v) && v.Behaelter_Nr === nr))}
       ${acts}
       ${offeneFass(nr).length ? `<div class="log-day" style="margin-top:4px">📝 Zu erledigen</div><div class="card" style="margin-bottom:10px">${offeneFass(nr).map(a => aufgRow(a, false)).join('')}</div>` : ''}
       ${w ? `<button class="btn sec" style="margin:0 0 8px" onclick="App.openWein('${esc(w.Weinnummer)}')">Alles zu diesem Wein ansehen</button>` : ''}
@@ -3939,29 +3940,54 @@ const App = (() => {
   const fvKasseOffen = v => !v.Kasse_am && ((!!v.Bezahlt_am && !!v.Bezahlt_an) || fvErwartet(v));
   const fvEur = v => v.Erhalten !== '' && v.Erhalten != null && !isNaN(num(v.Erhalten)) && v.Kasse_am ? num(v.Erhalten) : (num(v.Summe) || 0); // zählt: was wirklich ankam
   const fvJahr = () => String(new Date().getFullYear());
-  function fvStand(jahr){ const l = fvList().filter(v => !jahr || String(v.Datum).startsWith(jahr));
+  const fvVer = v => v.Status === 'vereinbart'; // zugesagt / Vertrag – noch nicht abgeholt, noch nichts gebucht
+  const fvDoks = v => (jparse(v.Dokumente, []) || []).filter(d => d && (d.id || d.lokal));
+  let fvDokNeu = [];
+  function dokPick(inp){ // Fotos werden verkleinert, PDFs bis 3 MB direkt übernommen
+    [...(inp.files || [])].forEach(file => {
+      if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+        if (file.size > 3e6) return toast('„' + file.name + '“ ist zu groß (max. 3 MB) – lieber fotografieren');
+        const r = new FileReader(); r.onload = () => { fvDokNeu.push({ data: String(r.result).split(',')[1], mime: 'application/pdf', name: file.name }); dokPrev(); }; r.readAsDataURL(file); return;
+      }
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const mx = 1800, k = Math.min(1, mx / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        fvDokNeu.push({ data: c.toDataURL('image/jpeg', 0.8).split(',')[1], mime: 'image/jpeg', name: (file.name || 'Foto').replace(/\.[^.]+$/, '') + '.jpg' }); URL.revokeObjectURL(url); c.width = c.height = 0; dokPrev(); };
+      img.onerror = () => toast('Die Datei konnte nicht gelesen werden'); img.src = url;
+    });
+    inp.value = '';
+  }
+  function dokPrev(){ const el = $('#dokPrev'); if (!el) return;
+    el.innerHTML = fvDokNeu.map((d, i) => `<div class="dokrow">${d.mime === 'application/pdf' ? '📄' : `<img src="data:${d.mime};base64,${d.data}" alt="">`}<span>${esc(d.name)}</span><button type="button" onclick="App.dokWeg(${i})">✕</button></div>`).join(''); }
+  function dokWeg(i){ fvDokNeu.splice(i, 1); dokPrev(); }
+  const dokField = () => field('Dokumente / Fotos', `<label class="btn sec small" style="display:inline-block;width:auto;margin:0;cursor:pointer">📎 Vertrag, Zusage, Lieferschein …<input type="file" accept="image/*,application/pdf" multiple hidden onchange="App.dokPick(this)"></label><div id="dokPrev"></div>`, 'Fotos oder PDF – landen privat in eurem Google Drive');
+  function fvStand(jahr){ const l = fvList().filter(v => !fvVer(v) && (!jahr || String(v.Datum).startsWith(jahr)));
     return FV_ART.map(([a, i, e]) => { const x = l.filter(v => (v.Art || 'Fasswein') === a); return { a, i, e, n: x.length, menge: x.reduce((t, v) => t + (num(v.Menge) || 0), 0), eur: x.reduce((t, v) => t + fvEur(v), 0) }; }); }
   const fvTiles = st => `<div class="stats">${st.filter(x => x.n).map(x => `<div class="stat"><small>${x.i} ${x.a}</small><b>${fmtNum(x.menge, 0)} ${x.e}</b><span>${fmtEur(x.eur) || '0,00 €'}</span></div>`).join('')}</div>`;
   function fvRow(v){ const a = fvA(v), offen = !v.Bezahlt_am;
     return `<button class="row" onclick="App.fvOpen('${esc(v.FV_ID)}')"><span class="hc-mini">${a[1]}</span><div class="main"><div class="title">${esc(v.Kunde || '–')}</div>
-      <div class="sub">${fmtDate(v.Datum)} · ${fmtNum(num(v.Menge) || 0, 0)} ${a[2]} ${esc(a[0])}${v.Bezeichnung ? ' · ' + esc(v.Bezeichnung) : ''}</div>
-      ${fvErwartet(v) ? '<span class="chip st-kasse">🏦 Überweisung erwartet</span>' : offen ? '<span class="chip st-offen">noch nicht bezahlt</span>' : fvKasseOffen(v) ? '<span class="chip st-kasse">bezahlt · noch nicht in der Kasse</span>' : num(v.Abzug) ? '<span class="chip">− ' + fmtEur(v.Abzug) + ' Abzug</span>' : ''}</div><div class="right">${fmtEur(fvEur(v)) || '–'}</div></button>`; }
+      <div class="sub">${fmtDate(v.Datum)} · ${fvVer(v) ? (num(v.Menge) ? 'ca. ' : '') : ''}${num(v.Menge) ? fmtNum(num(v.Menge), 0) + ' ' + a[2] + ' ' : ''}${esc(a[0])}${fvDoks(v).length ? ' · 📎' : ''}${v.Bezeichnung ? ' · ' + esc(v.Bezeichnung) : ''}</div>
+      ${fvVer(v) ? `<span class="chip st-arbeit">📝 vereinbart – Abholung ${v.Abholung_geplant ? 'am ' + fmtDate(v.Abholung_geplant) : 'offen'}</span>` : fvErwartet(v) ? '<span class="chip st-kasse">🏦 Überweisung erwartet</span>' : offen ? '<span class="chip st-offen">noch nicht bezahlt</span>' : fvKasseOffen(v) ? '<span class="chip st-kasse">bezahlt · noch nicht in der Kasse</span>' : num(v.Abzug) ? '<span class="chip">− ' + fmtEur(v.Abzug) + ' Abzug</span>' : ''}</div><div class="right">${fvVer(v) ? `<small>${fmtEur(num(v.Summe)) ? 'ca. ' + fmtEur(num(v.Summe)) : ''}</small>` : fmtEur(fvEur(v)) || '–'}</div></button>`; }
   function viewFv(){
     const j = S.ui.fvJahr || fvJahr(), l = fvList().filter(v => String(v.Datum).startsWith(j)).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
     const jahre = [...new Set([fvJahr(), ...fvList().map(v => String(v.Datum).slice(0, 4))].filter(Boolean))].sort().reverse(), st = fvStand(j);
     return `<div class="section-title"><h2>🛢️ Fasswein & Most</h2><small>zählt zum Umsatz</small></div>
       ${jahre.length > 1 ? `<div class="chips" style="margin-bottom:10px">${jahre.map(y => `<button class="${y === j ? 'on' : ''}" onclick="App.fvJahrSet('${y}')">${y}</button>`).join('')}</div>` : ''}
       ${st.some(x => x.n) ? fvTiles(st) + `<p class="note" style="margin:6px 2px 12px">Zusammen ${j}: <b>${fmtEur(st.reduce((t, x) => t + x.eur, 0))}</b></p>` : ''}
+      ${(o => o.length ? `<p class="note" style="margin:0 2px 10px">📝 ${o.length} Verkauf${o.length === 1 ? '' : 'e'} vereinbart, noch nicht abgeholt</p>` : '')(fvList().filter(fvVer))}
       <button class="btn" onclick="App.fvForm()">+ Fasswein / Most verkauft</button>
       <div class="card" style="margin-top:12px">${l.map(fvRow).join('') || '<div class="empty">Noch nichts eingetragen.</div>'}</div>`;
   }
   function fvJahrSet(y){ S.ui.fvJahr = y; save(); render(); }
-  function fvForm(id, nr, pre){
-    const v = (id && fvList().find(x => x.FV_ID === id)) || Object.assign({}, pre || {}), fest = !!v.Eintrag_ID, art = v.Art || 'Fasswein';
+  function fvForm(id, nr, pre, abholen){
+    fvDokNeu = [];
+    const v = (id && fvList().find(x => x.FV_ID === id)) || Object.assign({}, pre || {}), fest = !!v.Eintrag_ID, art = v.Art || 'Fasswein', ver = !abholen && (id ? fvVer(v) : false);
     const belegt = S.snap.behaelter.filter(f => f.Aktuelle_Weinnummer), kn = [...new Set(S.snap.kunden.map(k => k.Name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
     const fnr = v.Behaelter_Nr || nr || '';
-    openSheet(`<h2>${id ? 'Verkauf ändern' : '🛢️ Fasswein / Most verkauft'}</h2><p class="lead">Zählt zum Umsatz. Aus einem Fass wird die Menge im Kellerbuch als Ausgang gebucht.</p>
-      <form id="frm" onsubmit="event.preventDefault();App.fvSave('${esc(id || '')}')" oninput="App.fvCalc()"><p id="frmErr" class="note warn" hidden></p>
+    openSheet(`<h2>${abholen ? '🚚 Abholung eintragen' : id ? 'Verkauf ändern' : '🛢️ Fasswein / Most verkauft'}</h2><p class="lead">${abholen ? 'Jetzt die echte Menge und das Fass – dann wird der Ausgang im Kellerbuch gebucht.' : 'Zählt zum Umsatz, sobald abgeholt. Aus einem Fass wird die Menge im Kellerbuch als Ausgang gebucht.'}</p>
+      <form id="frm" data-abholen="${abholen ? 1 : ''}" onsubmit="event.preventDefault();App.fvSave('${esc(id || '')}')" oninput="App.fvCalc()"><p id="frmErr" class="note warn" hidden></p>
+        ${fest || abholen ? '' : `<div class="chips" style="margin-bottom:12px">${[['vereinbart', '📝 Nur vereinbart', 'Zusage/Vertrag – Abholung kommt noch'], ['', '✅ Schon abgeholt', 'Menge steht fest']].map(([k, t]) => `<label class="chipradio"><input type="radio" name="Status" value="${k}" ${(ver ? 'vereinbart' : '') === k ? 'checked' : ''} onchange="App.fvCalc()"><span>${t}</span></label>`).join('')}</div>
+          <p id="fvVerHint" class="note" style="margin:-4px 2px 12px" ${ver ? '' : 'hidden'}>Noch wird nichts gebucht und das Fass bleibt voll. Menge und Preis darfst du schätzen – bei der Abholung trägst du die echten Werte ein.</p>`}
         <div class="chips" style="margin-bottom:12px">${FV_ART.map(([a, i]) => `<label class="chipradio"><input type="radio" name="Art" value="${a}" ${a === art ? 'checked' : ''} ${fest ? 'disabled' : ''} onchange="App.fvCalc()"><span>${i} ${a}</span></label>`).join('')}</div>
         <div class="two">${field('Datum', `<input name="Datum" type="date" value="${esc(String(v.Datum || today()).slice(0, 10))}">`)}${field('Käufer', `<input name="Kunde" list="fvKunden" value="${esc(v.Kunde || '')}" placeholder="Name / Kellerei" autocomplete="off"><datalist id="fvKunden">${kn.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`)}</div>
         ${field('Aus welchem Fass?', `<select name="fass" ${fest ? 'disabled' : ''}><option value="">– nicht aus einem Fass (z. B. direkt von der Presse) –</option>${belegt.map(f => `<option value="${esc(f.Behaelter_Nr)}" ${f.Behaelter_Nr === fnr ? 'selected' : ''}>${esc(f.Behaelter_Nr)} · ${esc((wein(f.Aktuelle_Weinnummer) || {}).Bezeichnung || '')} · ${fmtNum(num(f.Fuellstand_L) || 0, 0)} L</option>`).join('')}</select>`, fest ? 'steht schon im Kellerbuch – Menge und Fass dort korrigieren' : '')}
@@ -3972,8 +3998,11 @@ const App = (() => {
         ${id ? '' : `<div class="two">${field('Schon bezahlt?', `<select name="bez"><option value="">noch nicht</option><option value="erwartet">🏦 kommt per Überweisung – Kasse bestätigt</option>${ZAHLARTEN.map(z => `<option value="${z}">${ZA_ICO[z]} ja – ${z}</option>`).join('')}</select>`)}${field('Beleg-Nr.', inTxt('Beleg', v.Beleg, 'Begleitdokument / Rechnung'))}</div>`}
         ${id ? field('Beleg-Nr.', inTxt('Beleg', v.Beleg, 'Begleitdokument / Rechnung')) : ''}
         ${field('Anschrift des Käufers', inTxt('Anschrift', v.Anschrift, 'fürs Kellerbuch – bei Verkauf Pflicht'))}
+        <div id="fvPlan" ${ver ? '' : 'hidden'}>${field('Abholung geplant am', `<input name="Abholung_geplant" type="date" value="${esc(String(v.Abholung_geplant || '').slice(0, 10))}">`, 'falls schon bekannt')}</div>
         ${field('Notiz', inTxt('Notiz', v.Notiz, 'optional'))}
-        <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="${id ? `App.fvOpen('${esc(id)}')` : 'App.closeSheet()'}">Abbrechen</button></form>`);
+        ${fvDoks(v).length ? `<p class="note">📎 Schon dabei: ${fvDoks(v).map(d => esc(d.name)).join(', ')}</p>` : ''}${dokField()}
+        <button class="btn" type="submit">${abholen ? '🚚 Abholung speichern & buchen' : 'Speichern'}</button><button class="btn sec" type="button" onclick="${id ? `App.fvOpen('${esc(id)}')` : 'App.closeSheet()'}">Abbrechen</button></form>`);
+    if (abholen) { const d = $('#frm [name=Datum]'); if (d) d.value = today(); const su = $('#frm [name=Summe]'); if (su && num(v.Preis_je)) su.value = ''; } // neu rechnen aus echter Menge × Preis
     fvCalc();
   }
   function fvCalc(){
@@ -3981,41 +4010,52 @@ const App = (() => {
     const fd = Object.fromEntries(new FormData(fr).entries()), art = (fr.querySelector('[name=Art]:checked') || {}).value || 'Fasswein', e = (FV_ART.find(a => a[0] === art) || FV_ART[0])[2];
     $('#fvEinh').textContent = e; $('#fvEinh2').textContent = e === 'kg' ? 'kg' : 'Liter';
     const fs = fr.querySelector('[name=fass]'); $('#fvBez').style.display = fs && fs.value && !fs.disabled ? 'none' : '';
+    const ver = ((fr.querySelector('[name=Status]:checked') || {}).value || '') === 'vereinbart'; const vh = $('#fvVerHint'), pl = $('#fvPlan'); if (vh) vh.hidden = !ver; if (pl) pl.hidden = !ver;
+    const ml = fr.querySelector('[name=Menge]'); if (ml) ml.placeholder = ver ? 'ca. / noch offen' : '';
     const k = S.snap.kunden.find(x => x.Name === (fd.Kunde || '').trim()), an = fr.querySelector('[name=Anschrift]'); if (k && k.Adresse && an && !an.value) an.value = k.Adresse;
     const m = num(fd.Menge), pr = num(fd.Preis_je), fest = fd.Summe !== '' && fd.Summe != null ? num(fd.Summe) : null, sum = fest != null ? fest : (m && pr ? m * pr : null);
     $('#fvSum').innerHTML = sum != null ? `<span>Gesamtpreis</span><b>${fmtEur(sum)}</b>` : '';
   }
   function fvSave(id){
     const fr = $('#frm'), fd = Object.fromEntries(new FormData(fr).entries()), old = (id && fvList().find(x => x.FV_ID === id)) || {}, fest = !!old.Eintrag_ID;
+    const ver = !fest && !fr.dataset.abholen && fd.Status === 'vereinbart';
     const art = fest ? old.Art : (fd.Art || 'Fasswein'), m = fest ? num(old.Menge) : num(fd.Menge), fnr = fest ? old.Behaelter_Nr : fd.fass;
     if (!(fd.Kunde || '').trim()) return formError('Bitte den Käufer eintragen.');
-    if (!m || m <= 0) return formError('Bitte die Menge eintragen.');
+    if (!ver && (!m || m <= 0)) return formError(fr.dataset.abholen ? 'Bitte die abgeholte Menge eintragen.' : 'Bitte die Menge eintragen – oder „Nur vereinbart“ wählen.');
     const f = fnr && fass(fnr), w = f && wein(f.Aktuelle_Weinnummer);
-    if (!fest && f && m > (num(f.Fuellstand_L) || 0) + 0.5) return formError(`Im Fass ${fnr} sind nur ${fmtNum(num(f.Fuellstand_L) || 0, 0)} L.`);
-    const sum = fd.Summe !== '' && fd.Summe != null ? num(fd.Summe) : (num(fd.Preis_je) ? +(m * num(fd.Preis_je)).toFixed(2) : '');
+    if (!ver && !fest && f && m > (num(f.Fuellstand_L) || 0) + 0.5) return formError(`Im Fass ${fnr} sind nur ${fmtNum(num(f.Fuellstand_L) || 0, 0)} L.`);
+    const sum = fd.Summe !== '' && fd.Summe != null ? num(fd.Summe) : (num(fd.Preis_je) && m ? +(m * num(fd.Preis_je)).toFixed(2) : '');
     const k = S.snap.kunden.find(x => x.Name === fd.Kunde.trim()), now = new Date().toISOString(), opId = fest ? null : uid();
     const v = Object.assign({}, old, { FV_ID: id || 'FV-' + uid().slice(0, 8), Datum: fd.Datum || today(), Art: art, Kunde: fd.Kunde.trim(), Kunde_ID: k ? k.Kunde_ID : (old.Kunde_ID || ''),
       Behaelter_Nr: fnr || '', Weinnummer: fest ? old.Weinnummer : (w ? w.Weinnummer : ''), Bezeichnung: fest ? old.Bezeichnung : (w ? w.Bezeichnung : (fd.Bezeichnung || '').trim()), Menge: m, Einheit: (FV_ART.find(a => a[0] === art) || FV_ART[0])[2],
-      Preis_je: num(fd.Preis_je) || '', Summe: sum, Beleg: fd.Beleg || '', Anschrift: fd.Anschrift || '', Notiz: fd.Notiz || '', Erfasst_am: old.Erfasst_am || now, Erfasst_von: old.Erfasst_von || S.name || '' });
+      Preis_je: num(fd.Preis_je) || '', Summe: sum, Beleg: fd.Beleg || '', Anschrift: fd.Anschrift || '', Notiz: fd.Notiz || '', Erfasst_am: old.Erfasst_am || now, Erfasst_von: old.Erfasst_von || S.name || '',
+      Status: ver ? 'vereinbart' : '', Vertrag_am: ver ? (old.Vertrag_am || fd.Datum || today()) : (old.Vertrag_am || ''), Abholung_geplant: ver ? (fd.Abholung_geplant || '') : '' });
+    if (!m) v.Menge = '';
     if (!id && fd.bez === 'erwartet') Object.assign(v, { Zahlart: 'Überweisung' });
     else if (!id && fd.bez) { if (!S.name) return formError('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.'); Object.assign(v, { Bezahlt_am: today(), Zahlart: fd.bez, Bezahlt_an: S.name }); }
-    if (!fest && art !== 'Trauben') v.Eintrag_ID = opId;
+    const bucht = !fest && !ver && art !== 'Trauben';
+    if (bucht) v.Eintrag_ID = opId;
     delete v._pending;
     const op = { fassverkauf: v };
-    if (!fest && art !== 'Trauben') { op.id = opId;
+    if (fvDokNeu.length) { op.dokumente = fvDokNeu.slice(); v.Dokumente = JSON.stringify(fvDoks(old).concat(fvDokNeu.map(d => ({ name: d.name, mime: d.mime, lokal: 1 })))); }
+    if (bucht) { op.id = opId;
       op.register = { Datum: v.Datum, Erfasst_am: now, Erfasst_von: S.name || 'Web-App', Vorgangsart: art === 'Most' ? 'Ausgang Verkauf Most' : 'Ausgang Verkauf Fasswein', Abgang_L: m,
         Weinnummer: w ? w.Weinnummer : '', Behaelter_nach: fnr || '', Bezeichnung_vorher: v.Bezeichnung, Bezeichnung_nachher: v.Bezeichnung,
         Partner_Name_Anschrift: [v.Kunde, v.Anschrift].filter(Boolean).join(', '), Begleitdokument_Beleg: v.Beleg, Notiz: 'Verkauf ' + art + (v.Summe ? ' · ' + fmtEur(v.Summe) : '') };
       if (f) { const rest = (num(f.Fuellstand_L) || 0) - m; op.fass = [rest <= 0.5 ? { Behaelter_Nr: fnr, Aktuelle_Weinnummer: null, Fuellstand_L: null, Befuellt_am: null, Reinigung: 'dreckig' } : { Behaelter_Nr: fnr, Fuellstand_L: Math.round(rest * 10) / 10 }]; } }
     if (tab !== 'fv') { mode = 'verkauf'; S.ui.mode = mode; tab = 'fv'; }
-    queueOp(op, id ? 'Gespeichert' : 'Verkauf gespeichert' + (op.register ? ' – steht im Kellerbuch' : ''));
+    queueOp(op, ver ? 'Als vereinbart gespeichert – noch nichts gebucht' : fr.dataset.abholen ? 'Abholung gebucht – steht im Kellerbuch' : id ? 'Gespeichert' : 'Verkauf gespeichert' + (op.register ? ' – steht im Kellerbuch' : ''));
+    fvDokNeu = [];
     fvOpen(v.FV_ID);
   }
   function fvOpen(id){
     const v = fvList().find(x => x.FV_ID === id); if (!v) return closeSheet();
     const a = fvA(v), gesperrt = !!v.Kasse_am && !istKasse();
-    openSheet(`<h2>${a[1]} ${esc(a[0])} · ${esc(v.Kunde || '')}</h2><p class="lead">${fmtDate(v.Datum)}${v.Behaelter_Nr ? ' · aus Fass ' + esc(v.Behaelter_Nr) : ''}${v.Bezeichnung ? ' · ' + esc(v.Bezeichnung) : ''}</p>
-      <div class="card"><div class="row"><div class="main"><div class="title">${fmtNum(num(v.Menge) || 0, 1)} ${a[2]} ${esc(a[0])}</div><div class="sub">${v.Preis_je ? fmtEur(v.Preis_je) + ' je ' + (a[2] === 'kg' ? 'kg' : 'Liter') : ''}</div></div></div>
+    openSheet(`<h2>${a[1]} ${esc(a[0])} · ${esc(v.Kunde || '')}</h2><p class="lead">${fmtDate(v.Datum)}${v.Behaelter_Nr ? (fvVer(v) ? ' · geplant aus Fass ' : ' · aus Fass ') + esc(v.Behaelter_Nr) : ''}${v.Bezeichnung ? ' · ' + esc(v.Bezeichnung) : ''}</p>
+      ${fvVer(v) ? `<div class="card" style="padding:12px 14px;margin-bottom:12px;background:#FFF8EC;border-color:#F0D49A"><b>📝 Vereinbart – noch nicht abgeholt</b><br><small>Vertrag/Zusage vom ${fmtDate(v.Vertrag_am || v.Datum)}${v.Abholung_geplant ? ' · Abholung geplant am ' + fmtDate(v.Abholung_geplant) : ''}. Noch nichts im Kellerbuch gebucht, zählt noch nicht zum Umsatz.</small></div>
+        <button class="btn" onclick="App.fvForm('${esc(id)}', '', null, true)">🚚 Abholung eintragen</button>` : ''}
+      ${fvDokBlock(v)}
+      <div class="card"><div class="row"><div class="main"><div class="title">${fvVer(v) ? (num(v.Menge) ? 'ca. ' + fmtNum(num(v.Menge), 0) : 'Menge noch offen') : fmtNum(num(v.Menge) || 0, 1)} ${num(v.Menge) || !fvVer(v) ? a[2] + ' ' : ''}${esc(a[0])}</div><div class="sub">${v.Preis_je ? fmtEur(v.Preis_je) + ' je ' + (a[2] === 'kg' ? 'kg' : 'Liter') : ''}</div></div></div>
         <div class="row sumrow"><div class="main"><div class="title">Gesamtsumme</div><div class="sub">${v.Kasse_am && v.Erhalten !== '' && v.Erhalten != null ? 'laut Preis' : 'das zahlt der Käufer'}</div></div><div class="right">${fmtEur(v.Summe) || '–'}</div></div>
         ${v.Kasse_am && v.Erhalten !== '' && v.Erhalten != null ? `${num(v.Abzug) ? `<div class="row"><div class="main"><div class="title">Abzug</div><div class="sub">Provision, Gebühren o. ä.</div></div><div class="right">− ${fmtEur(v.Abzug)}</div></div>` : ''}
         <div class="row sumrow"><div class="main"><div class="title">Angekommen</div><div class="sub">zählt zum Umsatz</div></div><div class="right">${fmtEur(v.Erhalten)}</div></div>` : ''}</div>
@@ -4029,8 +4069,27 @@ const App = (() => {
           ${fvKasseOffen(v) ? `<button class="btn sec" onclick="App.fvUnbez('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
         : `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px">${field('Wie bezahlt?', zaSel('id="fvZa"', 'bar'))}</div><button class="btn" onclick="App.fvBez('${esc(id)}')">💶 Geld erhalten</button>`}
       ${gesperrt ? `<p class="note">🔒 Von ${esc(kasseName() || 'der Kasse')} bestätigt – ändern kann sie nur noch selbst.</p>` : `<button class="btn sec" onclick="App.fvForm('${esc(id)}')">✏️ Ändern</button>
+        ${!fvVer(v) && v.Eintrag_ID && !String(v.Eintrag_ID).startsWith('LESE') && !v.Kasse_am ? `<button class="btn sec" onclick="App.fvZurueck('${esc(id)}', this)">↩ Doch noch nicht abgeholt</button>` : ''}
         <button class="btn sec" onclick="App.fvDel('${esc(id)}', this)">🗑 Löschen</button>`}
       ${v.Kasse_am && istKasse() ? `<button class="btn sec" onclick="App.fvKasseUndo('${esc(id)}')">🔓 Kassen-Bestätigung zurücknehmen</button>` : ''}`);
+  }
+  function fvDokBlock(v){ const l = fvDoks(v); if (!l.length) return '';
+    return `<div class="card" style="padding:10px 14px;margin-bottom:12px"><div class="log-day" style="margin:0 0 6px">📎 Dokumente</div>${l.map(d => d.id
+      ? `<div class="dokrow"><span>${/pdf/.test(d.mime) ? '📄' : '🖼️'}</span><a href="https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view" target="_blank" rel="noopener">${esc(d.name)}</a><small>${d.am ? fmtDate(d.am) : ''}</small><button type="button" onclick="App.dokLoeschen('${esc(v.FV_ID)}','${esc(d.id)}', this)">✕</button></div>`
+      : `<div class="dokrow"><span>⏳</span><span>${esc(d.name)}</span><small>wird hochgeladen</small></div>`).join('')}
+      <p class="note" style="margin:6px 0 0">Öffnet in Google Drive – mit dem Google-Konto, dem die Tabelle gehört.</p></div>`; }
+  function dokLoeschen(fid, did, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Löschen?'; btn.classList.add('danger'); return; }
+    const v = fvList().find(x => x.FV_ID === fid); if (!v) return; const u = Object.assign({}, v, { Dokumente: JSON.stringify(fvDoks(v).filter(d => d.id !== did)) }); delete u._pending;
+    queueOp({ fassverkauf: u, dok_loeschen: [did] }, 'Dokument gelöscht'); fvOpen(fid); }
+  function fvZurueck(id, btn){ // gebuchten Verkauf wieder auf „vereinbart“ – per Korrekturbuchung, nichts wird gelöscht
+    const v = fvList().find(x => x.FV_ID === id); if (!v) return; const m = num(v.Menge) || 0, f = v.Behaelter_Nr && fass(v.Behaelter_Nr);
+    if (f && f.Aktuelle_Weinnummer && v.Weinnummer && f.Aktuelle_Weinnummer !== v.Weinnummer) return toast(`In Fass ${v.Behaelter_Nr} liegt inzwischen ein anderer Wein – bitte im Kellerbuch von Hand korrigieren.`);
+    if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = `Wirklich? ${fmtNum(m, 0)} L kommen per Korrektur zurück${f ? ' in Fass ' + v.Behaelter_Nr : ''}`; btn.classList.add('danger'); return; }
+    const now = new Date().toISOString(), opId = uid(), u = Object.assign({}, v, { Status: 'vereinbart', Vertrag_am: v.Vertrag_am || v.Datum, Eintrag_ID: '' }); delete u._pending;
+    const op = { id: opId, fassverkauf: u, register: { Datum: today(), Erfasst_am: now, Erfasst_von: S.name || 'Web-App', Vorgangsart: 'Korrektur', Zugang_L: m, Weinnummer: v.Weinnummer || '', Behaelter_nach: v.Behaelter_Nr || '',
+      Bezeichnung_vorher: v.Bezeichnung || '', Bezeichnung_nachher: v.Bezeichnung || '', Partner_Name_Anschrift: [v.Kunde, v.Anschrift].filter(Boolean).join(', '), Notiz: `Storno Ausgang vom ${fmtDate(v.Datum)} (Eintrag ${v.Eintrag_ID}) – Verkauf nur vereinbart, noch nicht abgeholt` } };
+    if (f && v.Weinnummer) op.fass = [{ Behaelter_Nr: v.Behaelter_Nr, Aktuelle_Weinnummer: v.Weinnummer, Fuellstand_L: Math.round(((f.Aktuelle_Weinnummer ? num(f.Fuellstand_L) || 0 : 0) + m) * 10) / 10, Befuellt_am: f.Befuellt_am || (wein(v.Weinnummer) || {}).Datum || today(), Reinigung: '' }];
+    queueOp(op, 'Zurückgestellt – Korrektur im Kellerbuch' + (op.fass ? ', Fass wieder gefüllt' : '')); fvOpen(id);
   }
   function fvUpd(id, patch, msg){ const v = fvList().find(x => x.FV_ID === id); if (!v) return; const u = Object.assign({}, v, patch); delete u._pending; queueOp({ fassverkauf: u }, msg); fvOpen(id); }
   function fvBez(id){ if (!S.name) return toast('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen.'); fvUpd(id, { Bezahlt_am: today(), Zahlart: ($('#fvZa') || {}).value || 'bar', Bezahlt_an: S.name, Kasse_am: '', Kasse_von: '' }, 'Geld erhalten – wartet auf Bestätigung'); }
@@ -4145,7 +4204,7 @@ const App = (() => {
   function geldPosten(){ // alle Geldbewegungen: Datum = wann das Geld kam
     const out = [];
     S.snap.bestellungen.filter(b => !b.Storniert_am && !nurPriv(b) && num(b.Summe)).forEach(b => out.push({ ru: 'wein', ico: '🍾', txt: 'Flaschenwein', kunde: b.Kunde, eur: num(b.Summe), bez: b.Bezahlt_am, ueb: b.Abgeholt_am || b.Datum, za: b.Zahlart, kasse: b.Kasse_am, open: `App.openBest('${esc(b.Bestellung_ID)}')`, id: b.Bestellung_ID, tel: (kunde(b.Kunde_ID) || {}).Telefon, ok: !!b.Abgeholt_am }));
-    fvList().filter(v => num(v.Summe)).forEach(v => out.push({ ru: 'fass', ico: fvA(v)[1], txt: fvA(v)[0], kunde: v.Kunde, eur: fvEur(v), bez: v.Bezahlt_am, ueb: v.Datum, za: v.Zahlart, kasse: v.Kasse_am, open: `App.fvOpen('${esc(v.FV_ID)}')`, id: v.FV_ID, tel: (kunde(v.Kunde_ID) || S.snap.kunden.find(k => k.Name === v.Kunde) || {}).Telefon, ok: true }));
+    fvList().filter(v => num(v.Summe) && !fvVer(v)).forEach(v => out.push({ ru: 'fass', ico: fvA(v)[1], txt: fvA(v)[0], kunde: v.Kunde, eur: fvEur(v), bez: v.Bezahlt_am, ueb: v.Datum, za: v.Zahlart, kasse: v.Kasse_am, open: `App.fvOpen('${esc(v.FV_ID)}')`, id: v.FV_ID, tel: (kunde(v.Kunde_ID) || S.snap.kunden.find(k => k.Name === v.Kunde) || {}).Telefon, ok: true }));
     privList().filter(p => p.Art !== 'Zugang' && p.Art !== 'Korrektur' && num(p.Gegeben_EUR)).forEach(p => out.push({ ru: 'saft', ico: '🧃', txt: 'Saft privat', kunde: p.Name, eur: num(p.Gegeben_EUR), bez: p.Datum, ueb: p.Datum, za: p.Zahlart || 'bar', kasse: p.Kasse_am || (p.Bezahlt_an ? '' : p.Datum), open: `App.privForm('${esc(p.Privat_ID)}')`, id: p.Privat_ID, ok: true }));
     return out;
   }
@@ -5543,7 +5602,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
