@@ -4836,10 +4836,17 @@ const App = (() => {
     kFonts = Promise.race([new Promise(r => setTimeout(r, 3500)), (async () => { await new Promise(r => setTimeout(r, 150)); await Promise.all(['400 13px Poppins', '600 13px Poppins', '700 13px Poppins', '700 50px "Dancing Script"'].map(f => document.fonts.load(f).catch(() => {}))); })()]);
     return kFonts;
   }
-  async function karteBild(slots){ // zeichnet das A4-Blatt (794 × 1123, wie im Design) auf ein Canvas
+  let kSeiten = null; // fertige Seiten (JPEG) für das PDF
+  async function karteBild(slots){ // iPhone-sicher: bei Problemen kleiner zeichnen
+    for (const sc of [2, 1.6, 1.25]) {
+      try { const r = await karteBildSc(slots, sc); if (r) return r; } catch (e) { console.warn('Karte', sc, e); }
+    }
+    throw new Error('Die Karte konnte auf diesem Gerät nicht gezeichnet werden');
+  }
+  async function karteBildSc(slots, SC){ // zeichnet das A4-Blatt (794 × 1123, wie im Design) auf ein Canvas
     await karteFonts();
-    const logo = new Image(); logo.src = KARTE_LOGO; try { await logo.decode(); } catch (e) {}
-    const SC = 2.6, cv = document.createElement('canvas'); cv.width = 794 * SC; cv.height = 1123 * SC;
+    const logo = new Image(); logo.src = KARTE_LOGO; try { await logo.decode(); } catch (e) { await new Promise(r => { logo.onload = r; logo.onerror = r; setTimeout(r, 1500); }); }
+    const cv = document.createElement('canvas'); cv.width = Math.round(794 * SC); cv.height = Math.round(1123 * SC);
     const c = cv.getContext('2d'); c.scale(SC, SC); c.fillStyle = '#fff'; c.fillRect(0, 0, 794, 1123);
     const P = (w, sz) => `${w} ${sz}px Poppins, "Helvetica Neue", Arial, sans-serif`, DS = sz => `700 ${sz}px "Dancing Script", "Brush Script MT", cursive`;
     const spaced = (t, x, y, ls, align) => { if ('letterSpacing' in c) { c.letterSpacing = ls + 'px'; c.textAlign = align; c.fillText(t, x + (align === 'center' ? ls / 2 : 0), y); c.letterSpacing = '0px'; return; }
@@ -4898,7 +4905,11 @@ const App = (() => {
       c.font = DS(20); c.textAlign = 'right'; c.fillText('Prost!', rx + rw, fy + 1);
       if (n === 0) { c.strokeStyle = '#b9a0a6'; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(0, 561); c.lineTo(794, 561); c.stroke(); c.setLineDash([]); }
     });
-    return cv.toDataURL('image/jpeg', 0.92);
+    // Prüfen, ob wirklich gezeichnet wurde (Safari liefert sonst stillschweigend eine leere Fläche)
+    let ok = false; try { const px = c.getImageData(Math.round(48 * SC), Math.round(300 * SC), 1, 1).data; ok = px[0] > 200 && px[1] > 160 && px[1] < 220 && px[2] > 160 && px[2] < 225; } catch (e) {}
+    const url = ok ? cv.toDataURL('image/jpeg', 0.9) : '';
+    cv.width = cv.height = 0; // Speicher sofort freigeben (wichtig auf dem iPhone)
+    return url && url.length > 5000 ? { url, w: Math.round(794 * SC), h: Math.round(1123 * SC) } : null;
   }
   async function dankeDruck(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
@@ -4908,18 +4919,23 @@ const App = (() => {
     const slots = w.ks.map(voll); if (slots.length % 2) slots.push(reserve(w.ks[w.ks.length - 1]));
     const u = Object.assign({}, b, { Karte: JSON.stringify({ ks: w.ks, thema: w.thema, jz: w.jz, am: today(), von: S.name || '' }) }); delete u._pending; queueOp({ bestellung: u });
     toast('Karte wird vorbereitet …');
-    const seiten = []; for (let i = 0; i < slots.length; i += 2) seiten.push(await karteBild([slots[i], slots[i + 1]]));
+    const seiten = []; try { for (let i = 0; i < slots.length; i += 2) seiten.push(await karteBild([slots[i], slots[i + 1]])); } catch (e) { return toast(e.message); }
     const el = $('#printArea'); let ps = document.getElementById('pageStyle'); if (!ps) { ps = document.createElement('style'); ps.id = 'pageStyle'; document.head.appendChild(ps); }
     ps.textContent = '@page{size:A4;margin:0}'; el.dataset.quer = '';
-    el.innerHTML = seiten.map(u => `<img class="kk-a4" src="${u}" alt="">`).join('');
+    el.innerHTML = seiten.map(sb => `<img class="kk-a4" src="${sb.url}" alt="">`).join('');
     closeSheet();
-    if (isIOS() || S.ui.pdfMode) { el.dataset.karte = JSON.stringify({ seiten: seiten.map(u => atob(u.split(',')[1])), w: 794 * 2.6, h: 1123 * 2.6 }); return pdfShow('Dankeskarte ' + (b.Kunde || '')); }
+    if (isIOS() || S.ui.pdfMode) {
+      kSeiten = seiten.map(sb => ({ jpg: atob(sb.url.split(',')[1]), w: sb.w, h: sb.h })); el.dataset.karte = '1';
+      pdfShow('Dankeskarte ' + (b.Kunde || ''));
+      const sh = document.querySelector('#sheet h2'); if (sh) sh.insertAdjacentHTML('afterend', `<img src="${seiten[0].url}" alt="Vorschau" style="display:block;width:45%;margin:6px auto 10px;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)">`);
+      return;
+    }
     el.dataset.karte = ''; await Promise.all([...el.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
     setTimeout(() => { try { window.print(); } catch (e) {} }, 50);
   }
-  function kartePdf(k){ // ganzseitige JPEGs auf A4
+  function kartePdf(seiten){ // ganzseitige JPEGs auf A4
     const W = 595.28, H = 841.89, objs = [], add = o => { objs.push(o); return objs.length; }, cat = add(''), pgs = add(''), kids = [];
-    k.seiten.forEach(jpg => { const im = add(`<< /Type /XObject /Subtype /Image /Width ${k.w} /Height ${k.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`);
+    seiten.forEach(({ jpg, w, h }) => { const im = add(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`);
       const cs = `q ${W} 0 0 ${H} 0 0 cm /Im1 Do Q\n`, cid = add(`<< /Length ${cs.length} >>\nstream\n${cs}endstream`);
       kids.push(add(`<< /Type /Page /Parent ${pgs} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im1 ${im} 0 R >> >> /Contents ${cid} 0 R >>`)); });
     objs[cat - 1] = `<< /Type /Catalog /Pages ${pgs} 0 R >>`; objs[pgs - 1] = `<< /Type /Pages /Kids [${kids.map(x => x + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
@@ -5176,7 +5192,7 @@ const App = (() => {
   function cellText(el){ const c = el.cloneNode(true); c.querySelectorAll('br').forEach(b => b.replaceWith('\n')); return c.textContent.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim(); }
 
   function buildPdf(){
-    if ($('#printArea').dataset.karte) return kartePdf(JSON.parse($('#printArea').dataset.karte));
+    if ($('#printArea').dataset.karte && kSeiten) return kartePdf(kSeiten);
     const area = $('#printArea'), quer = area.dataset.quer === '1', W = quer ? 841.89 : 595.28, H = quer ? 595.28 : 841.89, M = 34, pages = [];
     const WINE = '0.42 0.12 0.18';
     let cs = '', y = 0, pageNo = 0;
