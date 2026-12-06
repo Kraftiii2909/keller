@@ -3317,6 +3317,8 @@ const App = (() => {
       if (zuPacken.length) add('📦', `${zuPacken.length} Bestellung${zuPacken.length === 1 ? '' : 'en'} zu packen`, "App.setMode('verkauf')", zuPacken.some(b => b.Abholung_geplant && String(b.Abholung_geplant).slice(0, 10) <= today()));
       const fvAb = fvList().filter(v => fvVer(v) && v.Abholung_geplant && String(v.Abholung_geplant).slice(0, 10) <= bald);
       if (fvAb.length) add('🛢️', `Fasswein-Abholung: ${fvAb.map(v => esc(v.Kunde || '–')).join(', ')}`, "App.setMode('verkauf');App.go('fv')");
+      const gOff = S.snap.bestellungen.filter(b => !b.Storniert_am && b.Abgeholt_am && (nurPriv(b) ? geldSpaeter(b) : !b.Bezahlt_am));
+      if (gOff.length) add('⏳', `Geld noch offen: ${gOff.slice(0, 3).map(b => esc(b.Kunde || '–')).join(', ')}${gOff.length > 3 ? ' …' : ''}`, "App.setMode('verkauf')");
       if (istKasse() && geldOffen().length) add('💶', `${geldOffen().length} Zahlung${geldOffen().length === 1 ? '' : 'en'} in der Kasse bestätigen`, "App.setMode('verkauf');App.go('geld')", true);
     }
     if (bAn('keller')) {
@@ -3391,7 +3393,8 @@ const App = (() => {
     .concat(privList().filter(privKasseOffen).map(p => ({ id: p.Privat_ID, wer: p.Bezahlt_an || '?', kunde: p.Name, eur: num(p.Gegeben_EUR) || 0, art: p.Zahlart || '', datum: p.Datum, produkt: p.Produkt, priv: true, best: (String(p.Privat_ID).match(/^(.*)-p\d+$/) || [])[1] || '' })));
   const kasseFrei = () => istKasse() && !!S.kasseHash && S.kasseHash === einstW('kasse_pin');
   async function pinHash(pin){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kraft-kasse:' + pin)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-  const bestStatus = b => b.Storniert_am ? 'storniert' : b.Abgeholt_am && (nurPriv(b) || (b.Bezahlt_am && !kasseOffen(b))) ? 'erledigt' : b.Abgeholt_am && b.Bezahlt_am ? 'kasse' : b.Abgeholt_am ? 'abgeholt' : b.Bezahlt_am ? 'bezahlt' : 'offen';
+  const geldSpaeter = b => !!b.Zahlung_spaeter && !b.Bezahlt_am;
+  const bestStatus = b => b.Storniert_am ? 'storniert' : b.Abgeholt_am && (nurPriv(b) ? !geldSpaeter(b) : (b.Bezahlt_am && !kasseOffen(b))) ? 'erledigt' : b.Abgeholt_am && b.Bezahlt_am ? 'kasse' : b.Abgeholt_am ? 'abgeholt' : b.Bezahlt_am ? 'bezahlt' : 'offen';
   const UEBERGABE = [['Abholung', '🏠', 'Abholung bei uns', 'Abgeholt'], ['Lieferung', '🚚', 'Wir liefern', 'Geliefert'], ['Mitnahme', '🎒', 'Mitnehmen (z. B. Arbeit)', 'Übergeben'], ['Versand', '📦', 'Versand per Paket', 'Verschickt']];
   const ueb = b => UEBERGABE.find(u => u[0] === (b.Uebergabe || 'Abholung')) || UEBERGABE[0];
   const bestNamen = () => [...new Set([S.name, kasseName(), ...S.snap.bestellungen.flatMap(b => [b.Zustaendig, b.Erfasst_von, b.Bezahlt_an, b.Uebergeben_von])].map(x => String(x || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -3677,16 +3680,26 @@ const App = (() => {
       ${st === 'storniert' ? '' : `<div class="btnrow wa" style="margin:4px 0 10px">${k.Telefon ? `<a class="btn sec small" style="width:auto;margin:0" href="tel:${esc(k.Telefon)}">📞 Anrufen</a>` : ''}${bestWa(b, true)}</div>`}
       ${kartenHinweisBest(b)}
       ${st === 'storniert' ? '' : `
-        ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${verpackTxt(b) ? `<br>📦 ${verpackTxt(b)}` : ''}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : bestHauptaktion(b, `        ${!b.Abgeholt_am && pos.some(p => p.priv) ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div style="font-weight:700;margin-bottom:6px">🧃 Für den Saft bekommen</div>
-        ${pos.map((p, i) => p.priv ? `<div class="two">${field(p.n + ' × ' + esc(p.name), `<input id="pvEur_${i}" type="number" inputmode="decimal" step="any" placeholder="€ – leer = nichts">`)}${field('Wie bezahlt?', zaSel(`id="pvZa_${i}"`, 'bar'))}</div>
-          ${field('oder statt Geld', `<input id="pvTxt_${i}" placeholder="z. B. Eier">`)}` : '').filter(Boolean).join('<hr style="border:0;border-top:1px solid var(--line);margin:4px 0 10px">')}</div>` : ''}
+        ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${verpackTxt(b) ? `<br>📦 ${verpackTxt(b)}` : ''}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : bestHauptaktion(b, `        ${!b.Abgeholt_am && !b.Bezahlt_am ? `<div class="card" style="padding:12px 14px 6px;margin-bottom:10px" id="geldBox">
+          <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:0 2px 8px">💶 Geld</label>
+          <div class="chips wrap" style="margin-bottom:10px" onchange="App.geldWahl()">
+            <label class="chipradio"><input type="radio" name="geld" value="jetzt"><span>💶 Jetzt erhalten</span></label>
+            <label class="chipradio"><input type="radio" name="geld" value="spaeter"><span>⏳ Kommt später</span></label>
+            ${nurPriv(b) ? '<label class="chipradio"><input type="radio" name="geld" value="nichts"><span>🎁 Nichts / Tausch</span></label>' : ''}</div>
+          <div data-g="jetzt" hidden>${pos.some(p => !p.priv) ? field('Wie bezahlt?', zaSel('id="gZa"', 'bar'), num(b.Summe) ? fmtEur(b.Summe) : '') : ''}
+            ${pos.map((p, i) => p.priv ? `<div class="two">${field('🧃 ' + p.n + ' × ' + esc(p.name), `<input id="pvEur_${i}" type="number" inputmode="decimal" step="any" placeholder="€">`)}${field('Wie bezahlt?', zaSel(`id="pvZa_${i}"`, 'bar'))}</div>` : '').join('')}</div>
+          <div data-g="spaeter" hidden>${field('Wie kommt das Geld?', zaSel('id="gErw"', u[0] === 'Versand' ? 'Überweisung' : 'bar'))}<p class="note" style="margin-top:-4px">Die Bestellung bleibt bei den offenen, bis jemand „Geld erhalten“ einträgt.</p></div>
+          <div data-g="nichts" hidden>${pos.map((p, i) => p.priv ? field('🧃 ' + p.n + ' × ' + esc(p.name) + ' – statt Geld', `<input id="pvTxt_${i}" placeholder="z. B. Eier – oder leer lassen">`) : '').join('')}</div>
+        </div>` : ''}
       ${!b.Abgeholt_am && u[0] !== 'Abholung' ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div class="two">${field(u[1] + ' Kosten ' + (u[0] === 'Versand' ? 'für den Versand' : 'für die Lieferung'), '<input id="lkEur" type="number" inputmode="decimal" step="any" placeholder="€ – leer = keine">', 'z. B. Sprit, Porto')}
           ${field('Zahlt der Kunde?', '<select id="lkKunde"><option value="">nein – unsere Kosten</option><option value="ja">ja – kommt auf die Rechnung</option></select>')}</div></div>` : ''}
 `)}
-        ${nurPriv(b) ? '' : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
+        ${geldSpaeter(b) && b.Abgeholt_am ? `<p class="note warn">⏳ Geld noch offen – kommt ${b.Zahlung_spaeter === 'bar' ? 'bar' : 'per ' + esc(b.Zahlung_spaeter)}.</p>` : ''}
+        ${nurPriv(b) ? (geldSpaeter(b) && b.Abgeholt_am ? `<button class="btn" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld vom Kunden erhalten</button>` : '') : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
           ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'], '${esc(b.Zahlart || '')}')">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
           ${kasseOffen(b) && (istKasse() || (b.Bezahlt_an && b.Bezahlt_an === S.name)) ? `<button class="btn sec" onclick="App.bestUnbezahlt('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
           : b.Abgeholt_am ? `<button class="btn" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld vom Kunden erhalten</button>` : ''}
+        ${nurPriv(b) && b.Abgeholt_am && !b.Bezahlt_am && !b.Zahlung_spaeter && !privList().some(x => String(x.Privat_ID).startsWith(id + '-p') && (num(x.Gegeben_EUR) || x.Gegeben_Text)) ? `<button class="btn sec" onclick="App.bestSpaeter('${esc(id)}')">⏳ Geld kommt noch – als offen markieren</button>` : ''}
         <details class="mehr"><summary>⋯ Mehr</summary>
           ${!b.Abgeholt_am && !b.Bezahlt_am && !nurPriv(b) ? `<button class="btn sec" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld schon vorher erhalten</button>` : ''}
           ${bestAenderbar(b) ? `<button class="btn sec" onclick="App.bestForm('${esc(id)}')">✏️ Bestellung ändern</button>` : ''}
@@ -3702,7 +3715,7 @@ const App = (() => {
   /* Ablauf: Bestellt → Packen → Gepackt → Übergeben → Bezahlt – oben als Leiste, unten nur der nächste Schritt groß */
   function bestSchritte(b){
     const priv = nurPriv(b), u = ueb(b), ab = !!b.Abgeholt_am;
-    const L = [['Bestellt', true], ['Packen', ab || !!b.Bearbeitung], ['Gepackt', ab || b.Bearbeitung === 'gepackt'], [u[3], ab]].concat(priv ? [] : [['Bezahlt', !!b.Bezahlt_am]]);
+    const L = [['Bestellt', true], ['Packen', ab || !!b.Bearbeitung], ['Gepackt', ab || b.Bearbeitung === 'gepackt'], [u[3], ab]].concat(priv && !b.Zahlung_spaeter ? [] : [['Bezahlt', !!b.Bezahlt_am]]);
     const akt = L.findIndex(x => !x[1]);
     return `<div class="steps">${L.map(([t, ok], i) => `<div class="step ${ok ? 'ok' : i === akt ? 'akt' : ''}"><span>${ok ? '✓' : i + 1}</span><small>${esc(t)}</small></div>`).join('')}</div>`;
   }
@@ -3782,18 +3795,25 @@ const App = (() => {
       const u = Object.assign({}, m, { Bestand: Math.max(0, (num(m.Bestand) || 0) + vz * n), Geaendert_am: now, Geaendert_von: S.name || '' }); delete u._pending; return u; }).filter(Boolean); }
   const verpackTxt = b => Object.entries(jparse(b.Verpackung, {}) || {}).map(([mid, n]) => { const m = matList().find(x => x.Mat_ID === mid); return n + '× ' + (m ? m.Name : 'Material'); }).join(', ');
   function bestUpd(id, patch, extra, msg){ const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return; const u = Object.assign({}, b, patch); delete u._pending; queueOp(Object.assign({ bestellung: u }, extra || {}), msg); openBest(id); }
+  function bestSpaeter(id){ bestUpd(id, { Zahlung_spaeter: 'bar' }, null, 'Als „Geld noch offen“ markiert'); }
+  function geldWahl(){ const v = (document.querySelector('#geldBox [name=geld]:checked') || {}).value || ''; document.querySelectorAll('#geldBox [data-g]').forEach(d => { d.hidden = d.dataset.g !== v; }); }
   function bestAbgeholt(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || b.Abgeholt_am) return;
+    const gw = $('#geldBox') ? ((document.querySelector('#geldBox [name=geld]:checked') || {}).value || '') : 'fertig';
+    if (!gw) { toast('Bitte noch auswählen: Geld jetzt erhalten oder kommt später?'); $('#geldBox').scrollIntoView({ block: 'center' }); return; }
+    if (gw === 'jetzt' && !nurPriv(b) && !(S.name || '').trim()) return toast('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.');
     const now = new Date().toISOString();
-    const vEur = i => { const e = $('#pvEur_' + i); return e && e.value !== '' ? num(e.value) : ''; }, vTxt = i => { const e = $('#pvTxt_' + i); return e ? e.value.trim() : ''; };
+    const vEur = i => { const e = $('#pvEur_' + i); return gw === 'jetzt' && e && e.value !== '' ? num(e.value) : ''; }, vTxt = i => { const e = $('#pvTxt_' + i); return gw === 'nichts' && e ? e.value.trim() : ''; };
     const vZa = i => { const e = $('#pvZa_' + i); return e ? e.value : 'bar'; };
     const { pv, fl } = uebBuchungen(b, today(), i => ({ eur: vEur(i), txt: vTxt(i), za: vEur(i) ? vZa(i) : '' }));
     const lk = $('#lkEur') && $('#lkEur').value !== '' ? num($('#lkEur').value) : null, lkK = $('#lkKunde') && $('#lkKunde').value === 'ja' && lk ? 'ja' : '';
     const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '' };
+    if (gw === 'spaeter') patch.Zahlung_spaeter = ($('#gErw') || {}).value || 'bar';
+    if (gw === 'jetzt' && !nurPriv(b)) Object.assign(patch, { Bezahlt_am: today(), Zahlart: ($('#gZa') || {}).value || 'bar', Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' });
     if (lk) { patch.Lieferkosten = lk; patch.Lieferkosten_Kunde = lkK; if (lkK) patch.Summe = +((num(b.Summe) || 0) + lk).toFixed(2); }
     const extra = pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl };
     const vpNeu = vpLesen(); if (vpNeu) { const ops = vpDelta(vpNeu, jparse(b.Verpackung, {}) || {}); if (ops) extra.material = ops; patch.Verpackung = Object.keys(vpNeu).length ? JSON.stringify(vpNeu) : ''; }
-    bestUpd(id, patch, extra, ueb(b)[3] + (pv.length ? ' – Saft steht in der Privat-Liste' : ' – Flaschen ausgebucht') + (extra.material ? ' · Verpackung ausgebucht' : ''));
+    bestUpd(id, patch, extra, ueb(b)[3] + (pv.length && !fl.length ? ' – Saft steht in der Privat-Liste' : ' – Flaschen ausgebucht') + (extra.material ? ' · Verpackung ausgebucht' : '') + (gw === 'spaeter' ? ' · Geld noch offen' : ''));
   }
   // Flaschen-Ausbuchungen und Privat-Einträge einer Bestellung (bei Übergabe und beim Ändern einer übergebenen Bestellung)
   function uebBuchungen(b, datum, gegeben){
@@ -3809,7 +3829,7 @@ const App = (() => {
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen? Flaschen kommen zurück ins Lager'; btn.classList.add('danger'); return; }
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
     const gepackt = !!b.Bearbeitung, vpz = gepackt ? {} : jparse(b.Verpackung, {}) || {}, matZ = Object.keys(vpz).length ? verpackBuchen(vpz, 1) : null;
-    const u = Object.assign({}, b, { Verpackung: gepackt ? b.Verpackung : '', Abgeholt_am: '', Uebergeben_von: '', Lieferkosten: '', Lieferkosten_Kunde: '', Summe: +((num(b.Summe) || 0) - (b.Lieferkosten_Kunde === 'ja' ? num(b.Lieferkosten) || 0 : 0)).toFixed(2) }); delete u._pending;
+    const u = Object.assign({}, b, { Verpackung: gepackt ? b.Verpackung : '', Abgeholt_am: '', Uebergeben_von: '', Zahlung_spaeter: '', Lieferkosten: '', Lieferkosten_Kunde: '', Summe: +((num(b.Summe) || 0) - (b.Lieferkosten_Kunde === 'ja' ? num(b.Lieferkosten) || 0 : 0)).toFixed(2) }); delete u._pending;
     queueOp(Object.assign({ undo_uebergabe: id, bestellung: u }, matZ && matZ.length ? { material: matZ } : {}), 'Übergabe zurückgenommen' + (matZ && matZ.length ? ' · Verpackung zurück im Lager' : '')); openBest(id);
   }
   function bestDel(id, btn){
@@ -3822,15 +3842,19 @@ const App = (() => {
     openSheet(`<h2>💶 Geld erhalten</h2><p class="lead">${esc(b.Kunde || '')}${num(b.Summe) ? ' · <b>' + fmtEur(b.Summe) + '</b>' : ''}</p>
       <form id="frm" onsubmit="event.preventDefault();App.bestBezahltSave('${esc(id)}')"><p id="frmErr" class="note warn" hidden></p>
         <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Wie bezahlt?</label>
-        <div class="chips" style="margin-bottom:14px">${ZAHLARTEN.map((z, i) => `<label class="chipradio"><input type="radio" name="Zahlart" value="${z}" ${i === 0 ? 'checked' : ''}><span>${z === 'bar' ? '💶 bar' : z === 'PayPal' ? '📱 PayPal' : '🏦 Überweisung'}</span></label>`).join('')}</div>
+        <div class="chips" style="margin-bottom:14px">${ZAHLARTEN.map(z => `<label class="chipradio"><input type="radio" name="Zahlart" value="${z}" ${z === (b.Zahlung_spaeter || 'bar') ? 'checked' : ''}><span>${z === 'bar' ? '💶 bar' : z === 'PayPal' ? '📱 PayPal' : '🏦 Überweisung'}</span></label>`).join('')}</div>
+        ${bestPos(b).map((p, i) => p.priv && b.Abgeholt_am && !num((privList().find(x => x.Privat_ID === id + '-p' + i) || {}).Gegeben_EUR) ? field('🧃 ' + p.n + ' × ' + esc(p.name) + ' – wie viel?', `<input name="pv_${i}" type="number" inputmode="decimal" step="any" placeholder="€">`) : '').join('')}
         <p class="note">${S.name ? 'Wird als „erhalten von ' + esc(S.name) + '“ gespeichert.' : '<b>Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen.</b>'}
           ${kasseName() ? (istKasse() ? ' Danach bestätigst du noch, dass es in der Kasse bzw. auf dem Konto ist.' : ' Danach bestätigt ' + esc(kasseName()) + ', dass es in der Kasse bzw. auf dem Konto angekommen ist.') : ' Noch ist nicht festgelegt, wer die Kasse führt – das geht in den Einstellungen.'}</p>
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.openBest('${esc(id)}')">Abbrechen</button></form>`);
   }
   function bestBezahltSave(id){
     if (!(S.name || '').trim()) return formError('Bitte zuerst in den Einstellungen deinen Namen eintragen – damit klar ist, wer das Geld hat.');
-    const z = (new FormData($('#frm'))).get('Zahlart') || 'bar';
-    bestUpd(id, { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' }, null, 'Geld erhalten – wartet auf Bestätigung');
+    const fd = new FormData($('#frm')), z = fd.get('Zahlart') || 'bar', b = S.snap.bestellungen.find(x => x.Bestellung_ID === id) || {};
+    const pv = bestPos(b).map((p, i) => { const v = fd.get('pv_' + i); if (!p.priv || v == null || v === '') return null; const old = privList().find(x => x.Privat_ID === id + '-p' + i); if (!old) return null;
+      const u = Object.assign({}, old, { Gegeben_EUR: num(v), Gegeben_Text: '', Bezahlt_an: S.name.trim(), Zahlart: z, Kasse_am: '', Kasse_von: '' }); delete u._pending; return u; }).filter(Boolean);
+    if (nurPriv(b) && !pv.length) return formError('Bitte eintragen, wie viel ihr für den Saft bekommen habt.');
+    bestUpd(id, nurPriv(b) ? { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim() } : { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' }, pv.length ? { privat: pv } : null, 'Geld erhalten – wartet auf Bestätigung');
   }
   function bestUnbezahlt(id, btn){
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen?'; btn.classList.add('danger'); return; }
@@ -5822,7 +5846,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  return { init, go, arbView, bestArt, psAlle, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
