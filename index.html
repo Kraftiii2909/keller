@@ -250,6 +250,32 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .feedwho{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#F1E4E0;color:#5E2A2A;white-space:nowrap;align-self:center}
 .mode button.ws{flex:0 0 auto;padding:6px 10px}
 .mode button{font-size:15px;padding:6px 6px}
+
+/* ---------- PC / breite Bildschirme: Leiste links, Fenster rechts als Seitenleiste ---------- */
+@media (min-width:1100px){
+  body{padding-bottom:24px;padding-left:200px}
+  nav.tabs{top:0;bottom:0;right:auto;width:200px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;padding:84px 12px 16px;border-top:0;border-right:1px solid var(--line);z-index:15}
+  nav.tabs button{flex-direction:row;gap:12px;font-size:15px;min-width:0;padding:10px 12px;border-radius:12px;text-align:left}
+  nav.tabs button:hover{background:rgba(89,10,33,.06)}
+  nav.tabs button.on{background:rgba(227,87,38,.1)}
+  nav.tabs button svg{width:22px;height:22px;flex:none}
+  nav.tabs .fab{order:-1;width:auto;height:auto;margin:0 0 10px;border-radius:12px;padding:12px;display:flex;align-items:center;flex-direction:row;justify-content:center;gap:8px;font-size:15px;font-weight:600;box-shadow:none}
+  nav.tabs .fab::after{content:'Neu'}
+  nav.tabs .fab svg{width:22px;height:22px}
+  header.top{margin-left:-200px;padding-left:24px;z-index:25}
+  .demo-banner{margin-left:-200px}
+  main{max-width:880px;margin:0 0 0 28px;padding:20px 20px 0;transition:margin .2s}
+  body.pc-panel main{margin-right:520px}
+  .backdrop{display:none}
+  .sheet{left:auto;right:0;top:0;bottom:0;width:500px;max-width:500px;max-height:none;height:100vh;border-radius:0;border-left:1px solid var(--line);
+    transform:translateX(105%);padding:18px 22px 28px;box-shadow:-8px 0 24px rgba(30,18,15,.08)}
+  .sheet .grab{display:none}
+  .homegrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #updBar{bottom:24px!important}
+  .toast{left:calc(50% + 100px)!important}
+}
+@media (min-width:1100px){ body.athome{padding-left:0} body.athome header.top, body.athome .demo-banner{margin-left:0} body.athome main{margin:0 auto} }
+@media (min-width:1100px) and (max-width:1399px){ body.pc-panel main{margin-right:500px;margin-left:16px} }
 @media (max-width:440px){#syncText{display:none}.pill{padding:8px}.mode{max-width:none}}
 .startcard.lese{background:#F6ECF0}
 .wz{display:inline-block;margin-top:6px;font-size:12.5px;color:#8A3A1A;background:#F9E3D8;border-radius:8px;padding:3px 8px}
@@ -5121,7 +5147,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v97';
+  const APP_V = 'keller-v98';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -5898,8 +5924,8 @@ const App = (() => {
   }
 
   /* ---------- Sheet & Navigation ---------- */
-  function openSheet(html){ $('#sheetBody').innerHTML = html; $('#sheet').scrollTop = 0; $('#sheet').classList.add('on'); $('#backdrop').classList.add('on'); }
-  function closeSheet(){ $('#sheet').classList.remove('on'); $('#backdrop').classList.remove('on'); if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
+  function openSheet(html){ $('#sheetBody').innerHTML = html; $('#sheet').scrollTop = 0; $('#sheet').classList.add('on'); $('#backdrop').classList.add('on'); document.body.classList.add('pc-panel'); }
+  function closeSheet(){ $('#sheet').classList.remove('on'); $('#backdrop').classList.remove('on'); document.body.classList.remove('pc-panel'); if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
   function go(t){ if (t === 'fv') { S.ui.bestArt = 'fv'; t = 'best'; } else if (t === 'best' && tab !== 'best') S.ui.bestArt = ''; if (t === 'mehr') t = mode === 'weinberg' ? 'wbwz' : 'kwz'; tab = t; closeSheet(); render(); window.scrollTo(0,0); }
 
   function route(){
@@ -5940,6 +5966,7 @@ const App = (() => {
     ensure(); if (!location.hash) tab = 'home'; render(); route();
     if (curJob()) trkStart();
     window.addEventListener('hashchange', route);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#sheet').classList.contains('on')) closeSheet(); });
     window.addEventListener('online', () => syncNow(false));
     window.addEventListener('offline', renderSync);
     document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return; }
