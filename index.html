@@ -3355,10 +3355,24 @@ const App = (() => {
     S.snap.lesegut.forEach(l => it.push({ t: t(l.Erfasst_am, l.Datum), ico: '🧺', txt: `Lese · ${l.Weinberg || l.Rebsorte || ''}`, who: who(l.Erfasst_von) }));
     S.snap.aufgaben.filter(a => a.Kategorie !== 'Plan').forEach(a => { it.push({ t: t(a.Erstellt_am), ico: a.Weinberg_ID ? '⚠️' : '📝', txt: `${a.Weinberg_ID ? 'Gemeldet' : 'Aufgabe'}: ${a.Text}`, who: who(a.Erstellt_von) });
       if (a.Erledigt_am) it.push({ t: t(a.Erledigt_am), ico: '✅', txt: `Erledigt: ${a.Text}`, who: who(a.Erledigt_von) }); });
-    S.snap.bestellungen.forEach(b => it.push({ t: t(b.Erfasst_am, b.Datum), ico: '🛒', txt: `Bestellung · ${b.Kunde || ''}`, who: who(b.Erfasst_von) }));
+    S.snap.bestellungen.forEach(b => { const k = b.Kunde || '', pv = privList().filter(x => String(x.Privat_ID).startsWith(b.Bestellung_ID + '-p')), pe = pv.reduce((s, x) => s + (num(x.Gegeben_EUR) || 0), 0);
+      it.push({ t: t(b.Erfasst_am, b.Datum), ico: '🛒', txt: `Bestellung · ${k}`, who: who(b.Erfasst_von) });
+      if (b.Bearbeitung && b.Bearbeitung_am) it.push({ t: t(b.Bearbeitung_am), ico: '📦', txt: `${b.Bearbeitung === 'gepackt' ? 'Gepackt' : 'In Bearbeitung'} · ${k}`, who: who(b.Bearbeitung_von) });
+      const kt = jparse(b.Karte, null); if (kt && kt.am) it.push({ t: t(kt.am), ico: '💌', txt: `Karte beigelegt · ${k}`, who: who(kt.von) });
+      if (b.Abgeholt_am) it.push({ t: t(b.Uebergeben_um, b.Abgeholt_am), ico: '🤝', txt: `${ueb(b)[3]} · ${k}${b.Zahlung_spaeter && !b.Bezahlt_am ? ' · Geld kommt noch' : ''}`, who: who(b.Uebergeben_von) });
+      const eur = nurPriv(b) ? pe : (num(b.Summe) || 0) + pe;
+      if (b.Bezahlt_am) it.push({ t: t(b.Bezahlt_um, b.Bezahlt_am), ico: '💶', txt: `Geld erhalten · ${k}${eur ? ' · ' + fmtEur(eur) : ''}${b.Zahlart ? ' · ' + b.Zahlart : ''}`, who: who(b.Bezahlt_an) });
+      else if (nurPriv(b) && pe && !b.Zahlung_spaeter) { const z = pv.find(x => num(x.Gegeben_EUR)); it.push({ t: t(b.Uebergeben_um, b.Abgeholt_am), ico: '💶', txt: `Geld erhalten · ${k} · ${fmtEur(pe)}`, who: who(z && z.Bezahlt_an) }); }
+      const kas = b.Kasse_am ? { t: t(b.Kasse_um, b.Kasse_am), von: b.Kasse_von } : (pv.find(x => x.Kasse_am) ? { t: pv.find(x => x.Kasse_am).Kasse_am, von: pv.find(x => x.Kasse_am).Kasse_von } : null);
+      if (kas) it.push({ t: kas.t, ico: '🏦', txt: `In der Kasse bestätigt · ${k}`, who: who(kas.von) });
+      if (b.Storniert_am) it.push({ t: t(b.Storniert_am), ico: '✖️', txt: `Storniert · ${k}`, who: '' }); });
+    fvList().forEach(v => { const a = (fvA(v) || [])[0] || 'Fasswein';
+      it.push({ t: t(v.Erfasst_am, v.Datum), ico: '🛢️', txt: `${a} ${fvVer(v) ? 'vereinbart' : 'verkauft'} · ${v.Kunde || ''}`, who: who(v.Erfasst_von) });
+      if (v.Kasse_am) it.push({ t: t(v.Kasse_am), ico: '🏦', txt: `${a}: Geld bestätigt · ${v.Kunde || ''}`, who: who(v.Kasse_von) }); });
+    privList().filter(x => !/-p\d+$/.test(String(x.Privat_ID)) && x.Art !== 'Zugang').forEach(x => it.push({ t: t(x.Erfasst_am, x.Datum), ico: '🧃', txt: `${x.Produkt || 'Saft'} an ${x.Name || '–'}${num(x.Gegeben_EUR) ? ' · ' + fmtEur(num(x.Gegeben_EUR)) : x.Gegeben_Text ? ' · ' + x.Gegeben_Text : ''}`, who: who(x.Erfasst_von) }));
     const norm = v => { if (/Z$|[+-]\d\d:?\d\d$/.test(v)) { const x = new Date(v); if (!isNaN(x)) return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); } return v; };
     wartList().forEach(w => it.push({ t: t(w.Erfasst_am, w.Datum), ico: '🔧', txt: `${w.Status_Log ? (MST[w.Status_Log] || MST.bereit)[0] + ' ' : ''}${w.Art} · ${w.Geraet || ''}${w.Notiz ? ' – ' + w.Notiz : ''}`, who: who(w.Erfasst_von) }));
-    const bereichVon = ico => ['🍷', '📝'].includes(ico) ? 'keller' : ['🍇', '💧', '🧺', '⚠️'].includes(ico) ? 'weinberg' : ico === '🛒' ? 'verkauf' : ico === '🔧' ? 'werkstatt' : '';
+    const bereichVon = ico => ['🍷', '📝'].includes(ico) ? 'keller' : ['🍇', '💧', '🧺', '⚠️'].includes(ico) ? 'weinberg' : ['🛒', '📦', '💌', '🤝', '💶', '🏦', '✖️', '🛢️', '🧃'].includes(ico) ? 'verkauf' : ico === '🔧' ? 'werkstatt' : '';
     return it.filter(x => x.t && (!bereichVon(x.ico) || bAn(bereichVon(x.ico)))).map(x => Object.assign(x, { t: norm(x.t) })).sort((a, b) => b.t.localeCompare(a.t));
   }
   function feedWann(v){
@@ -3822,9 +3836,9 @@ const App = (() => {
     const vZa = i => { const e = $('#pvZa_' + i); return e ? e.value : 'bar'; };
     const { pv, fl } = uebBuchungen(b, today(), i => ({ eur: vEur(i), txt: vTxt(i), za: vEur(i) ? vZa(i) : '' }));
     const lk = $('#lkEur') && $('#lkEur').value !== '' ? num($('#lkEur').value) : null, lkK = $('#lkKunde') && $('#lkKunde').value === 'ja' && lk ? 'ja' : '';
-    const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '' };
+    const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '', Uebergeben_um: new Date().toISOString() };
     if (gw === 'spaeter') patch.Zahlung_spaeter = ($('#gErw') || {}).value || 'bar';
-    if (gw === 'jetzt' && !nurPriv(b)) Object.assign(patch, { Bezahlt_am: today(), Zahlart: ($('#gZa') || {}).value || 'bar', Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' });
+    if (gw === 'jetzt' && !nurPriv(b)) Object.assign(patch, { Bezahlt_am: today(), Bezahlt_um: new Date().toISOString(), Zahlart: ($('#gZa') || {}).value || 'bar', Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' });
     if (lk) { patch.Lieferkosten = lk; patch.Lieferkosten_Kunde = lkK; if (lkK) patch.Summe = +((num(b.Summe) || 0) + lk).toFixed(2); }
     const extra = pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl };
     const vpNeu = vpLesen(); if (vpNeu) { const ops = vpDelta(vpNeu, jparse(b.Verpackung, {}) || {}); if (ops) extra.material = ops; patch.Verpackung = Object.keys(vpNeu).length ? JSON.stringify(vpNeu) : ''; }
@@ -3844,7 +3858,7 @@ const App = (() => {
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen? Flaschen kommen zurück ins Lager'; btn.classList.add('danger'); return; }
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
     const gepackt = !!b.Bearbeitung, vpz = gepackt ? {} : jparse(b.Verpackung, {}) || {}, matZ = Object.keys(vpz).length ? verpackBuchen(vpz, 1) : null;
-    const u = Object.assign({}, b, { Verpackung: gepackt ? b.Verpackung : '', Abgeholt_am: '', Uebergeben_von: '', Zahlung_spaeter: '', Lieferkosten: '', Lieferkosten_Kunde: '', Summe: +((num(b.Summe) || 0) - (b.Lieferkosten_Kunde === 'ja' ? num(b.Lieferkosten) || 0 : 0)).toFixed(2) }); delete u._pending;
+    const u = Object.assign({}, b, { Verpackung: gepackt ? b.Verpackung : '', Abgeholt_am: '', Uebergeben_von: '', Uebergeben_um: '', Zahlung_spaeter: '', Lieferkosten: '', Lieferkosten_Kunde: '', Summe: +((num(b.Summe) || 0) - (b.Lieferkosten_Kunde === 'ja' ? num(b.Lieferkosten) || 0 : 0)).toFixed(2) }); delete u._pending;
     queueOp(Object.assign({ undo_uebergabe: id, bestellung: u }, matZ && matZ.length ? { material: matZ } : {}), 'Übergabe zurückgenommen' + (matZ && matZ.length ? ' · Verpackung zurück im Lager' : '')); openBest(id);
   }
   function bestDel(id, btn){
@@ -3873,11 +3887,12 @@ const App = (() => {
     const pvFelder = [...$('#frm').querySelectorAll('[name^="pv_"]')];
     if (!pv.length && (pvFelder.length || (nurPriv(b) && !schonDa.length))) return formError('Bitte eintragen, wie viel ihr für den Saft bekommen habt (0 = nichts).');
     schonDa.filter(x => !pv.some(y => y.Privat_ID === x.Privat_ID) && !x.Kasse_am).forEach(x => { const u = Object.assign({}, x, { Zahlart: z, Bezahlt_an: S.name.trim() }); delete u._pending; pv.push(u); });
-    bestUpd(id, nurPriv(b) ? { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim() } : { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' }, pv.length ? { privat: pv } : null, 'Geld erhalten – wartet auf Bestätigung');
+    const jetzt = new Date().toISOString();
+    bestUpd(id, nurPriv(b) ? { Bezahlt_am: today(), Bezahlt_um: jetzt, Zahlart: z, Bezahlt_an: S.name.trim() } : { Bezahlt_am: today(), Bezahlt_um: jetzt, Zahlart: z, Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' }, pv.length ? { privat: pv } : null, 'Geld erhalten – wartet auf Bestätigung');
   }
   function bestUnbezahlt(id, btn){
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen?'; btn.classList.add('danger'); return; }
-    bestUpd(id, { Bezahlt_am: '', Zahlart: '', Bezahlt_an: '' }, null, 'Zurückgenommen');
+    bestUpd(id, { Bezahlt_am: '', Bezahlt_um: '', Zahlart: '', Bezahlt_an: '' }, null, 'Zurückgenommen');
   }
   function geldUnterwegs(){
     const l = geldOffen(); if (!l.length) return '';
@@ -3917,7 +3932,7 @@ const App = (() => {
     if (!istKasse()) return;
     if (!kasseFrei()) return kassePinSheet(() => kasseUndo(id));
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
-    const ops = [{ bestellung: Object.assign({}, b, { Kasse_am: '', Kasse_von: '' }) }];
+    const ops = [{ bestellung: Object.assign({}, b, { Kasse_am: '', Kasse_um: '', Kasse_von: '' }) }];
     privList().filter(p => String(p.Privat_ID).startsWith(id + '-p') && p.Kasse_am).forEach(p => ops.push({ privat: Object.assign({}, p, { Kasse_am: '', Kasse_von: '' }) }));
     ops.forEach(o => { delete (o.bestellung || o.privat)._pending; });
     queueOps(ops, 'Bestätigung zurückgenommen'); openBest(id);
@@ -3928,7 +3943,7 @@ const App = (() => {
     if (!ids.length) return;
     const now = today(), ops = [];
     ids.forEach(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id);
-      if (b && kasseOffen(b)) { const u = Object.assign({}, b, { Kasse_am: now, Kasse_von: S.name.trim() }, za ? { Zahlart: za } : {}); delete u._pending; ops.push({ bestellung: u }); return; }
+      if (b && kasseOffen(b)) { const u = Object.assign({}, b, { Kasse_am: now, Kasse_um: new Date().toISOString(), Kasse_von: S.name.trim() }, za ? { Zahlart: za } : {}); delete u._pending; ops.push({ bestellung: u }); return; }
       const fvv = fvList().find(x => x.FV_ID === id);
       if (fvv && fvKasseOffen(fvv)) { const u = Object.assign({}, fvv, { Kasse_am: now, Kasse_von: S.name.trim() }, za ? { Zahlart: za } : {});
         if (fvErwartet(fvv)) Object.assign(u, { Bezahlt_am: now, Bezahlt_an: 'Konto', Zahlart: 'Überweisung' });
@@ -5106,7 +5121,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v96';
+  const APP_V = 'keller-v97';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
