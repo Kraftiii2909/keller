@@ -5079,7 +5079,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const kontakt = () => Object.assign({ wa: '0176 24988180', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {});
+  const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
   function kontaktForm(back){
@@ -5140,7 +5140,7 @@ const App = (() => {
       c.restore(); c.restore();
       // rechte Seite
       const rx = px + pw + 32, rw = 794 - 40 - rx; let ry = py + 4; c.textAlign = 'left';
-      const fy0 = oy + 561 - 28 - 4 - 22, tippH = d.tipp && WEINTIPP[d.tipp] ? 34 : 0;
+      const fy0 = oy + 561 - 28 - 4 - 39, tippH = d.tipp && WEINTIPP[d.tipp] ? 34 : 0;
       if (d.inhalt) { // Weinberg-Geschichte, Rezept oder Wusstest du?
         let hs = 22; c.font = P(700, hs); while (c.measureText(d.inhalt.titel).width > rw && hs > 16) { hs -= 1; c.font = P(700, hs); }
         c.fillStyle = '#590A21'; c.fillText(d.inhalt.titel, rx, ry + hs - 1); ry += hs * 1.2 + 10;
@@ -5169,10 +5169,11 @@ const App = (() => {
       if (tippH) { const ty = fy0 - 16 - 26; rr(rx, ty, rw, 26, 13); c.fillStyle = '#FBEDEA'; c.fill(); c.textAlign = 'left'; c.font = P(600, 11.5); c.fillStyle = '#E35726'; const tl = 'Unser Tipp: '; c.fillText(tl, rx + 12, ty + 17);
         const tw0 = c.measureText(tl).width; c.font = P(400, 11.5); c.fillStyle = '#590A21'; let tt = WEINTIPP[d.tipp]; while (c.measureText(tt).width > rw - 24 - tw0 && tt.length > 10) tt = tt.slice(0, -2).trim() + '…'; c.fillText(tt, rx + 12 + tw0, ty + 17); }
       const fy = oy + 561 - 28 - 4, kt = kontakt(), ig = igName(), qs = 54, hatQR = ig && qrMale(c, igLink(), rx + rw - qs, fy - qs + 8, qs);
-      c.textAlign = 'left'; c.font = P(400, 12); c.fillStyle = '#6b3a48'; c.fillText('Fragen oder Lust auf Nachschub?', rx, fy - 19);
+      c.textAlign = 'left'; c.font = P(400, 12); c.fillStyle = '#6b3a48'; c.fillText('Fragen oder Lust auf Nachschub?', rx, fy - 36);
+      c.font = P(600, 12); c.fillStyle = '#590A21'; c.fillText('weingut-kraft@web.de', rx, fy - 18);
       let fx = rx; const teil = (lab, val) => { if (!val) return; c.font = P(400, 12); c.fillStyle = '#6b3a48'; c.fillText(lab, fx, fy); fx += c.measureText(lab).width; c.font = P(600, 12); c.fillStyle = '#590A21'; c.fillText(val, fx, fy); fx += c.measureText(val).width + 14; };
-      teil('WhatsApp ', kt.wa || ''); if (!hatQR) teil('Instagram ', ig ? '@' + ig : ''); if (!kt.wa && !ig) teil('', 'weingut-kraft@web.de');
-      c.font = DS(20); c.fillStyle = '#590A21'; c.textAlign = 'right'; c.fillText('Prost!', hatQR ? rx + rw - qs - 14 : rx + rw, fy - 18);
+      teil('WhatsApp ', kt.wa || ''); if (!hatQR) teil('Instagram ', ig ? '@' + ig : ''); 
+      c.font = DS(20); c.fillStyle = '#590A21'; c.textAlign = 'right'; c.fillText('Prost!', hatQR ? rx + rw - qs - 14 : rx + rw, fy - 35);
       if (hatQR) { let fs = 9; c.font = P(600, fs); while (c.measureText('@' + ig).width > qs + 30 && fs > 6) c.font = P(600, --fs); c.fillStyle = '#590A21'; c.textAlign = 'center'; c.fillText('@' + ig, rx + rw - qs / 2, fy + 19); }
       if (n === 0 && slots[1]) { c.strokeStyle = '#b9a0a6'; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(0, 561); c.lineTo(794, 561); c.stroke(); c.setLineDash([]); }
     });
@@ -5226,7 +5227,8 @@ const App = (() => {
         if (it.von) { const vy = y + H - 100; c.font = P(400, 12); c.fillStyle = '#6b3a48'; c.textAlign = 'left'; c.fillText('Von:', x + 34, vy); c.strokeStyle = '#b9a0a6'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 68, vy + 2); c.lineTo(x + W - 34, vy + 2); c.stroke(); c.textAlign = 'center'; }
         c.save(); c.beginPath(); c.rect(x + m + 1, y + m + 1, W - 2 * m - 2, H - 2 * m - 2); c.clip(); c.translate(x, y + H - 74); c.scale(W / 300, 0.55);
         c.fillStyle = '#F3DFE0'; c.fill(new Path2D('M0 70 Q80 30 160 60 T300 52 V120 H0 Z')); c.fillStyle = '#EBC5C6'; c.fill(new Path2D('M0 88 Q90 56 180 82 T300 76 V120 H0 Z')); c.restore();
-        c.font = P(600, 11); c.fillStyle = '#590A21'; c.fillText('Weingut Kraft · Zornheim', cx, y + H - 34); c.font = P(400, 9.5); c.fillStyle = '#6b3a48'; c.fillText((t => t.length ? t.join(' · ') : 'weingut-kraft@web.de')([kontakt().wa ? 'WhatsApp ' + kontakt().wa : '', igName() ? '@' + igName() : ''].filter(Boolean)), cx, y + H - 21);
+        c.font = P(600, 11); c.fillStyle = '#590A21'; c.fillText('Weingut Kraft · Zornheim', cx, y + H - 34); c.fillStyle = '#6b3a48'; { let t = [kontakt().wa ? 'WhatsApp ' + kontakt().wa : '', igName() ? '@' + igName() : ''].filter(Boolean).join(' · ') || 'weingut-kraft@web.de', fs = 9.5; c.font = P(400, fs);
+          if (c.measureText(t).width > W - 24 && igName()) { t = kontakt().wa ? 'WhatsApp ' + kontakt().wa : t; } while (c.measureText(t).width > W - 24 && fs > 7) c.font = P(400, fs -= 0.5); c.fillText(t, cx, y + H - 21); }
         c.restore();
       });
       let ok = false; try { const px = c.getImageData(Math.round(W / 2 * SC), Math.round(38 * SC), 1, 1).data; ok = true; } catch (e) {}
