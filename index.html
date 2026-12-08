@@ -3845,6 +3845,7 @@ const App = (() => {
         <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Wie bezahlt?</label>
         <div class="chips" style="margin-bottom:14px">${ZAHLARTEN.map(z => `<label class="chipradio"><input type="radio" name="Zahlart" value="${z}" ${z === (b.Zahlung_spaeter || 'bar') ? 'checked' : ''}><span>${z === 'bar' ? '💶 bar' : z === 'PayPal' ? '📱 PayPal' : '🏦 Überweisung'}</span></label>`).join('')}</div>
         ${bestPos(b).map((p, i) => p.priv && b.Abgeholt_am && !num((privList().find(x => x.Privat_ID === id + '-p' + i) || {}).Gegeben_EUR) ? field('🧃 ' + p.n + ' × ' + esc(p.name) + ' – wie viel?', `<input name="pv_${i}" type="number" inputmode="decimal" step="any" placeholder="€">`) : '').join('')}
+        ${nurPriv(b) && bestPos(b).every((p, i) => num((privList().find(x => x.Privat_ID === id + '-p' + i) || {}).Gegeben_EUR)) ? `<p class="note">Betrag steht schon drin: <b>${fmtEur(privList().filter(x => String(x.Privat_ID).startsWith(id + '-p')).reduce((t, x) => t + (num(x.Gegeben_EUR) || 0), 0))}</b></p>` : ''}
         <p class="note">${S.name ? 'Wird als „erhalten von ' + esc(S.name) + '“ gespeichert.' : '<b>Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen.</b>'}
           ${kasseName() ? (istKasse() ? ' Danach bestätigst du noch, dass es in der Kasse bzw. auf dem Konto ist.' : ' Danach bestätigt ' + esc(kasseName()) + ', dass es in der Kasse bzw. auf dem Konto angekommen ist.') : ' Noch ist nicht festgelegt, wer die Kasse führt – das geht in den Einstellungen.'}</p>
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.openBest('${esc(id)}')">Abbrechen</button></form>`);
@@ -3854,7 +3855,9 @@ const App = (() => {
     const fd = new FormData($('#frm')), z = fd.get('Zahlart') || 'bar', b = S.snap.bestellungen.find(x => x.Bestellung_ID === id) || {};
     const pv = bestPos(b).map((p, i) => { const v = fd.get('pv_' + i); if (!p.priv || v == null || v === '') return null; const old = privList().find(x => x.Privat_ID === id + '-p' + i); if (!old) return null;
       const u = Object.assign({}, old, { Gegeben_EUR: num(v), Gegeben_Text: '', Bezahlt_an: S.name.trim(), Zahlart: z, Kasse_am: '', Kasse_von: '' }); delete u._pending; return u; }).filter(Boolean);
-    if (nurPriv(b) && !pv.length) return formError('Bitte eintragen, wie viel ihr für den Saft bekommen habt.');
+    const schonDa = privList().filter(x => String(x.Privat_ID).startsWith(id + '-p') && num(x.Gegeben_EUR));
+    if (nurPriv(b) && !pv.length && !schonDa.length) return formError('Bitte eintragen, wie viel ihr für den Saft bekommen habt.');
+    schonDa.filter(x => !pv.some(y => y.Privat_ID === x.Privat_ID) && !x.Kasse_am).forEach(x => { const u = Object.assign({}, x, { Zahlart: z, Bezahlt_an: S.name.trim() }); delete u._pending; pv.push(u); });
     bestUpd(id, nurPriv(b) ? { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim() } : { Bezahlt_am: today(), Zahlart: z, Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' }, pv.length ? { privat: pv } : null, 'Geld erhalten – wartet auf Bestätigung');
   }
   function bestUnbezahlt(id, btn){
