@@ -244,6 +244,19 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 #startSync h3{font-family:var(--serif);font-size:22px;margin:0 0 6px;color:var(--brand)}#startSync p{color:var(--muted);margin:0 0 16px;font-size:15px}
 .spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--rosa);border-top-color:var(--brand);margin:0 auto 14px;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .homecard.werkstatt{background:linear-gradient(135deg,#5C6670,#2F363D)}
+.dashgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.dw{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.dw h3{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}.dw h3 .dwx{margin-left:auto;display:flex;gap:4px}
+.dw h3 .dwx button{border:1px solid var(--line);background:var(--bg);border-radius:8px;width:30px;height:30px;font-size:14px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi{background:var(--bg);border-radius:12px;padding:10px 12px}
+.kpi small{display:block;font-size:12px;color:var(--muted)}.kpi b{display:block;font-size:22px;margin:2px 0}.kpi span{font-size:12px;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:130px;border-bottom:1px solid var(--line);padding-top:16px}.bars>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.bars>div>i{display:block}.bars>div>em{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10px;font-style:normal;color:var(--muted)}
+.barl{display:flex;gap:8px;font-size:11px;color:var(--muted);margin-top:4px}.barl span{flex:1;text-align:center}
+.rw{margin-bottom:10px;font-size:14px}.rw .t{display:flex;justify-content:space-between;gap:8px}.rw .b{height:8px;background:var(--bg);border-radius:4px;margin:4px 0 2px;overflow:hidden}.rw .b i{display:block;height:100%;border-radius:4px}
+.rw small{font-size:12px;color:var(--muted)}
+@media (min-width:900px){.dashgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dw.breit{grid-column:1/-1}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1100px){body.dashseite main{max-width:1180px}}
 .homegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:6px}
 .homegrid .homecard{flex-direction:column;align-items:flex-start;gap:6px;padding:16px 16px 14px;margin:0;border-radius:20px;min-height:118px}
 .homegrid .homecard b{font-size:22px}.homegrid .homecard small{font-size:13px;line-height:1.3}.homegrid .hc-ico{font-size:30px}
@@ -567,17 +580,17 @@ const App = (() => {
   const bereiche = () => { const b = (S.ui.bereiche || []).filter(x => BEREICHE.some(y => y[0] === x)); return b.length ? b : BEREICHE.map(x => x[0]); };
   const bAn = m => bereiche().includes(m);
   function renderNav(){
-    $('#nav').hidden = tab === 'home'; document.body.classList.toggle('athome', tab === 'home');
+    $('#nav').hidden = tab === 'home' || tab === 'dash'; document.body.classList.toggle('athome', tab === 'home' || tab === 'dash'); document.body.classList.toggle('dashseite', tab === 'dash');
     $('#nav').innerHTML = NAV[mode].map(n => n ? `<button data-tab="${n[0]}" class="${n[0]===tab?'on':''}" onclick="App.go('${n[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n[0]]}</svg>${n[0] === 'ps' ? (saisonTab() === 'lese' ? 'Lese' : 'Spritzen') : n[1]}</button>`
       : `<button class="fab" aria-label="Neuer Eintrag" onclick="App.fab()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`).join('');
     const sw = $('#modeSw'), B = BEREICHE.find(x => x[0] === mode) || BEREICHE[0];
-    if (sw) { sw.className = 'areaT'; sw.innerHTML = tab === 'home' ? '' : `<button onclick="App.go('home')" aria-label="Zur Startseite"><small>‹ Start</small><b>${B[2]} ${B[1]}</b></button>`; }
+    if (sw) { sw.className = 'areaT'; sw.innerHTML = tab === 'home' ? '' : `<button onclick="App.go('home')" aria-label="Zur Startseite"><small>‹ Start</small><b>${tab === 'dash' ? '📊 Zahlen' : B[2] + ' ' + B[1]}</b></button>`; }
   }
   function render(){
     renderNav();
     $('#demoBanner').hidden = !S.demo;
     const v = $('#view');
-    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, mehr: viewMehr, kwz: viewMehr, wbwz: viewMehr, wbkarte: viewWbKarteTab, teile: viewTeile, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, ertrag: viewErtrag, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
+    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, dash: viewDash, mehr: viewMehr, kwz: viewMehr, wbwz: viewMehr, wbkarte: viewWbKarteTab, teile: viewTeile, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, ertrag: viewErtrag, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
     try { v.innerHTML = (V[tab] || viewFaesser)(); }
     catch (e) { console.error(e); v.innerHTML = `<div class="empty">Hier ist ein Fehler aufgetreten:<br><small>${esc(e.message)}</small><br><br><button class="btn sec" onclick="App.go('home')">Zur Startseite</button></div>`; }
     renderSync();
@@ -3337,6 +3350,7 @@ const App = (() => {
     return `<div class="home"><img class="wordmark" alt="Weingut Kraft" src="${WORDMARK}"><h1>${gruss}${S.name ? ', ' + esc(S.name) : ''}</h1>
       ${S.ui.job ? `<button class="running job" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">🚜 <div><b>${esc(S.ui.job.arbeit)} läuft</b><br><small>seit ${esc(S.ui.job.beginn)} Uhr – hier tippen</small></div></button>` : ''}
       ${S.ui.psDraft ? `<button class="running" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">💧 <div><b>Spritzung läuft</b><br><small>seit ${esc(S.ui.psDraft.beginn)} Uhr – hier tippen</small></div></button>` : ''}
+      <button class="btn sec" style="margin:0 0 14px;display:flex;justify-content:center;gap:8px" onclick="App.go('dash')">📊 Zahlen & Überblick</button>
       ${heuteBlock()}${fristHinweis()}${bAn('verkauf') ? kasseHinweis() + offenHinweis() + knappHinweis() + kartenHinweis() : ''}<p class="lead" style="margin-top:14px">Wo arbeitest du gerade?</p>
       <div class="homegrid">
       ${bAn('keller') ? `<button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${offeneAufg().length ? '📝 ' + offeneAufg().length + ' offen' : bel.length + ' Fässer belegt'}</small></span></button>` : ''}
@@ -3369,6 +3383,81 @@ const App = (() => {
     if (bAn('weinberg') && wbOffen().length) add('⚠️', `${wbOffen().length} Meldung${wbOffen().length === 1 ? '' : 'en'} im Weinberg offen`, "App.setMode('weinberg');App.arbView('aufg');App.go('wbbuch')");
     if (bAn('werkstatt') && teilKnapp().length) add('🔩', `Nachkaufen: ${teilKnapp().slice(0, 3).map(m => esc(m.Name)).join(', ')}`, "App.setMode('werkstatt');App.go('teile')");
     return it.length ? `<div class="log-day" style="margin-top:4px">Zu erledigen</div><div class="card" style="margin-bottom:14px">${it.join('')}</div>` : '';
+  }
+
+  /* ---------- Dashboard „Zahlen & Überblick“ (vor allem für den PC) ---------- */
+  const DASH_W = [['kpi', '📊 Kennzahlen', 1], ['umsatz', '💶 Umsatz pro Monat', 1], ['weine', '🍾 Bestand & Reichweite', 1], ['geld', '🔔 Offenes Geld', 0], ['kunden', '👥 Kunden', 0], ['weinberg', '🍇 Weinberg', 0], ['keller', '🍷 Keller', 0], ['werkstatt', '🔧 Werkstatt', 0]];
+  function dashCfg(){ const c = S.ui.dash || {}; const order = (c.order || []).filter(k => DASH_W.some(w => w[0] === k)); DASH_W.forEach(w => { if (!order.includes(w[0])) order.push(w[0]); }); return { order, aus: c.aus || [] }; }
+  function dashSet(k, was){ const c = dashCfg(), i = c.order.indexOf(k);
+    if (was === 'aus') c.aus = [...new Set(c.aus.concat(k))]; else if (was === 'an') c.aus = c.aus.filter(x => x !== k);
+    else if (was === 'hoch' && i > 0) [c.order[i - 1], c.order[i]] = [c.order[i], c.order[i - 1]]; else if (was === 'runter' && i < c.order.length - 1) [c.order[i + 1], c.order[i]] = [c.order[i], c.order[i + 1]];
+    S.ui.dash = c; save(); render(); }
+  function dashEdit(){ S.ui.dashEdit = !S.ui.dashEdit; save(); render(); }
+  function dashP(v){ S.ui.dashP = v; save(); render(); }
+  function dashDaten(){
+    const P = geldPosten(), now = today(), jahr = now.slice(0, 4), mon = now.slice(0, 7), per = S.ui.dashP === 'jahr' ? jahr : mon;
+    const vor = per.length === 4 ? String(+per - 1) : (d => { d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })(new Date(mon + '-15'));
+    const um = p => P.filter(x => x.ru !== 'saft' && String(x.bez || '').startsWith(p)).reduce((t, x) => t + x.eur, 0);
+    const saft = p => P.filter(x => x.ru === 'saft' && String(x.bez || '').startsWith(p)).reduce((t, x) => t + x.eur, 0);
+    const best = S.snap.bestellungen.filter(b => !b.Storniert_am), ueb = p => best.filter(b => String(b.Abgeholt_am || '').startsWith(p));
+    const fl = p => ueb(p).reduce((t, b) => t + bestPos(b).filter(x => !x.priv).reduce((u, x) => u + (num(x.n) || 0), 0), 0);
+    const erst = {}; best.forEach(b => { const k = b.Kunde_ID || b.Kunde; if (!k) return; const d = String(b.Datum || b.Erfasst_am || '').slice(0, 10); if (!erst[k] || d < erst[k].d) erst[k] = { d, n: 0 }; });
+    best.forEach(b => { const k = b.Kunde_ID || b.Kunde; if (erst[k]) erst[k].n++; });
+    const kund = Object.values(erst), neu = p => kund.filter(x => x.d.startsWith(p)).length;
+    return { P, per, vor, um, saft, fl, ueb, neu, kund, best };
+  }
+  function viewDash(){
+    const D = dashDaten(), c = dashCfg(), ed = !!S.ui.dashEdit, perTxt = D.per.length === 4 ? D.per : MONATE[+D.per.slice(5) - 1] + ' ' + D.per.slice(0, 4);
+    const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null, eu = v => fmtEur(v) || '0,00 €';
+    const W = {};
+    W.kpi = () => { const u = D.um(D.per), uv = D.um(D.vor), p = pct(u, uv), off = offeneZahlungen(), kn = D.kund.filter(x => x.n > 1).length;
+      return `<div class="kpis"><div class="kpi"><small>Umsatz ${esc(perTxt)}</small><b>${eu(u)}</b><span style="color:${p == null ? 'var(--muted)' : p >= 0 ? '#2F7D5B' : '#A0281C'}">${p == null ? 'ohne Vergleich' : (p >= 0 ? '+' : '') + p + ' % zum ' + (D.per.length === 4 ? 'Vorjahr' : 'Vormonat')}</span></div>
+        <div class="kpi"><small>Flaschen verkauft</small><b>${D.fl(D.per)}</b><span>${D.ueb(D.per).length} Bestellungen übergeben</span></div>
+        <div class="kpi"><small>Geld noch offen</small><b style="${off.length ? 'color:#A0281C' : ''}">${eu(off.reduce((t, x) => t + x.eur, 0))}</b><span>${off.length} ${off.length === 1 ? 'Zahlung' : 'Zahlungen'}</span></div>
+        <div class="kpi"><small>Neue Kunden</small><b>${D.neu(D.per)}</b><span>${D.kund.length ? Math.round(kn / D.kund.length * 100) : 0} % Stammkunden</span></div></div>
+        ${D.saft(D.per) ? `<p class="note" style="margin:8px 0 0">Dazu Saft privat: ${eu(D.saft(D.per))} (zählt nicht zum Umsatz)</p>` : ''}`; };
+    W.umsatz = () => { const ms = []; const d = new Date(today().slice(0, 7) + '-15'); for (let i = 0; i < (window.innerWidth >= 900 ? 12 : 6); i++) { ms.unshift(d.toISOString().slice(0, 7)); d.setMonth(d.getMonth() - 1); }
+      const v = ms.map(m => { const l = D.P.filter(x => String(x.bez || '').startsWith(m)), s = r => l.filter(x => x.ru === r).reduce((t, x) => t + x.eur, 0); return { m, wein: s('wein'), fass: s('fass'), saft: s('saft') }; });
+      const mx = Math.max(1, ...v.map(x => x.wein + x.fass + x.saft)), h = x => (x / mx * 100).toFixed(1) + '%';
+      return `<div class="bars">${v.map(x => `<div title="${esc(MONATE[+x.m.slice(5) - 1])}: ${eu(x.wein + x.fass)} Umsatz${x.saft ? ' + ' + eu(x.saft) + ' Saft' : ''}">${x.wein + x.fass + x.saft ? `<em>${Math.round(x.wein + x.fass)} €</em>` : ''}<i style="height:${h(x.saft)};background:#E35726"></i><i style="height:${h(x.fass)};background:#C9A227"></i><i style="height:${h(x.wein)};background:#590A21;border-radius:0"></i></div>`).join('')}</div>
+        <div class="barl">${v.map(x => `<span>${MONATE[+x.m.slice(5) - 1].slice(0, 3)}</span>`).join('')}</div>
+        <div class="barl" style="justify-content:flex-start;gap:14px;margin-top:8px"><b style="font-weight:400"><i style="display:inline-block;width:9px;height:9px;background:#590A21;border-radius:2px;margin-right:4px"></i>Flaschen</b><b style="font-weight:400"><i style="display:inline-block;width:9px;height:9px;background:#C9A227;border-radius:2px;margin-right:4px"></i>Fasswein, Most & Trauben</b><b style="font-weight:400"><i style="display:inline-block;width:9px;height:9px;background:#E35726;border-radius:2px;margin-right:4px"></i>Saft privat</b></div>`; };
+    W.weine = () => { const seit = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), lit = {};
+      S.snap.behaelter.forEach(f => { if (f.Aktuelle_Weinnummer) lit[f.Aktuelle_Weinnummer] = (lit[f.Aktuelle_Weinnummer] || 0) + (num(f.Fuellstand_L) || 0); });
+      const zeile = (name, da, rate, extra, farbe) => { const mon = rate > 0 ? da / rate : null, knapp = mon != null && mon < 1, bald = mon != null && mon < 2;
+        const rtxt = da <= 0 ? 'leer' : mon == null ? 'kein Verkauf in 3 Monaten' : mon < 1 ? 'noch ca. ' + Math.max(1, Math.round(mon * 4.3)) + ' Wochen' : 'noch ca. ' + Math.round(mon) + ' Monat' + (Math.round(mon) === 1 ? '' : 'e');
+        return `<div class="rw"><div class="t"><span>${esc(name)}</span><span style="font-weight:600;color:${da <= 0 || knapp ? '#A0281C' : bald ? '#8A5A10' : 'var(--muted)'}">${rtxt}</span></div><div class="b"><i style="width:${Math.min(100, mon == null ? (da > 0 ? 100 : 0) : mon / 6 * 100).toFixed(0)}%;background:${farbe}"></i></div><small>${da} Fl. da${rate ? ' · ca. ' + Math.round(rate) + ' im Monat verkauft' : ''}${extra}</small></div>`; };
+      const art = aktiveArtikel().map(a => { const sold = D.best.filter(b => String(b.Abgeholt_am || '') >= seit).reduce((t, b) => t + bestPos(b).filter(x => x.a === a.Artikel_ID).reduce((u, x) => u + (num(x.n) || 0), 0), 0);
+        return zeile(a.Name, bestandFl(a.Artikel_ID), sold / 3, a.Weinnummer && lit[a.Weinnummer] ? ' · ' + fmtL(lit[a.Weinnummer]) + ' noch im Fass' : '', '#590A21'); });
+      const pv = privProdukte().map(pr => { const st = privStand(pr); if (!st.gezaehlt) return ''; const sold = privList().filter(x => x.Produkt === pr && x.Art !== 'Zugang' && x.Art !== 'Korrektur' && String(x.Datum || '') >= seit).reduce((t, x) => t + (num(x.Menge) || 0), 0);
+        return zeile(pr + ' (privat)', st.rest - reserviertPriv(pr), sold / 3, '', '#E35726'); });
+      return (art.concat(pv).join('') || '<div class="empty">Noch keine Flaschen im Lager.</div>') + '<p class="note" style="margin:4px 0 0">Reichweite nach dem Verkauf der letzten 3 Monate.</p>'; };
+    W.geld = () => { const off = offeneZahlungen(), ko = geldOffen(), sum = l => l.reduce((t, x) => t + x.eur, 0);
+      return `<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><small>Noch nicht bezahlt</small><b>${eu(sum(off))}</b><span>${off.length} offen</span></div><div class="kpi"><small>Noch nicht in der Kasse</small><b>${eu(sum(ko))}</b><span>${ko.length} zu bestätigen</span></div></div>
+        ${off.slice(0, 5).map(x => `<div class="row" style="cursor:pointer" onclick="${x.open}"><div class="main"><div class="title" style="font-size:14px">${esc(x.kunde || '–')}</div><div class="sub">seit ${x.tage} Tag${x.tage === 1 ? '' : 'en'}</div></div><div class="right">${eu(x.eur)}</div></div>`).join('')}`; };
+    W.kunden = () => { const nk = nkFaellig();
+      return `<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi"><small>Kunden mit Bestellung</small><b>${D.kund.length}</b><span>${D.kund.filter(x => x.n > 1).length} haben mehrfach bestellt</span></div><div class="kpi"><small>Neu ${esc(perTxt)}</small><b>${D.neu(D.per)}</b><span>${D.neu(D.vor)} im ${D.per.length === 4 ? 'Vorjahr' : 'Vormonat'}</span></div></div>
+        ${nk.length ? `<div class="log-day" style="margin-top:10px">Lange nichts bestellt</div>${nk.slice(0, 5).map(x => `<div class="row"><div class="main"><div class="title" style="font-size:14px">${esc(x.k.Name)}</div><div class="sub">letzte Bestellung vor ${x.mon} Monat${x.mon === 1 ? '' : 'en'}</div></div></div>`).join('')}` : ''}`; };
+    W.weinberg = () => { const ws = wbList().filter(w => w.Status !== 'unbestockt'), ha = ws.reduce((t, w) => t + (num(w.Flaeche_ha) || 0), 0) || 1, sea = selSaison();
+      const ar = ARBEITEN.map(([n, col]) => { const p = ws.reduce((t, w) => t + coverage(w, n, sea).pct * (num(w.Flaeche_ha) || 0), 0) / ha; return { n, col, p }; }).filter(x => x.p > 0.5);
+      const sp = new Set(S.snap.ps.filter(x => inSaison(x.Datum, sea)).map(x => x.Spritzung_ID || x.Datum)).size;
+      return `${ar.map(x => `<div class="rw"><div class="t"><span>${esc(x.n)}</span><b>${Math.round(x.p)} %</b></div><div class="b"><i style="width:${Math.min(100, x.p).toFixed(0)}%;background:${x.col}"></i></div></div>`).join('') || '<p class="note">In dieser Saison noch keine Arbeiten eingetragen.</p>'}
+        <p class="note" style="margin:6px 0 0">${esc(sea.label)} · ${sp} Spritzung${sp === 1 ? '' : 'en'} · ${wbOffen().length} offene Meldung${wbOffen().length === 1 ? '' : 'en'}</p>`; };
+    W.keller = () => { const g = {}; S.snap.behaelter.forEach(f => { if (f.Aktuelle_Weinnummer) g[f.Aktuelle_Weinnummer] = (g[f.Aktuelle_Weinnummer] || 0) + (num(f.Fuellstand_L) || 0); });
+      const l = Object.entries(g).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...l.map(x => x[1]));
+      return `${l.map(([wn, L]) => `<div class="rw"><div class="t"><span>${esc(weinName(wn))}</span><b>${fmtL(L)}</b></div><div class="b"><i style="width:${(L / mx * 100).toFixed(0)}%;background:${FARBE[(S.snap.partien.find(p => p.Weinnummer === wn) || {}).Farbe] || '#B9A68A'}"></i></div></div>`).join('') || '<p class="note">Gerade liegt kein Wein im Fass.</p>'}
+        <p class="note" style="margin:6px 0 0">${fmtL(l.reduce((t, x) => t + x[1], 0))} im Keller · ${offeneAufg().length} offene Aufgabe${offeneAufg().length === 1 ? '' : 'n'}</p>`; };
+    W.werkstatt = () => { const fr = fristenFaellig(), nb = nichtBereit(), tk = teilKnapp();
+      return `${fr.slice(0, 4).map(x => `<div class="row"><div class="main"><div class="title" style="font-size:14px">${esc(x.titel || x.name || x.text || 'Frist')}</div></div><div class="right"><small>${x.tage < 0 ? 'überfällig' : 'in ' + x.tage + ' T.'}</small></div></div>`).join('')}
+        <p class="note" style="margin:6px 0 0">${nb.length ? '🔴 ' + nb.map(g => esc(g.Name)).join(', ') + ' nicht einsatzbereit' : '✓ alle Maschinen einsatzbereit'}${tk.length ? ' · 🔩 nachkaufen: ' + tk.map(m => esc(m.Name)).join(', ') : ''}</p>`; };
+    const sicht = c.order.filter(k => !c.aus.includes(k));
+    const box = k => { const d = DASH_W.find(w => w[0] === k); let inner = ''; try { inner = W[k](); } catch (e) { inner = '<p class="note">Konnte nicht berechnet werden.</p>'; }
+      return `<div class="dw${d[2] ? ' breit' : ''}"><h3>${d[1]}${ed ? `<span class="dwx"><button onclick="App.dashSet('${k}','hoch')" aria-label="nach oben">↑</button><button onclick="App.dashSet('${k}','runter')" aria-label="nach unten">↓</button><button onclick="App.dashSet('${k}','aus')" aria-label="ausblenden">✕</button></span>` : ''}</h3>${inner}</div>`; };
+    return `<div class="section-title"><h2>📊 Zahlen & Überblick</h2><button class="saisonbtn" onclick="App.dashEdit()">${ed ? '✓ Fertig' : '⚙️ Anpassen'}</button></div>
+      <div class="mapctl" style="margin-bottom:14px;max-width:320px"><button type="button" class="${D.per.length === 7 ? 'on' : ''}" onclick="App.dashP('monat')">Dieser Monat</button><button type="button" class="${D.per.length === 4 ? 'on' : ''}" onclick="App.dashP('jahr')">Dieses Jahr</button></div>
+      ${ed && c.aus.length ? `<div class="card" style="padding:10px 12px;margin-bottom:14px"><small style="color:var(--muted)">Ausgeblendet – zum Einblenden antippen:</small><div class="chips wrap" style="margin-top:6px">${c.aus.map(k => `<button onclick="App.dashSet('${k}','an')">+ ${DASH_W.find(w => w[0] === k)[1]}</button>`).join('')}</div></div>` : ''}
+      <div class="dashgrid">${sicht.map(box).join('') || '<div class="empty">Alles ausgeblendet – über „Anpassen“ wieder einblenden.</div>'}</div>
+      <button class="btn sec" style="margin-top:16px;max-width:320px" onclick="App.go('home')">‹ Zur Startseite</button>`;
   }
   /* ---------- Was zuletzt passiert ist (alle Bereiche, wer und wann) ---------- */
   function feedItems(){
@@ -5147,7 +5236,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v98';
+  const APP_V = 'keller-v99';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -5791,7 +5880,8 @@ const App = (() => {
     const a = (id && S.snap.aufgaben.find(x => x.Aufgabe_ID === id)) || { Weinberg_ID: wid || '' };
     wbAufgPos = a.Lat ? { lat: num(a.Lat), lng: num(a.Lng) } : null; wbAufgFromWb = !!$('#wbAufgBlock');
     const kat = a.Kategorie || (id ? '' : 'Draht gerissen');
-    openSheet(`<h2>${id ? 'Aufgabe bearbeiten' : '⚠️ Schaden / Aufgabe melden'}</h2><p class="lead">Was ist dir aufgefallen?</p>
+    openSheet(`<h2>${id ? esc(a.Text || 'Aufgabe') : '⚠️ Schaden / Aufgabe melden'}</h2><p class="lead">${id ? esc([a.Weinberg || (wbById(a.Weinberg_ID) || {}).Name, a.Erstellt_von ? 'gemeldet von ' + a.Erstellt_von : '', a.Erstellt_am ? fmtDate(a.Erstellt_am) : ''].filter(Boolean).join(' · ')) : 'Was ist dir aufgefallen?'}</p>
+      ${id ? schadenLage(a) + (fotoSrc(a) ? `<img src="${esc(fotoSrc(a))}" alt="Foto vom Schaden" style="width:100%;border-radius:14px;margin:0 0 12px;display:block">` : '') + `<details class="more" style="margin:0 0 10px"><summary>✏️ Meldung ändern</summary>` : ''}
       <form id="frm" onsubmit="event.preventDefault();App.wbAufgSave('${esc(id || '')}')"><p id="frmErr" class="note warn" hidden></p>
         <button type="button" class="btn sec" onclick="App.wbAufgGps()">📍 Mein Standort – Weinberg und Reihe erkennen</button>
         <p class="note" id="gpsInfo" style="margin:-4px 0 10px">${wbAufgPos ? '📍 Standort gespeichert' : ''}</p>
@@ -5802,9 +5892,41 @@ const App = (() => {
         <div class="two">${field('Wie dringend?', `<select name="Prio">${opts(['normal', 'dringend', 'bei Gelegenheit'], a.Prio || 'normal')}</select>`)}${field('Bis wann?', `<input name="Faellig" type="date" value="${esc(String(a.Faellig || '').slice(0, 10))}">`, '(optional)')}</div>
         ${fotoField(a, 'Foto vom Schaden')}<p class="note" style="margin-top:-6px">Das Foto wird gelöscht, sobald die Aufgabe erledigt ist.</p>
         <button class="btn" type="submit">Speichern</button>
-        ${id ? `<button class="btn sec" type="button" onclick="App.wbAufgDone('${esc(id)}')">✓ Erledigt</button>` : ''}
-        <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
+        <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>${id ? `</details><button class="btn" type="button" onclick="App.wbAufgDone('${esc(id)}')">✓ Erledigt</button>` : ''}`);
     if (gps) wbAufgGps();
+  }
+  /* Lageplan einer Meldung: Ausschnitt um die Reihe, mit Luftbild, Nordpfeil und Abstand zum Reihenende */
+  function schadenLage(a){
+    const w = wbById(a.Weinberg_ID), f = w && frame(w); if (!f || !f.rows.length) return '';
+    let ri = num(a.Reihe) ? num(a.Reihe) - 1 : -1, px = null, py = null; const hatPos = !!(a.Lat && f.toF);
+    if (hatPos) { const q = f.toF([num(a.Lat), num(a.Lng)]); px = q[0]; py = q[1];
+      if (ri < 0) { let bd = Infinity; f.rows.forEach((r, i) => { const d = Math.abs(r.y - py); if (d < bd) { bd = d; ri = i; } }); } }
+    const r = f.rows[ri]; if (!r) return '';
+    if (!hatPos) { px = (r.x0 + r.x1) / 2; py = r.y; }
+    const sp = f.sp, lo = Math.max(0, ri - 4), hi = Math.min(f.rows.length - 1, ri + 4), vis = f.rows.slice(lo, hi + 1);
+    const y0 = Math.min(...vis.map(x => x.y)) - sp * 1.3, H = Math.max(...vis.map(x => x.y)) - y0 + sp * 1.3;
+    const half = Math.max(14, H * 1.15), cx = hatPos ? px : (r.x0 + r.x1) / 2, x0 = cx - half, W = half * 2;
+    const polys = polysOf(w.Umriss).filter(p => p.length >= 3), sat = f.toF && polys.length ? satTiles({ toF: f.toF, k: 1, polys }) : '';
+    const fs = sp * 0.5, ln = (rw, c, wd, op) => `<line x1="${rw.x0.toFixed(2)}" y1="${rw.y.toFixed(2)}" x2="${rw.x1.toFixed(2)}" y2="${rw.y.toFixed(2)}" stroke="${c}" stroke-width="${wd.toFixed(2)}" stroke-linecap="round" opacity="${op}"/>`;
+    let g = sat || `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#EAE0CF"/>`;
+    vis.forEach((rw, j) => { const i = lo + j; if (i !== ri) g += ln(rw, sat ? '#FFFFFF' : '#BDB0A0', sp * 0.16, sat ? 0.75 : 1); });
+    g += ln(r, '#FFFFFF', sp * 0.62, 1) + ln(r, '#E35726', sp * 0.42, 1);
+    const lx = x0 + sp * 0.5; vis.forEach((rw, j) => { const i = lo + j, me = i === ri;
+      g += `<text x="${lx.toFixed(2)}" y="${(rw.y - sp * 0.18).toFixed(2)}" font-size="${(me ? fs * 1.25 : fs).toFixed(2)}" font-weight="${me ? 800 : 600}" fill="${me ? '#FFFFFF' : sat ? '#FFFFFF' : '#6B5A50'}" stroke="${me ? '#B5401A' : sat ? 'rgba(0,0,0,.55)' : 'none'}" stroke-width="${(fs * 0.22).toFixed(2)}" paint-order="stroke" font-family="system-ui,sans-serif">${me ? 'Reihe ' : ''}${i + 1}</text>`; });
+    if (hatPos) g += `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="${(sp * 0.62).toFixed(2)}" fill="#C0392B" stroke="#fff" stroke-width="${(sp * 0.2).toFixed(2)}"/><text x="${px.toFixed(2)}" y="${(py + sp * 0.2).toFixed(2)}" font-size="${(sp * 0.6).toFixed(2)}" text-anchor="middle" fill="#fff" font-weight="800" font-family="system-ui,sans-serif">!</text>`;
+    const einsOben = f.rows[0].y <= f.rows[f.rows.length - 1].y; let txt = [`<b>Reihe ${ri + 1}</b> von ${f.rows.length} (Reihe 1 ist im Bild ${einsOben ? 'oben' : 'unten'})`];
+    if (f.toF && f.fromF && hatPos) {
+      const ref = hatPos ? [num(a.Lat), num(a.Lng)] : f.fromF([px, py]), q0 = f.toF(ref), q1 = f.toF([ref[0] + 0.0003, ref[1]]), d = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, ux = (q1[0] - q0[0]) / d, uy = (q1[1] - q0[1]) / d;
+      const ax = x0 + W - sp * 1.6, ay = y0 + sp * 1.7, L = sp * 1.1;
+      g += `<circle cx="${ax.toFixed(2)}" cy="${ay.toFixed(2)}" r="${(sp * 1.25).toFixed(2)}" fill="rgba(255,255,255,.88)"/><line x1="${(ax - ux * L * 0.7).toFixed(2)}" y1="${(ay - uy * L * 0.7).toFixed(2)}" x2="${(ax + ux * L * 0.7).toFixed(2)}" y2="${(ay + uy * L * 0.7).toFixed(2)}" stroke="#590A21" stroke-width="${(sp * 0.14).toFixed(2)}"/><circle cx="${(ax + ux * L * 0.7).toFixed(2)}" cy="${(ay + uy * L * 0.7).toFixed(2)}" r="${(sp * 0.16).toFixed(2)}" fill="#590A21"/><text x="${(ax + ux * L * 0.05 - uy * L * 0.55).toFixed(2)}" y="${(ay + uy * L * 0.05 + ux * L * 0.55 + fs * 0.35).toFixed(2)}" font-size="${(fs * 0.95).toFixed(2)}" text-anchor="middle" fill="#590A21" font-weight="800" font-family="system-ui,sans-serif">N</text>`;
+      if (hatPos) { const brg = (p, q) => { const t = Math.atan2((q[1] - p[1]) * Math.cos(p[0] * Math.PI / 180), q[0] - p[0]) * 180 / Math.PI; return (t + 360) % 360; };
+        const lA = f.fromF([r.x0, r.y]), lB = f.fromF([r.x1, r.y]), dA = Math.max(0, px - r.x0), dB = Math.max(0, r.x1 - px), nah = dA <= dB;
+        const dir = ['nördlichen', 'nordöstlichen', 'östlichen', 'südöstlichen', 'südlichen', 'südwestlichen', 'westlichen', 'nordwestlichen'][Math.round(brg(nah ? lB : lA, nah ? lA : lB) / 45) % 8];
+        txt.push(`etwa <b>${Math.round(nah ? dA : dB)} m vom ${dir} Ende</b> · Reihe ${Math.round(r.len || (r.x1 - r.x0))} m lang`); }
+    }
+    if (!hatPos) txt.push('Stelle in der Reihe unbekannt – beim Melden „📍 Mein Standort“ tippen, dann wird sie genau eingezeichnet');
+    return `<div class="card" style="padding:0;overflow:hidden;margin-bottom:12px"><svg viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${W.toFixed(2)} ${H.toFixed(2)}" style="display:block;width:100%;height:auto;max-height:46vh;background:#5E6B4E" preserveAspectRatio="xMidYMid slice">${g}</svg>
+      <div style="padding:9px 12px 10px;font-size:14px;line-height:1.45">${txt.join('<br>')}${hatPos ? `<div class="btnrow" style="margin-top:8px"><a class="btn sec small" style="margin:0;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${num(a.Lat)},${num(a.Lng)}" target="_blank" rel="noopener">🧭 Hinnavigieren</a></div>` : ''}</div></div>`;
   }
   function wbAufgGps(){
     const info = $('#gpsInfo'); if (info) info.textContent = 'Standort wird bestimmt …';
@@ -5979,7 +6101,7 @@ const App = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) neuCheck(); }); setInterval(neuCheck, 10 * 60 * 1000); setTimeout(neuCheck, 5000);
   }
 
-  return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung }), kasseAlle, neuLaden, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung }), kasseAlle, neuLaden, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
