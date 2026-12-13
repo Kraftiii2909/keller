@@ -1998,13 +1998,16 @@ const App = (() => {
       ${wbSchnell()}
       <details class="more" style="margin:4px 0 10px"${S.ui.wbSorte ? ' open' : ''}><summary>Filtern${S.ui.wbSorte ? ': ' + esc(S.ui.wbSorte) : ''} · einzelne Arbeit ansehen</summary>${sortChips}<div class="chiplbl">Reihen-Fortschritt einer Arbeit</div>${arbeitChips('', 'wbViewArbeit')}</details>${viewWBStand(list, ha)}${leerBlock}
       <button class="btn sec" style="margin-top:14px" onclick="App.wbEdit()">+ Weinberg anlegen</button>`;
-    let tot = 0, cov = 0;
+    let tot = 0, cov = 0; const PL = planInfo(A), fA = arbeitFarbe(A);
     const rows = list.map(w => {
       const c = coverage(w, A), f = frameFor(w, A), f0 = frame(w), len = f ? f.rows.reduce((s, r) => s + r.len, 0) : 0;
       tot += len; cov += len * c.pct / 100;
-      return `<button class="wb-card" onclick="App.wbOpenCard('${esc(w.Weinberg_ID)}')">
+      const fertig = c.pct >= 99.5, nr = PL.pos.get(w.Weinberg_ID), istNext = PL.next && PL.next.w.Weinberg_ID === w.Weinberg_ID;
+      const badge = fertig ? `<span style="display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#5E8C4A;color:#fff;font-size:14px;font-weight:700;margin-right:6px;vertical-align:-3px">✓</span>`
+        : nr ? `<span style="display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;${istNext ? `background:${fA};color:#fff` : `border:2px solid ${fA};color:${fA}`};font-size:13px;font-weight:700;margin-right:6px;vertical-align:-3px">${nr}</span>` : '';
+      return `<button class="wb-card" onclick="App.wbOpenCard('${esc(w.Weinberg_ID)}')" style="${fertig ? 'opacity:.5;filter:grayscale(.7);' : ''}${istNext ? `box-shadow:inset 5px 0 0 ${fA};background:#FFF9F5;` : ''}">
         <div class="wb-mini">${wbSVG(w, { arbeit: A, cov: c })}</div>
-        <div class="main" style="flex:1;min-width:0"><div class="title">${esc(w.Name)} ${aufgBadge(wbOffen(w.Weinberg_ID))}</div>
+        <div class="main" style="flex:1;min-width:0"><div class="title">${badge}${esc(w.Name)} ${aufgBadge(wbOffen(w.Weinberg_ID))}${istNext ? ` <small style="color:${fA};font-weight:700;white-space:nowrap">← als Nächstes</small>` : fertig ? ` <small style="color:#5E8C4A;font-weight:700">fertig</small>` : ''}</div>
         <div class="sub">${[esc(w.Rebsorte || ''), fmtHa(num(w.Flaeche_ha)), f0 ? f0.rows.length + ' Reihen' : w.Status === 'unbestockt' ? '🌱 unbestockt' : 'noch keine Reihen'].filter(Boolean).join(' · ')}</div>
         <div class="bar"><i style="width:${c.pct.toFixed(1)}%;background:${arbeitFarbe(A)}"></i></div>${wzBadge(w.Weinberg_ID)}</div>
         <div class="right">${Math.round(c.pct)} %</div></button>`;
@@ -2013,6 +2016,7 @@ const App = (() => {
       ${wbSchnell()}
       ${sortChips}${standChip}${arbeitChips(A, 'wbViewArbeit')}
       <div class="prog" style="margin-top:0"><span>${esc(A)} · ${list.length} Weinberg${list.length === 1 ? '' : 'e'} · ${fmtHa(ha) || '0 ha'}</span><b>${tot ? Math.round(100 * cov / tot) : 0} %</b></div>
+      ${PL.it.length ? (PL.next ? `<button class="row card" style="margin-bottom:10px;box-shadow:inset 5px 0 0 ${fA}" onclick="App.wbOpenCard('${esc(PL.next.w.Weinberg_ID)}', '${esc(A)}')"><div class="main"><div class="title">➡️ Als Nächstes: ${esc(PL.next.w.Name)}</div><div class="sub">laut Plan ${PL.nr} von ${PL.it.length}${PL.next.pct > 0 ? ' · schon ' + Math.round(PL.next.pct) + ' %' : ''}</div></div><div class="right"><small>öffnen ›</small></div></button>` : `<p class="note" style="margin:0 2px 10px">📋 Plan „${esc(A)}“ ist komplett erledigt 🎉</p>`) : ''}
       <div class="card">${rows || '<div class="empty">Noch kein Weinberg angelegt.</div>'}</div>${leerBlock}
       <button class="btn sec" style="margin-top:14px" onclick="App.wbEdit()">+ Weinberg anlegen</button>`;
   }
@@ -2082,7 +2086,7 @@ const App = (() => {
     const lauf = sum.filter(x => x.pct < 99.5).sort((a, b) => b.d.localeCompare(a.d)), done = sum.filter(x => x.pct >= 99.5).sort((a, b) => ARB_IDX(a.n) - ARB_IDX(b.n));
     const top = `<div class="prog" style="margin-top:0"><span>${list.length} Weinberg${list.length === 1 ? '' : 'e'} · ${fmtHa(ha) || '0 ha'}</span><b></b></div>
       ${lauf.length ? `<div class="log-day">⏳ Angefangen</div><div class="card">${lauf.map(x => `<button class="lauf" onclick="App.wbViewArbeit('${esc(x.n)}')"><span class="swatch" style="background:${arbeitFarbe(x.n)}"></span>
-        <div class="main"><div class="title">${esc(x.n)}</div><div class="sub">${x.fertig} von ${x.mit} Weinbergen fertig · zuletzt ${fmtDate(x.d)}</div><div class="bar"><i style="width:${x.pct.toFixed(1)}%;background:${arbeitFarbe(x.n)}"></i></div></div><b class="p">${Math.round(x.pct)} %</b></button>`).join('')}</div>` : ''}
+        <div class="main"><div class="title">${esc(x.n)}</div><div class="sub">${x.fertig} von ${x.mit} Weinbergen fertig · zuletzt ${fmtDate(x.d)}${(pi => pi.next ? ' · <b>als Nächstes: ' + esc(pi.next.w.Name) + '</b>' : '')(planInfo(x.n))}</div><div class="bar"><i style="width:${x.pct.toFixed(1)}%;background:${arbeitFarbe(x.n)}"></i></div></div><b class="p">${Math.round(x.pct)} %</b></button>`).join('')}</div>` : ''}
       ${done.length ? `<p class="note" style="margin:8px 2px">✓ Überall fertig: ${done.map(x => esc(x.n)).join(', ')}</p>` : ''}
       ${!lauf.length && !done.length ? `<p class="note" style="margin:8px 2px">In der ${esc(sea.label)} ist noch keine Arbeit eingetragen.</p>` : ''}`;
     const rows = list.map(w => {
@@ -2100,6 +2104,8 @@ const App = (() => {
   /* ---------- Plan: Reihenfolge je Arbeit ---------- */
   const planItems = arbeit => S.snap.aufgaben.filter(a => a.Kategorie === 'Plan' && !a.Erledigt_am && (!arbeit || a.Text === arbeit)).sort((a, b) => (num(a.Prio) || 0) - (num(b.Prio) || 0));
   function planStatus(a){ const w = wbById(a.Weinberg_ID); if (!w) return { w: null, pct: 0, done: false }; const c = coverage(w, a.Text); return { w, pct: c.pct, done: c.pct >= 99.5 }; }
+  function planInfo(arb){ const it = planItems(arb).map(a => Object.assign({ a }, planStatus(a))).filter(x => x.w), pos = new Map(it.map((x, i) => [x.w.Weinberg_ID, i + 1]));
+    const ni = it.findIndex(x => !x.done); return { it, pos, next: ni >= 0 ? it[ni] : null, nr: ni + 1 }; }
   function planBlock(){
     if (!selSaison().current) return '';
     const arbs = [...new Set(planItems().map(a => a.Text))];
@@ -5257,7 +5263,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v101';
+  const APP_V = 'keller-v102';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
