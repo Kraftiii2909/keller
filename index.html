@@ -208,7 +208,7 @@ nav.tabs[hidden]{display:none}
 .row.sel{background:#FBEFEC}
 .homebtn{width:38px;height:38px;border-radius:50%;padding:0;display:block;margin-right:8px;flex:none}
 .homebtn img{width:38px;height:38px;display:block}
-.home{padding-top:10px}.wordmark{display:block;width:min(230px,62vw);height:auto;margin:6px 0 4px}.home h1{font-family:var(--serif);font-size:30px;margin:6px 0 2px}.home .lead{margin-bottom:18px}
+.home{padding-top:10px}.wordmark{display:block;width:min(190px,52vw);height:auto;margin:2px 0 2px}.home h1{font-family:var(--serif);font-size:28px;margin:4px 0 12px}.home .lead{margin-bottom:18px}
 .homecard{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border-radius:22px;padding:26px 22px;margin-bottom:14px;color:#fff;box-shadow:0 6px 18px rgba(40,20,20,.16)}
 .homecard.keller{background:linear-gradient(135deg,#7A1636,#4A0819)}.homecard.weinberg{background:linear-gradient(135deg,#4E7A35,#2C4D24)}
 .homecard b{display:block;font-family:var(--serif);font-size:28px;font-weight:600}.homecard small{font-size:14px;opacity:.85}.hc-ico{font-size:40px}
@@ -244,6 +244,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 #startSync h3{font-family:var(--serif);font-size:22px;margin:0 0 6px;color:var(--brand)}#startSync p{color:var(--muted);margin:0 0 16px;font-size:15px}
 .spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--rosa);border-top-color:var(--brand);margin:0 auto 14px;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .homecard.werkstatt{background:linear-gradient(135deg,#5C6670,#2F363D)}
+.heutemehr summary::-webkit-details-marker{display:none}.heutemehr[open] summary{display:none}
 .dashgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .dw{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .dw h3{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}.dw h3 .dwx{margin-left:auto;display:flex;gap:4px}
@@ -2115,7 +2116,7 @@ const App = (() => {
   function planForm(arbeit){
     const arb = arbeit || 'Rebschnitt', cur = planItems(arb);
     planSel = cur.map(a => a.Weinberg_ID).filter(id => wbById(id));
-    openSheet(`<h2>Plan ${arbeit ? 'ändern' : 'anlegen'}</h2><p class="lead">Weinberge in der Reihenfolge antippen, in der sie drankommen sollen. Nochmal tippen nimmt ihn raus.</p>
+    openSheet(`<h2>Plan ${arbeit ? 'ändern' : 'anlegen'}</h2><p class="lead">Weinberge antippen, um sie in den Plan zu nehmen. Die Reihenfolge änderst du danach durch Ziehen am ≡ oder mit ↑ ↓.</p>
       <form id="frm" onsubmit="event.preventDefault();App.planSave()"><p id="frmErr" class="note warn" hidden></p>
         <div class="two">${field('Arbeit', `<select name="arbeit" onchange="App.planArbeit(this.value)">${ARBEITEN.map(x => x[0]).filter(x => x !== 'Pflanzenschutz').map(x => `<option ${x === arb ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`)}${field('Ab (optional)', `<input name="ab" type="date" value="${esc(cur[0] ? String(cur[0].Faellig || '').slice(0, 10) : '')}">`)}</div>
         ${field('Notiz', inTxt('notiz', cur[0] ? cur[0].Quelle : '', 'z. B. erst die jungen Anlagen'))}
@@ -2128,11 +2129,25 @@ const App = (() => {
   function planArbeit(a){ planForm(a); }
   function planDraw(){
     const el = $('#planList'); if (!el) return;
-    el.innerHTML = `<div class="card">${wbList().filter(w => w.Status !== 'unbestockt').map(w => { const i = planSel.indexOf(w.Weinberg_ID);
-      return `<button type="button" class="row" onclick="App.wbPlanTap('${esc(w.Weinberg_ID)}')"><span style="flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;${i >= 0 ? 'background:var(--wine,#6B1E2E);color:#fff' : 'border:2px solid #D8CCBB;color:#B5A797'}">${i >= 0 ? i + 1 : ''}</span>
-        <div class="main"><div class="title">${esc(w.Name)}</div><div class="sub">${esc(w.Rebsorte || '')} · ${fmtHa(num(w.Flaeche_ha))}</div></div></button>`; }).join('')}</div>`;
+    const alle = wbList().filter(w => w.Status !== 'unbestockt'), rest = alle.filter(w => !planSel.includes(w.Weinberg_ID)), btn = 'class="btn sec small" style="margin:0;padding:0;width:34px;height:34px;flex:none" type="button"';
+    el.innerHTML = `${planSel.length ? `<div class="log-day" style="margin-top:4px">Reihenfolge <small style="font-weight:400;color:var(--muted)">– am ≡ ziehen oder mit ↑ ↓ verschieben</small></div>
+      <div class="card" style="margin-bottom:10px">${planSel.map((id, i) => { const w = wbById(id); if (!w) return '';
+        return `<div class="row plz" data-id="${esc(id)}" style="gap:8px;${S._pd === id ? 'background:#FBEFEC' : ''}">
+          <span onpointerdown="App.planDrag(event, '${esc(id)}')" style="touch-action:none;cursor:grab;font-size:22px;color:#B5A797;padding:4px 6px 4px 0;user-select:none" aria-label="Ziehen zum Verschieben">≡</span>
+          <span style="flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--wine,#6B1E2E);color:#fff">${i + 1}</span>
+          <div class="main"><div class="title">${esc(w.Name)}</div><div class="sub">${esc(w.Rebsorte || '')} · ${fmtHa(num(w.Flaeche_ha))}</div></div>
+          <button ${btn} aria-label="nach oben" onclick="App.planMove('${esc(id)}', -1)" ${i ? '' : 'disabled'}>↑</button><button ${btn} aria-label="nach unten" onclick="App.planMove('${esc(id)}', 1)" ${i < planSel.length - 1 ? '' : 'disabled'}>↓</button><button ${btn} aria-label="aus dem Plan nehmen" onclick="App.wbPlanTap('${esc(id)}')">✕</button></div>`; }).join('')}</div>` : ''}
+      ${rest.length ? `<div class="log-day" style="margin-top:4px">${planSel.length ? 'Noch nicht im Plan – antippen zum Anhängen' : 'Weinberge in der Reihenfolge antippen'}</div><div class="card">${rest.map(w => `<button type="button" class="row" onclick="App.wbPlanTap('${esc(w.Weinberg_ID)}')"><span style="flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid #D8CCBB;color:#B5A797">＋</span>
+        <div class="main"><div class="title">${esc(w.Name)}</div><div class="sub">${esc(w.Rebsorte || '')} · ${fmtHa(num(w.Flaeche_ha))}</div></div></button>`).join('')}</div>` : ''}`;
   }
   function wbPlanTap(id){ const i = planSel.indexOf(id); if (i >= 0) planSel.splice(i, 1); else planSel.push(id); planDraw(); }
+  function planMove(id, d){ const i = planSel.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= planSel.length) return; [planSel[i], planSel[j]] = [planSel[j], planSel[i]]; planDraw(); }
+  function planDrag(e, id){ e.preventDefault(); S._pd = id; planDraw();
+    const mv = ev => { const rows = [...document.querySelectorAll('#planList .plz')]; let ziel = rows.length - 1;
+      for (let k = 0; k < rows.length; k++) { const r = rows[k].getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { ziel = k; break; } }
+      const i = planSel.indexOf(id); if (i >= 0 && ziel !== i) { planSel.splice(i, 1); planSel.splice(ziel, 0, id); planDraw(); } };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); S._pd = null; planDraw(); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); }
   function queueOps(ops, msg){ ops.forEach(op => { nurAenderung(op); op.id = op.id || uid(); op.at = new Date().toISOString(); S.queue.push(op); applyLocal(op); }); save(); render(); toast((msg || 'Gespeichert') + (S.settings.url ? '' : ' (auf dem Gerät)')); syncNow(false); }
   function planEnde(arb, grund){ const now = new Date().toISOString(); return planItems(arb).map(a => ({ aufgabe: Object.assign({}, a, { Erledigt_am: today(), Erledigt_von: grund }) })); }
   function planSave(){
@@ -3350,17 +3365,15 @@ const App = (() => {
     return `<div class="home"><img class="wordmark" alt="Weingut Kraft" src="${WORDMARK}"><h1>${gruss}${S.name ? ', ' + esc(S.name) : ''}</h1>
       ${S.ui.job ? `<button class="running job" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">🚜 <div><b>${esc(S.ui.job.arbeit)} läuft</b><br><small>seit ${esc(S.ui.job.beginn)} Uhr – hier tippen</small></div></button>` : ''}
       ${S.ui.psDraft ? `<button class="running" style="width:100%;text-align:left" onclick="App.setMode('weinberg');App.go('ps')">💧 <div><b>Spritzung läuft</b><br><small>seit ${esc(S.ui.psDraft.beginn)} Uhr – hier tippen</small></div></button>` : ''}
-      <button class="btn sec" style="margin:0 0 14px;display:flex;justify-content:center;gap:8px" onclick="App.go('dash')">📊 Zahlen & Überblick</button>
-      ${heuteBlock()}${fristHinweis()}${bAn('verkauf') ? kasseHinweis() + offenHinweis() + knappHinweis() + kartenHinweis() : ''}<p class="lead" style="margin-top:14px">Wo arbeitest du gerade?</p>
       <div class="homegrid">
       ${bAn('keller') ? `<button class="homecard keller" onclick="App.setMode('keller')"><span class="hc-ico">🍷</span><span><b>Keller</b><small>${offeneAufg().length ? '📝 ' + offeneAufg().length + ' offen' : bel.length + ' Fässer belegt'}</small></span></button>` : ''}
       ${bAn('weinberg') ? `<button class="homecard weinberg" onclick="App.setMode('weinberg')"><span class="hc-ico">🍇</span><span><b>Weinberg</b><small>${wbOffen().length ? '⚠️ ' + wbOffen().length + ' gemeldet' : wbs.length + ' Weinberge · ' + (fmtHa(ha) || '0 ha')}</small></span></button>` : ''}
       ${bAn('verkauf') ? `<button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${(n => n ? n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen' : 'keine offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>` : ''}
       ${bAn('werkstatt') ? `<button class="homecard werkstatt" onclick="App.setMode('werkstatt')"><span class="hc-ico">🔧</span><span><b>Werkstatt</b><small>${nichtBereit().length ? '🔴 ' + nichtBereit().length + ' nicht bereit' : S.snap.geraete.length ? 'alles einsatzbereit' : 'noch leer'}</small></span></button>` : ''}
       </div>
-      ${bAn('werkstatt') && nichtBereit().length ? `<button class="running" style="width:100%;text-align:left;background:#FDECEC;border-color:#F1C4C4;color:#8A2A2A" onclick="App.setMode('werkstatt')">🔴 <div><b>${nichtBereit().slice(0, 3).map(g => esc(g.Name) + ': ' + MST[mst(g)][1]).join('<br>')}</b><br><small>${esc(nichtBereit()[0].Status_Notiz || '')} – hier tippen</small></div></button>` : ''}
-      ${(S.ui.psReview || []).length ? `<button class="btn sec" onclick="App.setMode('weinberg');App.psReviewNext()">GPS-Spuren prüfen (${S.ui.psReview.length})</button>` : ''}
-      ${newsBlock('', '📰 Neuigkeiten', 3)}${(S.snap.news || []).length ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
+      ${heuteBlock()}
+      <button class="btn sec" style="margin:14px 0 0;display:flex;justify-content:center;gap:8px" onclick="App.go('dash')">📊 Zahlen & Überblick</button>
+      ${newsBlock('', '📰 Neuigkeiten', 2)}${(S.snap.news || []).length > 2 ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
       ${feedHTML()}</div>`;
   }
   function heuteBlock(){ // das Wichtigste aus allen Bereichen auf einen Blick
@@ -3382,7 +3395,14 @@ const App = (() => {
     }
     if (bAn('weinberg') && wbOffen().length) add('⚠️', `${wbOffen().length} Meldung${wbOffen().length === 1 ? '' : 'en'} im Weinberg offen`, "App.setMode('weinberg');App.arbView('aufg');App.go('wbbuch')");
     if (bAn('werkstatt') && teilKnapp().length) add('🔩', `Nachkaufen: ${teilKnapp().slice(0, 3).map(m => esc(m.Name)).join(', ')}`, "App.setMode('werkstatt');App.go('teile')");
-    return it.length ? `<div class="log-day" style="margin-top:4px">Zu erledigen</div><div class="card" style="margin-bottom:14px">${it.join('')}</div>` : '';
+    const alsZeile = h => { const m = String(h || '').match(/onclick="([^"]*)">\s*(\S+)\s*<div><b>([\s\S]*?)<\/b>/); if (m) add(m[2], m[3].replace(/<br>/g, ' '), m[1]); };
+    [fristHinweis()].concat(bAn('verkauf') ? [kasseHinweis(), offenHinweis(), knappHinweis(), kartenHinweis()] : []).forEach(alsZeile);
+    if (bAn('werkstatt') && nichtBereit().length) add('🔴', nichtBereit().slice(0, 3).map(g => esc(g.Name)).join(', ') + ' nicht einsatzbereit', "App.setMode('werkstatt')");
+    if ((S.ui.psReview || []).length) add('🛰️', `GPS-Spuren prüfen (${S.ui.psReview.length})`, "App.setMode('weinberg');App.psReviewNext()");
+    if (!it.length) return '';
+    const sicht = 3, mehr = it.length - sicht;
+    return `<div class="log-day" style="margin-top:16px">Zu erledigen <small style="font-weight:400;color:var(--muted)">${it.length}</small></div><div class="card">${it.slice(0, sicht).join('')}
+      ${mehr > 0 ? `<details class="heutemehr"${S.ui.heuteAuf ? ' open' : ''} ontoggle="App._heuteAuf(this.open)"><summary class="row" style="cursor:pointer;color:var(--muted);font-size:14px;list-style:none">＋ ${mehr} weitere anzeigen</summary>${it.slice(sicht).join('')}</details>` : ''}</div>`;
   }
 
   /* ---------- Dashboard „Zahlen & Überblick“ (vor allem für den PC) ---------- */
@@ -3564,7 +3584,8 @@ const App = (() => {
           <div class="right">${st.gezaehlt ? st.rest.toLocaleString('de-DE') : '–'}<small>Flaschen</small></div></button>`; }).join('')}
         <button class="row" onclick="App.go('privat')"><div class="main"><div class="title">Privat-Liste öffnen</div><div class="sub">wer was bekommen hat · ${fmtEur(privStand('').eur) || '0,00 €'} bekommen</div></div></button></div>` + matBlock()
       + `<div class="grp" style="margin-top:22px">Weiteres</div><div class="card">
-        <button class="row" onclick="App.go('karten')"><div class="main"><div class="title">💌 Dankeskarten & Anhänger</div><div class="sub">Karten für Bestellungen, Flaschenanhänger</div></div></button>
+        <button class="row" onclick="App.anhForm('')"><div class="main"><div class="title">🏷️ Flaschenanhänger drucken</div><div class="sub">Geschenkanhänger – auch mit Namen, ohne Bestellung</div></div></button>
+        <button class="row" onclick="App.go('karten')"><div class="main"><div class="title">💌 Karten</div><div class="sub">Geburtstage, Weihnachten, Kundenkarten</div></div></button>
         <button class="row" onclick="App.go('proben')"><div class="main"><div class="title">🍷 Proben</div><div class="sub">an Weinkommissionäre & Händler</div></div></button>
         <button class="row" onclick="App.printMenu()"><div class="main"><div class="title">🖨️ Drucken / PDF</div><div class="sub">Bestandsliste, Lager …</div></div></button></div>`;
   }
@@ -5236,7 +5257,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v99';
+  const APP_V = 'keller-v101';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -5346,19 +5367,31 @@ const App = (() => {
     sauvignon: 'Frisch und aromatisch, mit Noten von Stachelbeere und Grapefruit.', riesling: 'Frisch, unkompliziert und perfekt als Schorle – unser Wein für jeden Tag.',
     zornroeschen: 'Fruchtig, süß und ein bisschen frech – unser Rosé mit Zornheimer Herz.', rose: 'Leicht, frisch und mit feiner Frucht – ein Rosé für jeden Anlass.' };
   const ANH_TIPP = {}, ANH_TEMP = { saft: 'Pur oder als Schorle –\ngut gekühlt bei ' };
+  function anhZeile(k, n, name){ const i = (S._anhI = (S._anhI || 0) + 1);
+    return `<div class="anhz" data-i="${i}" style="display:grid;grid-template-columns:minmax(0,1.4fr) 64px minmax(0,1.2fr) 34px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">
+      <select name="k_${i}">${Object.entries(KARTEN).map(([kk, c]) => `<option value="${kk}" ${kk === k ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <input name="n_${i}" type="number" inputmode="numeric" min="0" max="60" step="1" value="${n || 1}" aria-label="Anzahl">
+      <input name="f_${i}" value="${esc(name || '')}" placeholder="Für … (Name)" aria-label="Für wen">
+      <button type="button" class="btn sec small" style="margin:0;padding:0;width:34px;height:34px" aria-label="Zeile entfernen" onclick="this.closest('.anhz').remove()">✕</button></div>`; }
+  function anhPlus(){ const l = [...document.querySelectorAll('#anhListe .anhz')], last = l[l.length - 1], k = last ? last.querySelector('select').value : Object.keys(KARTEN)[0];
+    $('#anhListe').insertAdjacentHTML('beforeend', anhZeile(k, 1, '')); const z = [...document.querySelectorAll('#anhListe .anhz')].pop(); if (z) z.querySelector('[name^=f_]').focus(); }
   function anhForm(id){
-    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
-    const n = {}; bestPos(b).forEach(p => { const k = karteVonPos(p); if (k) n[k] = (n[k] || 0) + (num(p.n) || 0); });
-    openSheet(`<h2>🏷️ Flaschenanhänger</h2><p class="lead">Kleiner Gruß vom Weingut für jede Flasche – ohne „Danke für die Bestellung“. Ideal, wenn ${esc(kartenName(b.Kunde) || 'der Kunde')} die Flaschen verschenkt.</p>
-      <div class="chips" style="margin:-4px 0 12px"><button type="button" onclick="App.dankeForm('${esc(id)}')">💌 Dankeskarte</button><button class="on" type="button">🏷️ Flaschenanhänger (Geschenk)</button></div>
-      <form id="frmA" onsubmit="event.preventDefault();App.anhDruck('${esc(id)}')">
-        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Wie viele je Wein?</label>
-        <div class="card" style="padding:6px 14px;margin-bottom:12px">${Object.entries(KARTEN).map(([k, c]) => `<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><span style="flex:1">${esc(c.name)}</span><input name="n_${k}" type="number" inputmode="numeric" min="0" step="1" value="${n[k] || ''}" placeholder="0" style="width:80px;margin:0;text-align:center"></div>`).join('')}</div>
-        ${field('Überschrift', inTxt('titel', 'Für dich!'))}
-        <label class="chk" style="display:flex;gap:8px;align-items:center;margin:2px 0 14px"><input type="checkbox" name="von" checked style="width:22px;height:22px;flex:none;margin:0"><span>Zeile „Von: ______“ zum Selberschreiben</span></label>
-        <p class="note">6 Anhänger pro A4-Blatt. Ausschneiden, oben lochen und mit Band an den Flaschenhals hängen. Wenig Farbe – schont die Tinte.</p>
+    const b = id ? S.snap.bestellungen.find(x => x.Bestellung_ID === id) : null; if (id && !b) return;
+    const n = {}; if (b) bestPos(b).forEach(p => { const k = karteVonPos(p); if (k) n[k] = (n[k] || 0) + (num(p.n) || 0); });
+    const start = Object.keys(n).length ? Object.entries(n).map(([k, v]) => anhZeile(k, v, '')).join('') : anhZeile(Object.keys(KARTEN)[0], 1, '');
+    openSheet(`<h2>🏷️ Flaschenanhänger</h2><p class="lead">Kleiner Gruß fürs Verschenken – ohne „Danke für die Bestellung“. Mit Namen steht oben „Für Petra!“, ohne Namen die Überschrift unten.</p>
+      ${b ? `<div class="chips" style="margin:-4px 0 12px"><button type="button" onclick="App.dankeForm('${esc(id)}')">💌 Dankeskarte</button><button class="on" type="button">🏷️ Flaschenanhänger (Geschenk)</button></div>` : ''}
+      <form id="frmA" onsubmit="event.preventDefault();App.anhDruck('${esc(id || '')}')">
+        <div style="display:grid;grid-template-columns:minmax(0,1.4fr) 64px minmax(0,1.2fr) 34px;gap:6px;font-size:12px;font-weight:600;color:#5E4B42;margin:4px 0 0"><span>Wein</span><span>Anzahl</span><span>Für (optional)</span><span></span></div>
+        <div id="anhListe" style="margin-bottom:8px">${start}</div>
+        <button type="button" class="btn sec small" style="margin:0 0 14px" onclick="App.anhPlus()">＋ Weiterer Name / Wein</button>
+        <div class="two">${field('Überschrift ohne Namen', inTxt('titel', 'Für dich!'))}${field('Mit Namen', `<select name="vorlage">${['Für {name}!', 'Für dich, {name}!', 'Frohe Weihnachten, {name}!', 'Alles Gute, {name}!', 'Prost, {name}!'].map(v => `<option value="${esc(v)}">${esc(v.replace('{name}', 'Petra'))}</option>`).join('')}</select>`)}</div>
+        ${field('Von (optional)', inTxt('vonname', '', 'leer = Zeile „Von: ____“ zum Selberschreiben'))}
+        <label class="chk" style="display:flex;gap:8px;align-items:center;margin:2px 0 10px"><input type="checkbox" name="von" checked style="width:22px;height:22px;flex:none;margin:0"><span>Von-Zeile drucken</span></label>
+        ${field('Blatt schon angefangen?', `<select name="frei">${[0, 1, 2, 3, 4, 5].map(x => `<option value="${x}">${x ? x + ' Platz' + (x > 1 ? 'e' : '') + ' oben links überspringen' : 'Neues Blatt'}</option>`).join('')}</select>`, 'für Blätter, von denen schon Anhänger abgeschnitten sind')}
+        <p class="note">6 Anhänger pro A4-Blatt. Ausschneiden, oben lochen und mit Band an den Flaschenhals hängen.</p>
         <button class="btn" type="submit">🖨️ Anhänger drucken</button>
-        <button class="btn sec" type="button" onclick="App.openBest('${esc(id)}')">Abbrechen</button></form>`);
+        <button class="btn sec" type="button" onclick="${b ? `App.openBest('${esc(id)}')` : 'App.closeSheet()'}">Abbrechen</button></form>`);
   }
   async function anhBild(items){ // 3 × 2 Anhänger auf A4 (794 × 1123)
     await karteFonts();
@@ -5369,12 +5402,15 @@ const App = (() => {
       const P = (w, sz) => `${w} ${sz}px Poppins, "Helvetica Neue", Arial, sans-serif`, DS = sz => `700 ${sz}px "Dancing Script", "Brush Script MT", cursive`;
       const wrap = (t, maxW) => { const out = []; let ln = ''; String(t).split(/\s+/).forEach(w => { const tst = ln ? ln + ' ' + w : w; if (c.measureText(tst).width > maxW && ln) { out.push(ln); ln = w; } else ln = tst; }); if (ln) out.push(ln); return out; };
       const W = 794 / 3, H = 1123 / 2;
-      items.forEach((it, i) => {
+      items.forEach((it, i) => { if (!it) return;
         const x = (i % 3) * W, y = Math.floor(i / 3) * H, cx = x + W / 2, m = 10;
         c.save(); c.strokeStyle = '#cdb8bd'; c.lineWidth = 1; c.setLineDash([4, 4]); c.strokeRect(x + m, y + m, W - 2 * m, H - 2 * m); c.setLineDash([]);
         c.strokeStyle = '#d9a8ab'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, y + 36, 9, 0, Math.PI * 2); c.stroke();
         if (logo.naturalWidth) { const lh = 104, lw = lh * logo.naturalWidth / logo.naturalHeight; c.drawImage(logo, cx - lw / 2, y + 58, lw, lh); }
-        let yy = y + 58 + 104 + 44; c.textAlign = 'center'; c.fillStyle = '#590A21'; let ts = 40; c.font = DS(ts); while (c.measureText(it.titel).width > W - 40 && ts > 24) { ts -= 2; c.font = DS(ts); } c.fillText(it.titel, cx, yy);
+        let yy = y + 58 + 104 + 44; c.textAlign = 'center'; c.fillStyle = '#590A21'; let ts = 40; c.font = DS(ts); while (c.measureText(it.titel).width > W - 40 && ts > 28) { ts -= 2; c.font = DS(ts); }
+          if (c.measureText(it.titel).width > W - 40) { const ci = it.titel.lastIndexOf(', '), sp = ci > 0 ? ci + 1 : it.titel.lastIndexOf(' ', Math.ceil(it.titel.length / 2) + 4), l1 = it.titel.slice(0, sp).trim(), l2 = it.titel.slice(sp).trim();
+            ts = 32; c.font = DS(ts); while (Math.max(c.measureText(l1).width, c.measureText(l2).width) > W - 36 && ts > 16) { ts -= 1; c.font = DS(ts); } c.fillText(l1, cx, yy - ts * 0.72); c.fillText(l2, cx, yy + ts * 0.22); }
+          else c.fillText(it.titel, cx, yy);
         yy += 34; c.font = P(700, 15); c.fillStyle = '#E35726'; const nm = it.name.toUpperCase(); if ('letterSpacing' in c) c.letterSpacing = '1.6px'; c.fillText(nm, cx, yy); if ('letterSpacing' in c) c.letterSpacing = '0px';
         yy += 12; c.fillStyle = '#E35726'; c.fillRect(cx - 18, yy, 36, 3);
         yy += 26; c.font = P(400, 12.5); c.fillStyle = '#2a0a14'; wrap(it.text, W - 56).forEach(l => { c.fillText(l, cx, yy); yy += 18.5; });
@@ -5382,7 +5418,7 @@ const App = (() => {
         if (it.tipp) { yy += 16; c.font = P(700, 11); c.fillStyle = '#E35726'; if ('letterSpacing' in c) c.letterSpacing = '1.2px'; c.fillText('UNSER SERVIERTIPP', cx, yy); if ('letterSpacing' in c) c.letterSpacing = '0px'; yy += 19;
           c.font = P(400, 12); c.fillStyle = '#2a0a14'; wrap(it.tipp, W - 64).forEach(l => { c.fillText(l, cx, yy); yy += 17.5; }); }
         if (yy < y + H - 190) { let gs = 24; c.font = DS(gs); while (c.measureText('Lass es dir schmecken!').width > W - 60 && gs > 14) { gs -= 1; c.font = DS(gs); } c.fillStyle = '#E35726'; c.fillText('Lass es dir schmecken!', cx, y + H - 172); }
-        if (it.von) { const vy = y + H - 100; c.font = P(400, 12); c.fillStyle = '#6b3a48'; c.textAlign = 'left'; c.fillText('Von:', x + 34, vy); c.strokeStyle = '#b9a0a6'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 68, vy + 2); c.lineTo(x + W - 34, vy + 2); c.stroke(); c.textAlign = 'center'; }
+        if (it.von) { const vy = y + H - 100; c.font = P(400, 12); c.fillStyle = '#6b3a48'; c.textAlign = 'left'; if (it.vonName) { c.textAlign = 'center'; let vs = 26; c.font = DS(vs); const vt = 'von ' + it.vonName; while (c.measureText(vt).width > W - 50 && vs > 16) c.font = DS(vs -= 1); c.fillStyle = '#590A21'; c.fillText(vt, cx, vy + 4); } else { c.fillText('Von:', x + 34, vy); c.strokeStyle = '#b9a0a6'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 68, vy + 2); c.lineTo(x + W - 34, vy + 2); c.stroke(); } c.textAlign = 'center'; }
         c.save(); c.beginPath(); c.rect(x + m + 1, y + m + 1, W - 2 * m - 2, H - 2 * m - 2); c.clip(); c.translate(x, y + H - 74); c.scale(W / 300, 0.55);
         c.fillStyle = '#F3DFE0'; c.fill(new Path2D('M0 70 Q80 30 160 60 T300 52 V120 H0 Z')); c.fillStyle = '#EBC5C6'; c.fill(new Path2D('M0 88 Q90 56 180 82 T300 76 V120 H0 Z')); c.restore();
         c.font = P(600, 11); c.fillStyle = '#590A21'; c.fillText('Weingut Kraft · Zornheim', cx, y + H - 34); c.fillStyle = '#6b3a48'; { let t = [kontakt().wa ? 'WhatsApp ' + kontakt().wa : '', igName() ? '@' + igName() : ''].filter(Boolean).join(' · ') || 'weingut-kraft@web.de', fs = 9.5; c.font = P(400, fs);
@@ -5396,11 +5432,13 @@ const App = (() => {
     throw new Error('Die Anhänger konnten auf diesem Gerät nicht gezeichnet werden');
   }
   async function anhDruck(id){
-    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
-    const fd = Object.fromEntries(new FormData($('#frmA')).entries()), items = [];
-    Object.keys(KARTEN).forEach(k => { const n = Math.min(60, Math.round(num(fd['n_' + k]) || 0)); const t = (KARTEN[k].fest[1].match(/\d+(–\d+)?\s*°C/) || [''])[0];
-      for (let i = 0; i < n; i++) items.push({ key: k, name: KARTEN[k].name, text: ANH_TXT[k], tipp: ANH_TIPP[k] || '', temp: t, titel: (fd.titel || 'Für dich!').trim(), von: !!fd.von }); });
-    if (!items.length) return toast('Bitte bei mindestens einem Wein eine Anzahl eintragen');
+    const b = id ? S.snap.bestellungen.find(x => x.Bestellung_ID === id) : null;
+    const fd = Object.fromEntries(new FormData($('#frmA')).entries()), items = [], vonN = (fd.vonname || '').trim();
+    for (let j = 0; j < (num(fd.frei) || 0); j++) items.push(null);
+    document.querySelectorAll('#anhListe .anhz').forEach(z => { const i = z.dataset.i, k = fd['k_' + i], n = Math.min(60, Math.round(num(fd['n_' + i]) || 0)), nm = (fd['f_' + i] || '').trim(); if (!KARTEN[k]) return;
+      const t = (KARTEN[k].fest[1].match(/\d+(–\d+)?\s*°C/) || [''])[0], titel = nm ? (fd.vorlage || 'Für {name}!').replace('{name}', nm) : (fd.titel || 'Für dich!').trim();
+      for (let x = 0; x < n; x++) items.push({ key: k, name: KARTEN[k].name, text: ANH_TXT[k], tipp: ANH_TIPP[k] || '', temp: t, titel, von: !!fd.von, vonName: vonN }); });
+    if (!items.some(Boolean)) return toast('Bitte mindestens einen Anhänger mit Anzahl eintragen');
     toast('Anhänger werden vorbereitet …');
     const seiten = []; try { for (let i = 0; i < items.length; i += 6) seiten.push(await anhBild(items.slice(i, i + 6))); } catch (e) { return toast(e.message); }
     const el = $('#printArea'); let ps = document.getElementById('pageStyle'); if (!ps) { ps = document.createElement('style'); ps.id = 'pageStyle'; document.head.appendChild(ps); }
@@ -5409,7 +5447,7 @@ const App = (() => {
     closeSheet();
     if (isIOS() || S.ui.pdfMode) {
       kSeiten = seiten.map(sb => ({ jpg: atob(sb.url.split(',')[1]), w: sb.w, h: sb.h })); el.dataset.karte = '1';
-      pdfShow('Flaschenanhaenger ' + (b.Kunde || ''));
+      pdfShow('Flaschenanhaenger' + (b && b.Kunde ? ' ' + b.Kunde : ''));
       const sh = document.querySelector('#sheet h2'); if (sh) sh.insertAdjacentHTML('afterend', `<img src="${seiten[0].url}" alt="Vorschau" style="display:block;width:45%;margin:6px auto 10px;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)">`);
       return;
     }
@@ -6101,7 +6139,7 @@ const App = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) neuCheck(); }); setInterval(neuCheck, 10 * 60 * 1000); setTimeout(neuCheck, 5000);
   }
 
-  return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung }), kasseAlle, neuLaden, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung }), kasseAlle, neuLaden, anhPlus, planMove, planDrag, _heuteAuf: v => { S.ui.heuteAuf = v; save(); }, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
