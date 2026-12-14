@@ -1993,10 +1993,11 @@ const App = (() => {
     const sortChips = sorten.length > 1 ? `<div class="chiplbl">🍇 Rebsorte</div><div class="chips">${['', ...sorten].map(v => `<button type="button" class="${(S.ui.wbSorte || '') === v ? 'on' : ''}" onclick="App.wbSorte('${esc(v)}')">${v ? esc(v) : 'Alle'}</button>`).join('')}</div>` : '';
     const ha = list.reduce((s, w) => s + (num(w.Flaeche_ha) || 0), 0);
     const stand = (S.ui.wbAnsicht || 'stand') === 'stand';
-    const standChip = `<div class="chips" style="margin-bottom:4px"><button type="button" class="${stand ? 'on' : ''}" onclick="App.wbStandView()">📋 Stand – alles auf einen Blick</button></div>`;
+    const ctl = `<div class="chips" style="margin-bottom:8px"><button type="button" class="${stand ? 'on' : ''}" onclick="App.wbStandView()">📋 Stand</button>
+      <button type="button" class="${stand ? '' : 'on'}" onclick="App.wbArbPick()">${stand ? '🛠️ Arbeit' : `<i style="background:${arbeitFarbe(A)}"></i>${esc(A)}`} ▾</button>
+      ${sorten.length > 1 ? `<button type="button" class="${S.ui.wbSorte ? 'on' : ''}" onclick="App.wbSortePick()">🍇 ${S.ui.wbSorte ? esc(S.ui.wbSorte) : 'Alle Sorten'} ▾</button>` : ''}</div>`;
     if (stand) return `${runningBanner()}${archivBanner()}<div class="section-title"><h2>Weinberge</h2>${saisonBtn()}</div>${wsw}
-      ${wbSchnell()}
-      <details class="more" style="margin:4px 0 10px"${S.ui.wbSorte ? ' open' : ''}><summary>Filtern${S.ui.wbSorte ? ': ' + esc(S.ui.wbSorte) : ''} · einzelne Arbeit ansehen</summary>${sortChips}<div class="chiplbl">Reihen-Fortschritt einer Arbeit</div>${arbeitChips('', 'wbViewArbeit')}</details>${viewWBStand(list, ha)}${leerBlock}
+      ${ctl}${viewWBStand(list, ha)}${leerBlock}
       <button class="btn sec" style="margin-top:14px" onclick="App.wbEdit()">+ Weinberg anlegen</button>`;
     let tot = 0, cov = 0; const PL = planInfo(A), fA = arbeitFarbe(A);
     const rows = list.map(w => {
@@ -2013,10 +2014,9 @@ const App = (() => {
         <div class="right">${Math.round(c.pct)} %</div></button>`;
     }).join('');
     return `${runningBanner()}${archivBanner()}<div class="section-title"><h2>Weinberge</h2>${saisonBtn()}</div>${wsw}
-      ${wbSchnell()}
-      ${sortChips}${standChip}${arbeitChips(A, 'wbViewArbeit')}
+      ${ctl}
       <div class="prog" style="margin-top:0"><span>${esc(A)} · ${list.length} Weinberg${list.length === 1 ? '' : 'e'} · ${fmtHa(ha) || '0 ha'}</span><b>${tot ? Math.round(100 * cov / tot) : 0} %</b></div>
-      ${PL.it.length ? (PL.next ? `<button class="row card" style="margin-bottom:10px;box-shadow:inset 5px 0 0 ${fA}" onclick="App.wbOpenCard('${esc(PL.next.w.Weinberg_ID)}', '${esc(A)}')"><div class="main"><div class="title">➡️ Als Nächstes: ${esc(PL.next.w.Name)}</div><div class="sub">laut Plan ${PL.nr} von ${PL.it.length}${PL.next.pct > 0 ? ' · schon ' + Math.round(PL.next.pct) + ' %' : ''}</div></div><div class="right"><small>öffnen ›</small></div></button>` : `<p class="note" style="margin:0 2px 10px">📋 Plan „${esc(A)}“ ist komplett erledigt 🎉</p>`) : ''}
+      ${PL.it.length ? `<p class="note" style="margin:-4px 2px 10px">📋 ${PL.next ? `Plan: als Nächstes <b>${esc(PL.next.w.Name)}</b> (${PL.nr} von ${PL.it.length})` : `Plan „${esc(A)}“ ist komplett erledigt 🎉`}</p>` : ''}
       <div class="card">${rows || '<div class="empty">Noch kein Weinberg angelegt.</div>'}</div>${leerBlock}
       <button class="btn sec" style="margin-top:14px" onclick="App.wbEdit()">+ Weinberg anlegen</button>`;
   }
@@ -2034,9 +2034,12 @@ const App = (() => {
       <div class="wb-mini">${umrissSVG(w)}</div><div class="main" style="flex:1;min-width:0"><div class="title">${esc(w.Name)} ${aufgBadge(wbOffen(w.Weinberg_ID))}</div>
       <div class="sub">${[w.Flurstueck ? 'Flst. ' + esc(w.Flurstueck) : '', fmtHa(num(w.Flaeche_ha)), 'unbestockt'].filter(Boolean).join(' · ')}</div></div></button>`).join('')}</div>`;
   }
-  function wbSorte(v){ S.ui.wbSorte = v; save(); render(); }
+  function wbSorte(v){ S.ui.wbSorte = v; save(); closeSheet(); render(); }
+  function wbArbPick(){ openSheet(`<h2>Welche Arbeit ansehen?</h2><p class="lead">Zeigt bei jedem Weinberg, wie weit die Arbeit ist.</p>${arbeitChips(S.ui.wbAnsicht === 'arbeit' ? (S.ui.wbViewA || '') : '', 'wbViewArbeit')}`); }
+  function wbSortePick(){ const so = [...new Set(wbList().map(w => String(w.Rebsorte || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+    openSheet(`<h2>Nach Rebsorte filtern</h2><div class="card">${['', ...so].map(v => `<button class="row" onclick="App.wbSorte('${esc(v)}')"><div class="main"><div class="title">${(S.ui.wbSorte || '') === v ? '● ' : ''}${v ? esc(v) : 'Alle Sorten'}</div></div></button>`).join('')}</div>`); }
   function bookFilter(k){ S.ui.bookFilter = k; save(); render(); }
-  function wbViewArbeit(a){ S.ui.wbViewA = a; S.ui.wbAnsicht = 'arbeit'; save(); render(); }
+  function wbViewArbeit(a){ S.ui.wbViewA = a; S.ui.wbAnsicht = 'arbeit'; save(); closeSheet(); render(); }
   function wbOpenCard(id, arb){ // Weinberg aus der Übersicht öffnen – mit der passenden Arbeit statt der zuletzt irgendwo gewählten
     const w = wbById(id); if (!w) return;
     if (!arb) { if (S.ui.wbAnsicht === 'arbeit') arb = S.ui.wbViewA;
@@ -2169,9 +2172,9 @@ const App = (() => {
   function viewWBBuch(){
     const v = S.ui.arbView || 'buch', nA = wbOffen().length, nP = new Set(planItems().map(a => a.Text)).size;
     const sw = `<div class="mapctl" style="margin-bottom:12px">${[['buch', 'Tagebuch'], ['aufg', `Aufgaben${nA ? ' (' + nA + ')' : ''}`], ['plan', `Plan${nP ? ' (' + nP + ')' : ''}`]].map(([k, t]) => `<button type="button" class="${v === k ? 'on' : ''}" onclick="App.arbView('${k}')">${t}</button>`).join('')}</div>`;
-    if (v === 'aufg') return `${runningBanner()}<div class="section-title"><h2>Arbeiten</h2></div>${sw}${viewWBAufg()}`;
-    if (v === 'plan') return `${runningBanner()}<div class="section-title"><h2>Arbeiten</h2>${saisonBtn()}</div>${sw}${planBlock() || '<p class="note">Den Plan gibt es nur für die laufende Saison.</p>'}`;
-    return viewWBTagebuch(sw);
+    if (v === 'aufg') return `${runningBanner()}<div class="section-title"><h2>Arbeiten</h2></div>${wbSchnell()}${sw}${viewWBAufg()}`;
+    if (v === 'plan') return `${runningBanner()}<div class="section-title"><h2>Arbeiten</h2>${saisonBtn()}</div>${wbSchnell()}${sw}${planBlock() || '<p class="note">Den Plan gibt es nur für die laufende Saison.</p>'}`;
+    return viewWBTagebuch(wbSchnell() + sw);
   }
   function arbView(v){ S.ui.arbView = v; save(); render(); }
   function viewWBTagebuch(sw){
@@ -2209,12 +2212,15 @@ const App = (() => {
         const c = coverage(w, a.Arbeit, sea); if (c.done || c.pct >= 99.5) return;
         out.push({ w, arbeit: a.Arbeit, pct: c.pct });
       });
-    return out;
+    // Laufender Plan, aber im aktuellen Weinberg nichts angefangen → nächsten Weinberg laut Plan vorschlagen
+    [...new Set(planItems().map(a => a.Text))].forEach(arb => { if (out.length >= 3 || out.some(x => x.arbeit === arb)) return;
+      const pi = planInfo(arb); if (pi.next && frame(pi.next.w)) out.push({ w: pi.next.w, arbeit: arb, pct: pi.next.pct || 0, plan: `Plan ${pi.nr} von ${pi.it.length}` }); });
+    return out.map(x => { if (x.plan) return x; const pi = planInfo(x.arbeit), n = pi.pos.get(x.w.Weinberg_ID); return n ? Object.assign(x, { plan: `Plan ${n} von ${pi.it.length}` }) : x; });
   }
   function wbSchnell(){
     const wt = wbWeiter();
     return `<button class="btn" style="margin:2px 0 10px" onclick="App.wbQuick()">＋ Was hast du gemacht?</button>
-      ${wt.map(x => `<button class="weiter" onclick="App.wbWeiterOpen('${esc(x.w.Weinberg_ID)}','${esc(x.arbeit)}')"><span style="font-size:22px">▶</span><span style="flex:1;min-width:0"><b>${esc(x.arbeit)} weitermachen</b><br><small>${esc(x.w.Name)}</small>
+      ${wt.map(x => `<button class="weiter" onclick="App.wbWeiterOpen('${esc(x.w.Weinberg_ID)}','${esc(x.arbeit)}')"><span style="font-size:22px">▶</span><span style="flex:1;min-width:0"><b>${esc(x.arbeit)} ${x.pct > 0 ? 'weitermachen' : 'anfangen'}</b><br><small>${esc(x.w.Name)}${x.plan ? ' · ' + x.plan : ''}</small>
         <div class="bar" style="margin-top:6px"><i style="width:${x.pct.toFixed(1)}%;background:${arbeitFarbe(x.arbeit)}"></i></div></span><span class="pc">${Math.round(x.pct)} %</span></button>`).join('')}`;
   }
   function wbWeiterOpen(id, arbeit){ wbUI.arbeit = arbeit; wbUI.marks = []; openWeinberg(id); }
@@ -5263,7 +5269,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v102';
+  const APP_V = 'keller-v104';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -6146,7 +6152,7 @@ const App = (() => {
   }
 
   return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung }), kasseAlle, neuLaden, anhPlus, planMove, planDrag, _heuteAuf: v => { S.ui.heuteAuf = v; save(); }, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
-    wbQuick, wbWeiterOpen, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
+    wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
 </script>
