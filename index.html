@@ -395,6 +395,15 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 @keyframes kDraw{to{stroke-dashoffset:0}}
 @keyframes kWig{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}75%{transform:rotate(-1.5deg)}}
 @keyframes kPuls{0%,100%{opacity:.55}50%{opacity:1}}
+.stilgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stil input{display:none}.stil span{display:flex;align-items:center;gap:8px;padding:10px 10px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-size:13.5px;line-height:1.25;cursor:pointer;min-height:48px}
+.stil span b{font-size:22px;font-weight:400}.stil input:checked+span{border-color:#590A21;background:#FBF1F3;box-shadow:0 0 0 1px #590A21 inset}
+.mini{flex:none;align-self:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+.vhs.erl .title{text-decoration:line-through;opacity:.55}.vhs.erl .sub{opacity:.7}.tick.on{background:#2F7D5B!important;border-color:#2F7D5B!important;color:#fff;font-weight:800}
+.amp{display:flex;flex:none;border-radius:999px;overflow:hidden;border:1px solid var(--line);align-self:center}.amp button{border:0;background:#fff;padding:6px 9px;font-size:12px;font-weight:600;color:var(--muted)}.amp button+button{border-left:1px solid var(--line)}
+.vrcnt{flex:none;align-self:center;border:0;background:none;text-align:right;line-height:1.1}.vrcnt b{display:block;font-size:18px}.vrcnt small{font-size:11px;color:var(--muted)}
+.suchfeld{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 12px}.suchfeld input{border:0!important;box-shadow:none!important;margin:0!important;padding:12px 0!important;background:transparent!important;flex:1;font-size:16px}
+@media (max-width:420px){.vrrow .amp button{padding:6px 7px;font-size:11.5px}}
 .chipradio span{display:inline-block;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px}
 .chipradio input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
 .wb-card .title .tbadge{vertical-align:2px}
@@ -408,6 +417,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 <header class="top">
   <button class="homebtn" onclick="App.go('home')" aria-label="Start"><img alt="Weingut Kraft" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAASC0lEQVR42u1deVhUV5Y/995XLBZrKEHccMGF1aCiRjQGxG26XdoWoh21Y9Kd7ZMkYmZMT3fb4zKjfjOaTptptTNp0+pEXBLTSfoTIqImkoiAKAKFCiVuJWIhIDIq9d6988d7t3giS4nFowq931ef5aui6tXv3PM7555z7j0IunBgjDFGCFPGKKWUql8z+PsHhg0aFBkTFhZr8PcPHB0Z9ZxOEHS9DIbevQyG3owxhhBCAAD8eaXFYq60WMxWUbTmFZ390VJTU1VgNOYaTaYiS01Nlb3freVAmn8hQggjhBkAU//w3oGBfZ8dPnz01Li4nw4dMDB8cL++Q57x9TM44jtv1dVayq9cvXC+4mLJt9nZ35wuLc0zV1VdVQsDASDKGGWMsW4pAA68RKmkBn1u4pQFCePGTR8ZHj5G7+nppf4bxhijjFHlRhH/HD7zmw+mDAAABsAAADBCuPn7G+7evXOqpORk1okT6V9kHtqtFgbBmGgpCKQ18ARjMnHU6IRX5/18aVzMyBe89Xof/l6JUonTSUvAdXRwQfLPJhgT/lp9Q8Pt7IJTRz/Z//lH3+fnZanvUwtBdKoACMaE/yA3nc5t3rRpC19PSn4nPDQ0mr9HlCTR0YA/ikAEQgR+vaSsrHDbvr0f7s/I2NVotTY2/w0uIwBOE5RSqhMEXdL06YveeHH+srBBgyLVAGgJenvCUN+L0WQq2ron7YN96ek7raJoxRhjNb05tQDUM+aF2DFT3n/t12tGhUeM5RSDABDGGIMTDkopZQCMU1R+SXHO+r98/PujuScPdZY2IEfOeoIxESVJ7GUw9F6d8vbGnyUmzncF4NsTxIHMzLSVm/+0vNJiMQuECNxWOWTCOsqf56o8O2Fy8qf/se7z2MjI5yillDHGCMakq6mmI44Dv//wwYOj5k6ZssBcVXXVaCo/q/7NXS4AgjGhlFKBEGF1ytsbV6ekbPTq0cNblCSREOJSwLdmy0RJEn28vHxnJSQk+Xp5+X2Xl3dYolQiGJPHFcJjCYCr46B+/YbsWLf+y9mTJydLlErAGBBCCHSTgTHGVFYHGhsVNf75UaMnnyg88/2tujqLQIjA1yqa2gCBEEGUJDEmLCx2z6YP0v19fJ4RJUlUu3XdcfDfWHP79q0XU5dNLzAaczkWmmkA/8LZCZOTP16zZs+TAj7XBlGSRL2np35mfMK8y+brF42m8rMd1QTSUfAXzZr16//+/codHu7unpRS2p0ox15K8vTw6DErISGp0nLTfLq0NK8jQiAdBX/Tivf/wvneVdxLRxtobhdmTJw4u6NCII8K/sz4+Hl/XvmHnRKlEkYIP4ngP+AlKVHUGRMnzi69aCouNZmKHkUIxF6VkyiVYsLCYv9nzdq9bjqduystrDpbCMAYMMbYC2PGTj2en59lrqq6au86Adm7yOofHDww86/b8/y8vf0ppfQp+A+vnjHGuLa+vibxlSWjL1+/fpHTVJv42qNiGCG8bdWqz/y8vf0lSiXHgM8AGAVgrI0HBVcyzBKlkp+3t/+2Vas+wwhhZIOwgxTEF1prUt7eNDM+fp5jXU0EgOx4uJJ3hBAWJUnsGxTU31uv9zl84sTB9uwBai+qOTM+ft5f1/77PseBr9Ci9T5Yj+8BVlMpA62mS+X/eOAIEGKmyX/iQsLgWL3yu98mfX3kyP62oqioLd4P8PPreXzX/xY94+trYIwxh1APowAIA71WCo2fr2/HRRDA/Vd/AuTeQxEcchl7gBBCt+rqLBMWvhRZXVt7szV7gFsjB8YY25C6/KMAP7+elDHHG13GABAGwET+V/1QriGdR5PGuNpCjTEa4OfXc0Pq8o8YYwy1Ntlbo57xMTGTZiUkJPGoX6fcKaMtPyhtMtAuOjiOsxISksbHxExqDUfc3OthAMxNp3NfnZKysS3JPR32uRmMMbY6JWWjm07nzgBYc68IN7filFI6N3HK/BHDho/qFOp5gganohHDho+amzhlPqWUYoRwiwJQz/53Fi/+zdPZ71gteGfx4t+0pAW4pdkf2r//sKez37FaENq//7CWtMD2hDJGBUKElIULV3Sv2c+cRgtSFi5c0XxhhrnFZoyx8TExk4aEhAx3mM/vFOCjLg9p8HXVkJCQ4eNjYibxQoWHjPCb8xekclvQPWY9ArDel9cWwLpUGzj3vzl/QWozxwchiVIpKCAgeGx09ATGGGtuqV0Pfxloa9ancH/n+yAVHlZW0V2nDRghzBhjY6OjJwQFBARLlEoIIYR5fCd5+oxF3nq9D3/BZcGnEgDCIJ7+FqSio8Du1ID16E6wHvwzsHt3ZG3ovFLPNiPLEqWSt17vkzx9xiIAOdiJeXxi8nPjZtgSDC478ykAJkCvFIP43WdKSAMBYALShZPQuHcN0Bsm+TqjmlMSx5ZjTSmlmNNP9NBhI7mquCztIASs7iZYD26R6YYq4QwqAWACrPYGNB74T5CKjyl2AWkqBI5t9NBhIzkNYQCAmLDwWNemH8XAMgBrxlaFapqBSyX5WuNdsB7eDtbD2wEa72kqBDUNxYSFx9q8oGkT4mbyUm0XzQcCIAzWI38DWlmuopiWjDMCQBik4mPQeGADgNio6XqBY8wxxwIhQkTokBEuSz8KvUhFR0AqOiqD36aRZbbkDrPe7xJvCAAgInTICIEQAfv7+gYM6NNnsEsaYG50K8vBmrVD8XBoezwAQCVA7npwm/EWgOCmTH6kqSEe0KfPYH9f3wA8NGRAmK+Xl59626fL8D5CwO7dAWvG1gdtQXtFIIIb6Oa8Byigr814a+kJMcaYr5eX39CQAWF4VET4WB4wcinwKQUABNaDW4DV3Xw4r9wS+BgDMAa6+MWAgwY2GWatWVMJdI6KCB+LgwIMwS5pdDEB8bvPgF4pbt3oPhiQAaAS6BJ+CSRsgs12dOUICjAE45ER8v4tl4l+cqNblgvi6W/tMLpgew+JjAcSGd/l4HOsR0ZEjMUIAXI1o8uqr4J4+FPFoFL7wA+bALqEXyrgYycpawSE+wQG9XNqD4g9yPnsfgM0pm8Fdr+h/UWU4vHgoIGgi18s2wiMu7y8hWPdJzCoH+5lMPR2WgEgAESIYkDluI54eDuw6qvt875ilJGhH+hmvye7m11zPEarAuhlMPTGzrn6lVeszNoI7LYFABiw+ltgzfwEpLI8O3hf5W4mvgrIQ68UhCEnC18xJji17y9ZofHL/wLw0MuupthooxV7gnOI6AAH9NHc13+k7bDOntViDbXAqq81gW+XwspVd+z+/4GY+419xrqLBnb+AByvkkaPVinHKAACEE/+HeiVEvvWCl1AQdj5ww/KXoEORysRWLM+lb0mhJyq1hQhhHClxWJ26VC0XUmaKhAPbwdbksYJZj4AQKXFYsbXqm5c6bYCUC3epLI8OTlvz8pZIwFcq7pxBTMG3RP4lhI22fuAWa4o9oA5g4IyfKq4OEd9xhq4WuUlJnYsrhQbYr0HjRnb5FqhLqwT4lifKi7OwTeqLdfBVcteQUm4gx1+PmO2OJL12C77kjedPG5UW67j/OKSnJbKpp18cy4AMEAeehBG/wSQh1fTjht7Iqkl34N04WSX2QNeCJ1fXJKDz1+qMNbduVPLMzUuMfOZEmaYvRyE8UnglvQ7OcGiGFx77IF45G/y6lpje8Azj3V37tSev1RhxDV1ddUV166Vu4wnhOU6TzmrNQhAsgLy7wW6Oe81ZbnaFILM/exeg5zK5BSmcVVExbVr5TV1ddVYlCSxuOzCGZ4qc27wZcoQxs5pymoRHQCjgNz19gtBsQe0shzE3K9l6tJo7nGMi8sunBElScQAABnHs792+qoInlgJHQ3C2DkPgqwAiNz14PazFUDCJ7YvBF5DmvN3oJeLlM+gmoWiOeYYAKDAWJJb39Bw2xFnoHXOXcv5XBw4EITJS2S6aJ7V4oE6Nw/QJb4KJHKSfalHBCDmfKlJroDvC6hvaLhdYCzJlecVxuRGdfX1wvPnTjklDak8Ht0/vQXIXd96HQ8XAqOgS1jSJASE23w/8g/WpDqOY1t4/typG9XV1wnGxHbez+EfTxx0PkOMbF6PbuYyQD4920+s8DMmGANdwhIQnv+FLTL6gBC4VgUNBCEuWZOcAceWY435+WcAAHvTD+50OhpCSJnNiwEHh6pms511B4yC8OxU0CUsaQJYPv9FNtw+PeUCLU/vhwXUifSzN/3gTgD5TAnMX7hRXX09p7DwOEIIOQUNKfH7jpeSINssJ5GTFCE0HY/zIKXRTud/yhhFCKGcwsLjnH4YY+yB6bQlbfcmp9ghqXg8uF/E45eS2GqCJoHb7OUAbp4AGINuVirgwIG2w0O02im5JW33JvV1AUA52xkh9ENBwbELly6VDgkJGd5lp2Lx4lmfnqCb8aYqxIAeW5twSBS4z/8DgCQqdaHagM9PT7lw6VLpDwUFx/g+gYc2aouSJG7etWtD1+2UlEFG7go9eHipPCEHuLKMAvLrpSrKxZrukNy8a9cGUZLEVjdqY4zxF5mH0souXz7HA0bahpblBZUw+WWZHhxdPMtXvBpWSfBAZ9nly+e+yDyU1rwQGj8QJAJAjVbr/Q937FinuRYoxbPC878AEhrbefWbGh+Fxmf/hzt2rGu0Wu9zW9DiaSlqLThzrjRfMy1Q1W8Kz051isplR87+M+dK81ua/Q8JQK0FKzdvXq6JFnCP56H6TegOByUwhBBauXnz8pZmf4snZvGTnX4oKDj2VVbWvk5tYoOJ7JF4eoNuVqpT1W8+7uA4fpWVte+HgoJjreGI25Lcik0bl1bX1t7sFCpSFknIXQ+6WanyatQJ6zcfh3qqa2tvrti0cWlbTELaWjY33L1759J188U5SmMGh6wLlCU/6uEDIFpBiEtuymah7kE9fPYvXbvm5dNGYy7vMvJIB7fyHlulJlORr5eX35ioqPGiJImPLwRkox8cEgnIy19Tnxw0OjN02549f9y6J+0Dfvhth86O5s1sAAD+sW1b9qjwiLEOPUWRB9cQ6lYzP7+kOOcnr78exz3LtoKbTw/vdubDu9VxjEtmsyl52bvTauvra/j1p7A3YQQAUFtfX5O87N1pl8xmkz3g290/gNsDc1XV1Ypr18rnTE58kTJG7TkdvLsPpb8hIxiTt9asXnwsNzezPd7vUAcNfqhfqclUVGm5aZ4xceJsyhgFxuBJFYK6417qhvWv7cvI2PWoHZXIoyYVBEKE06WleVwIXNWeNCFwzscI4dQN61/b+dVXH3eknRXpSGaHC+F8RYXx+djYRE8Pjx6OcVFdx9UkhJDa+vqapWvXvrw3PX1nR3uJPW3k5oqN3NSaYK6quvqP744dGDF02Mh+wcEDeGur7kZJvGWVQIhwsrAw+6V/+eeZxnK5gVtHwX/sXpKUMUowJrfq6ix70w/u8O6h94mNihrPG2B2F0rilIMRwtv27PnjG6v+7aXq2lqLIwKVxCE7/ZQGNlk5ORnnKyqMY6Kj43y8vHx5O1hX1QZbO15CSKXFYn533bpfbUnbvYnnTRyxFiKOLLkWCBGMpvKzBzIPpQX37NknfPDgKFsC2oVoidMN74N8IDMz7ZXf/uu8/OLiEwIhArO5//C0pfnTluZtNEKmlFKdIOiSpk9f9MaL85eFDRoUyTWGMkYxQl2+T7mlezGaTEVb96R9sC89fadVFK08HtYZFYNIiz4qAABuOp3bvGnTFr6elPxOeGhotNrA8airVsLgoPMQC79eUlZWuG3f3g/3Z2TsarRaGztr1msmAHVIm/8IgjGZOGp0wqvzfr40LmbkC956vQ+owrncnjhSIGrAEUJIHU6vb2i4nV1w6ugn+z//6Pv8vCz1fbYXSnYJAbQmCACA3oGBfecmTlmQMG7c9JHh4WP0np5eLQGnPuaL01urgTEFMJ4CbEmQDXfv3jlVUnIy68SJ9C8yD+02V1VdVWutFsBDV2W/uSAYAFO7cb0DA/s+O3z46KlxcT8dOmBg+OB+fYc84+tncMR33qqrtZRfuXrhfMXFkm+zs785XVqapwYdY4x5W1qtK8NRV3eWwAhhyhht7lMb/P0DwwYNiowJC4s1+PsHjo6Mek4nCLpeBkPvXgZDb/X6gj+vtFjMlRaL2SqK1ryisz9aamqqCozGXKPJVGSpqamy97u1HP8PdWdKpXv5T1EAAAAASUVORK5CYII="></button><div class="mode" id="modeSw"><button data-mode="keller" onclick="App.setMode('keller')">Keller</button><button data-mode="weinberg" onclick="App.setMode('weinberg')">Weinberg</button><button data-mode="verkauf" onclick="App.setMode('verkauf')">Verkauf</button></div><span style="flex:1"></span>
   <button class="pill" id="syncPill" onclick="App.syncNow(true)"><span class="dot"></span><span id="syncText">…</span></button>
+  <button class="icon-btn" aria-label="Suchen" onclick="App.sucheOpen()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
   <button class="icon-btn" aria-label="Einstellungen" onclick="App.openSettings()">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
@@ -628,7 +638,7 @@ const App = (() => {
     renderNav();
     $('#demoBanner').hidden = !S.demo;
     const v = $('#view');
-    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, dash: viewDash, mehr: viewMehr, kwz: viewMehr, wbwz: viewMehr, wbkarte: viewWbKarteTab, teile: viewTeile, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, ertrag: viewErtrag, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
+    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, dash: viewDash, reife: () => { S.ui.jgTab = 'reife'; return viewJahrgang(); }, gaer: () => { S.ui.jgTab = 'gaer'; return viewJahrgang(); }, jahrgang: viewJahrgang, vorrat: viewVorrat, teile: () => viewVorrat('Werkstatt'), mehr: viewMehr, kwz: viewMehr, wbwz: viewMehr, wbkarte: viewWbKarteTab, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, ertrag: viewErtrag, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
     const neu = render._t !== tab + '|' + mode; render._t = tab + '|' + mode;
     try { v.innerHTML = (V[tab] || viewFaesser)(); }
     catch (e) { console.error(e); v.innerHTML = `<div class="empty">Hier ist ein Fehler aufgetreten:<br><small>${esc(e.message)}</small><br><br><button class="btn sec" onclick="App.go('home')">Zur Startseite</button></div>`; }
@@ -723,7 +733,7 @@ const App = (() => {
           <div class="paisle"><span>Gang</span></div>
           <div class="pcol">${R.map(tile).join('')}${ed ? `<button class="pmove" onclick="App.planSide('R')">hierher →</button>` : ''}</div></div>
         ${eingangOben ? '' : door('Eingang')}</div>
-      <div class="btnrow" style="margin-top:12px">${ed ? `<button class="btn small" onclick="App.planSave()">✓ Fertig</button><button class="btn sec small" onclick="App.planCancel()">Abbrechen</button>`
+      <div class="btnrow" style="margin-top:12px">${ed ? `<button class="btn small" onclick="App.fassPlanSave()">✓ Fertig</button><button class="btn sec small" onclick="App.planCancel()">Abbrechen</button>`
         : `<button class="btn sec small" onclick="App.planStart()">✏️ Fässer anordnen</button><button class="btn sec small" onclick="App.planDoor()">🚪 Eingang ${eingangOben ? 'unten' : 'oben'}</button>`}</div>`;
   }
   function planTap(nr){
@@ -742,7 +752,7 @@ const App = (() => {
   function planStart(){ const s = planSeiten(); planEdit = { sel: null, L: [...s.L], R: [...s.R] }; render(); }
   function planCancel(){ planEdit = null; render(); }
   function planDoor(){ S.ui.eingangOben = !S.ui.eingangOben; save(); render(); }
-  function planSave(){
+  function fassPlanSave(){
     const upd = [];
     ['L', 'R'].forEach(s => planEdit[s].forEach((nr, i) => { const p = s + String(i + 1).padStart(2, '0'), f = fass(nr); if (f && f.Platz !== p) upd.push({ Behaelter_Nr: nr, Platz: p }); }));
     planEdit = null;
@@ -818,24 +828,23 @@ const App = (() => {
   function viewMehr(){
     const R = (on, ico, t, sub) => `<button class="row" onclick="${on}"><div class="main"><div class="title">${ico} ${t}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div></button>`;
     const allg = `<div class="grp">Allgemein</div><div class="card">
+        ${R("App.go('vorrat')", '📦', 'Vorräte & Einkaufsliste', (vrEinkauf().length ? '🛒 ' + vrEinkauf().length + ' auf der Liste · ' : '') + 'Wo liegt was? Was ist knapp?')}
         ${R('App.printMenu()', '🖨️', 'Drucken / PDF', 'Kellerbuch, Pflanzenschutz, Tagebuch, Lese, Lager, Fass-Etiketten …')}
         ${R("App.go('fristen')", '⏰', 'Fristen', 'Erntemeldung, Bestandsmeldung, TÜV & eigene Termine – ' + fristenFaellig().length + ' bald fällig')}
         ${R('App.openSettings()', '⚙️', 'Einstellungen, Sicherung & Sync', S.settings.url ? 'Verbunden mit Google-Tabelle' + (S.queue.length ? ' · ' + S.queue.length + ' Einträge warten' : '') : 'Noch nicht verbunden')}</div>`;
     if (mode === 'weinberg') return `<div class="section-title"><h2>Werkzeuge · Weinberg</h2></div>
       <div class="card">
         ${R("App.go('wbkarte')", '🛰️', 'Karte', 'Alle Weinberge auf dem Luftbild')}
+        ${R("App.jgOpen('plan')", '🗓️', 'Jahrgang & Reife', 'Was soll aus welchem Weinberg werden · Reifemessungen · Lesezeitpunkt')}
         ${R("App.go('ertrag')", '📈', 'Ertrag pro Weinberg', 'kg/ha, hl/ha und Öchsle – Jahr für Jahr')}
-        ${R("App.go('ps')", '🧴', 'Spritzmittel & Geräte', 'unten im Reiter Spritzen')}
-        ${R("App.printRun('wbaufg')", '📋', 'Aufgabenliste für Helfer', 'Gemeldete Schäden und Aufgaben drucken')}
-        ${R('App.wbEdit()', '🍇', 'Weinberg anlegen', 'Ändern direkt im Weinberg')}</div>${allg}`;
+        ${R('App.wbEdit()', '➕', 'Weinberg anlegen', 'Ändern direkt im Weinberg')}</div>${allg}`;
     return `<div class="section-title"><h2>Werkzeuge · Keller</h2></div>
       <div class="card">
+        ${R("App.jgOpen('plan')", '🗓️', 'Jahrgang & Ausbauplan', 'Checkliste je Wein · Gärverlauf · Rückblick fürs nächste Jahr')}
         ${R("App.rechner('')", '🧮', 'Rechner', 'Öchsle & Alkohol, Anreicherung, Schwefeln, Säure, Süßreserve, Dosierung, Flaschen')}
         ${R("App.go('proben')", '🍷', 'Proben', 'an Weinkommissionäre & Händler – ' + probenList().filter(p => (p.Status || 'offen') === 'offen').length + ' warten auf Rückmeldung')}
-        ${R("App.form('stoffkauf')", '📦', 'Zusatzstoff eingekauft', 'Zucker, Säure, Schwefel … mit Lieferant (Stoffkonto)')}</div>
-      <div class="grp">Stammdaten</div><div class="card">
-        ${R("App.fassEdit('')", '🛢️', 'Fass anlegen', 'Ändern und Entfernen direkt im Fass unter „⚙️ Fass bearbeiten“')}
-        ${R('App.stoffListe()', '🧴', 'Kellermittel', 'Zusatzstoffe anlegen – mit Beschreibung und Foto vom Etikett')}</div>${allg}
+        ${R('App.stoffListe()', '🧴', 'Kellermittel', 'Zusatzstoffe, Menge je hl, Einkauf eintragen (Stoffkonto)')}
+        ${R("App.fassEdit('')", '➕', 'Fass anlegen', 'Ändern und Entfernen direkt im Fass unter „⚙️ Fass bearbeiten“')}</div>${allg}
       <p class="note" style="margin-top:16px">Tipp: In Safari auf <b>Teilen → Zum Home-Bildschirm</b> tippen, dann startet die App wie eine normale App – auch ohne Netz im Keller.</p>`;
   }
   function viewWbKarteTab(){ setTimeout(initWbMap, 30); return `<div class="section-title"><h2>🛰️ Karte</h2></div>${viewWBKarte()}`; }
@@ -849,7 +858,7 @@ const App = (() => {
     const B = (k, ico, t) => `<button type="button" onclick="App.form('${k}','${esc(nr)}')">${ico} ${t}</button>`;
     const acts = w
       ? `<div class="actions main4">${A('schwefeln','🧪','Schwefeln') + A('behandlung','⚗️','Zusatz / Behandlung') + A('analyse','📋','Analyse') + A('umpumpen','🔁','Umpumpen')}</div>
-         <div class="weitere">${B('abfuellung','🍾','Abfüllen') + B('abgang','📤','Abgang') + B('zugang','📥','Zugang') + B('korrektur','✏️','Füllstand')}<button type="button" onclick="App.rechner('${esc(nr)}')">🧮 Rechner</button></div>`
+         <div class="weitere">${B('abfuellung','🍾','Abfüllen') + B('abgang','📤','Abgang') + B('zugang','📥','Zugang') + B('korrektur','✏️','Füllstand')}<button type="button" onclick="App.messForm('', 'Gaerung', '${esc(w.Weinnummer)}')">📉 Gärwert</button><button type="button" onclick="App.rechner('${esc(nr)}')">🧮 Rechner</button></div>`
       : `${fassReinBlock(f)}<div class="actions main4">${A('befuellen','🍇','Wein einlagern') + A('korrektur','✏️','Füllstand / Inhalt')}</div>`;
     openSheet(`<div class="hero" ${w ? `onclick="App.openWein('${esc(w.Weinnummer)}')" style="cursor:pointer" title="Zum Wein"` : ''}>${fassSVG(f,true)}<div><div class="nr" style="font-size:13px;color:var(--muted);font-weight:700">${esc(f.Behaelter_Nr)} · ${esc(f.Bezeichnung||'')}</div>
       <div class="big">${w ? esc(w.Bezeichnung) : '<i style="color:#A99C92">leer</i>'}</div>
@@ -925,10 +934,620 @@ const App = (() => {
       ${(al => al.length ? `<div class="log-day" style="margin-top:14px">🍾 Abfüllungen</div><div class="card">${al.map(a => `<div class="row"><div class="main"><div class="title">${fmtNum(num(a.Flaschen) || 0, 0)} × ${fmtNum(num(a.Groesse_L) || 0, 2).replace(/,?0+$/, '')} L · Los ${esc(a.Los_Nr || '–')}</div>
         <div class="sub">${fmtDate(a.Datum)} · aus ${esc(a.Behaelter_Nr || '')} ${fmtL(num(a.Liter_aus_Fass))}${num(a.Verlust_L) ? ' · Verlust ' + fmtL(num(a.Verlust_L)) : ''}${num(a.Bruch) ? ' · ' + a.Bruch + ' Bruch' : ''}${a.Alkohol_vol !== '' && a.Alkohol_vol != null ? ' · ' + fmtNum(num(a.Alkohol_vol), 1) + ' % vol' : ''}${a.Restzucker_gl !== '' && a.Restzucker_gl != null ? ' · RZ ' + fmtNum(num(a.Restzucker_gl), 1) + ' g/l' : ''}</div></div>
         <div class="right">${num(a.Kosten_je_Flasche) ? fmtEur(num(a.Kosten_je_Flasche)) + '<br><small>/Fl.</small>' : ''}</div></div>`).join('')}</div>` : '')(abfList().filter(a => a.Weinnummer === wnr).sort((x, y) => String(y.Datum).localeCompare(String(x.Datum))))}
+      ${vhWeinBlock(wnr)}
+      ${gaerBlock(wnr)}
       ${aufgBlock(wnr)}
       ${probenBlock(wnr)}
       <button class="btn sec small" style="margin-top:8px" onclick="App.printRun('weinkonto','${esc(wnr)}')">🖨️ Weinkonto drucken</button>
       <div class="log-day" style="margin-top:16px">Verlauf</div>${logRows(hist).replace(/<div class="log-day">[^<]*<\/div>/g,'')}`);
+  }
+
+  /* ---------- Messungen: Reife im Weinberg & Gärverlauf im Keller ---------- */
+  const messList = () => S.snap.messungen || (S.snap.messungen = []);
+  const mUhr = m => { const x = String(m.Uhrzeit || '').match(/(\d{1,2}):(\d{2})(?!.*\d:\d)/); return x ? x[1].padStart(2, '0') + ':' + x[2] : ''; };
+  const mZeit = m => new Date(String(m.Datum).slice(0, 10) + 'T' + (mUhr(m) || '12:00')).getTime();
+  const mNum = v => v === '' || v == null || isNaN(num(v)) ? null : num(v);
+  const MESS_FARBEN = ['#E35726', '#590A21', '#2F7D5B', '#3B6EA8', '#C58A00', '#8E44AD', '#16A085', '#B03A2E'];
+  /* Liniendiagramm: series = [{ name, color, pts: [{x, y, hohl}], dash, rechts }] */
+  function messChart(series, o){
+    o = o || {}; const W = 340, H = o.h || 170, L = 34, R = series.some(s => s.rechts) ? 34 : 10, T = 12, B = 24;
+    const all = series.flatMap(s => s.pts); if (!all.length) return '';
+    const xs = all.map(p => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs) === x0 ? x0 + 864e5 : Math.max(...xs);
+    const rng = (ps, fest) => { const v = ps.map(p => p.y).concat(fest || []); let a = Math.min(...v), b = Math.max(...v); if (a === b) { a -= 1; b += 1; } const pad = (b - a) * .1; return [a - pad, b + pad]; };
+    const yl = rng(series.filter(s => !s.rechts).flatMap(s => s.pts), [].concat(o.nullLinie ? [0] : [], o.band ? [o.band.lo, o.band.hi] : [])), yr = series.some(s => s.rechts) ? rng(series.filter(s => s.rechts).flatMap(s => s.pts)) : null;
+    const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = (y, r) => { const [a, b] = r ? yr : yl; return T + (1 - (y - a) / (b - a)) * (H - T - B); };
+    const tick = (a, b) => { const st = [.1, .2, .5, 1, 2, 5, 10, 20, 50].find(s => (b - a) / s <= 5) || 100, out = []; for (let v = Math.ceil(a / st) * st; v <= b; v += st) out.push(+v.toFixed(2)); return out; };
+    let g = '';
+    if (o.band) { const y1 = Y(o.band.hi), y2 = Y(o.band.lo); g += `<rect x="${L}" y="${y1.toFixed(1)}" width="${W - L - R}" height="${(y2 - y1).toFixed(1)}" fill="#2F7D5B" opacity=".12" rx="3"/><text x="${L + 4}" y="${(y1 + 11).toFixed(1)}" font-size="9.5" font-weight="700" fill="#2F7D5B">Ziel</text>`; }
+    tick(...yl).forEach(v => { const y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${v === 0 && o.nullLinie ? '#B9A9A0' : '#EFE6DF'}" stroke-width="${v === 0 && o.nullLinie ? 1.2 : 1}"/><text x="${L - 4}" y="${(y + 3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="#8A7A70">${fmtNum(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)}</text>`; });
+    if (yr) tick(...yr).forEach(v => { g += `<text x="${W - R + 4}" y="${(Y(v, 1) + 3.5).toFixed(1)}" font-size="10" fill="#8A9AAE">${fmtNum(v, v % 1 ? 1 : 0)}</text>`; });
+    const tage = (x1 - x0) / 864e5, lab = new Set();
+    [x0, (x0 + x1) / 2, x1].forEach((x, i) => { const d = new Date(x), s = `${d.getDate()}.${d.getMonth() + 1}.` + (tage < 3 ? ' ' + String(d.getHours()).padStart(2, '0') + ' h' : ''); if (lab.has(s)) return; lab.add(s);
+      g += `<text x="${X(x).toFixed(1)}" y="${H - 6}" font-size="10" text-anchor="${['start', 'middle', 'end'][i]}" fill="#8A7A70">${s}</text>`; });
+    series.forEach(s => { const ps = s.pts.slice().sort((a, b) => a.x - b.x); if (!ps.length) return;
+      const d = ps.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)} ${Y(p.y, s.rechts).toFixed(1)}`).join('');
+      g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.dash ? 1.6 : 2.6}" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="4 4"' : ''} class="mline"/>`;
+      if (!s.dash) ps.forEach(p => g += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.4" fill="${p.hohl ? '#fff' : s.color}" stroke="${s.color}" stroke-width="1.6"/>`);
+      const l = ps[ps.length - 1]; if (!s.dash && o.wertLabel !== false && series.filter(x => !x.dash).length === 1) g += `<text x="${Math.min(W - R - 2, X(l.x) + 0).toFixed(1)}" y="${(Y(l.y) - 8).toFixed(1)}" font-size="11" font-weight="700" text-anchor="end" fill="${s.color}">${fmtNum(l.y, l.y % 1 ? 1 : 0)}</text>`; });
+    const leg = series.length > 1 || o.legende ? `<div class="pleg-wrap" style="margin:4px 2px 0">${series.map(s => `<span class="pleg"><i style="background:${s.color}${s.dash ? ';opacity:.6' : ''}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
+    return `<svg viewBox="0 0 ${W} ${H}" class="mchart" style="display:block;width:100%;height:auto">${g}</svg>${leg}`;
+  }
+  const GESCHMACK = ['noch grün', 'sauer', 'fruchtig', 'süß', 'Kerne braun', 'Beeren weich', 'Fäulnis'];
+  const GAER_NOTIZ = ['gärt stürmisch', 'gärt ruhig', 'riecht gut', 'Böckser-Geruch', 'Hefe/Nährsalz zugegeben', 'gekühlt'];
+  const reifeVon = (wid, jahr) => messList().filter(m => m.Art === 'Reife' && m.Weinberg_ID === wid && (!jahr || String(m.Datum).slice(0, 4) === String(jahr))).sort((a, b) => mZeit(a) - mZeit(b));
+  const gaerVon = wnr => messList().filter(m => m.Art === 'Gaerung' && m.Weinnummer === wnr).sort((a, b) => mZeit(a) - mZeit(b));
+  function werteZeile(m){ return [mNum(m.Oechsle) != null ? `<b>${fmtNum(num(m.Oechsle), num(m.Oechsle) % 1 ? 1 : 0)} °Oe</b>` : '', mNum(m.Saeure_gl) != null ? `Säure ${fmtNum(num(m.Saeure_gl), 1)} g/l` : '', mNum(m.pH) != null ? `pH ${fmtNum(num(m.pH), 2)}` : '', mNum(m.Temp_C) != null ? `${fmtNum(num(m.Temp_C), 1)} °C` : ''].filter(Boolean).join(' · '); }
+  function messRow(m){ return `<button class="row" onclick="App.messForm('${esc(m.Mess_ID)}')"><div class="main"><div class="title">${werteZeile(m) || '–'}</div><div class="sub">${fmtDate(m.Datum)}${mUhr(m) ? ' ' + mUhr(m) + ' Uhr' : ''}${m.Notiz ? ' · ' + esc(m.Notiz) : ''}${m.Erfasst_von ? ' · ' + esc(m.Erfasst_von) : ''}</div></div></button>`; }
+  // Tempo: °Oe pro Tag aus den letzten beiden Messungen
+  function tempo(l){ const p = l.filter(m => mNum(m.Oechsle) != null); if (p.length < 2) return null; const a = p[p.length - 2], b = p[p.length - 1], t = (mZeit(b) - mZeit(a)) / 864e5; return t > 0.1 ? (num(b.Oechsle) - num(a.Oechsle)) / t : null; }
+  function reifeBlock(wid){
+    const jahr = new Date().getFullYear(), l = reifeVon(wid, jahr), mo = new Date().getMonth() + 1;
+    if (!l.length && (mo < 7 || mo > 10)) return '';
+    const oe = l.filter(m => mNum(m.Oechsle) != null).map(m => ({ x: mZeit(m), y: num(m.Oechsle) })), sa = l.filter(m => mNum(m.Saeure_gl) != null).map(m => ({ x: mZeit(m), y: num(m.Saeure_gl) }));
+    const tp = tempo(l);
+    const vz = vhList().filter(v => v.Weinberg_ID === wid && String(v.Jahr) === String(jahr)).map(vhZiel).find(Boolean);
+    return `<div class="log-day" style="margin-top:16px">🍇 Reife ${jahr}</div>
+      ${l.length ? `<div class="card" style="padding:10px 10px 6px">${messChart([{ name: 'Mostgewicht °Oe', color: '#E35726', pts: oe }].concat(sa.length ? [{ name: 'Säure g/l', color: '#3B6EA8', pts: sa, dash: 1, rechts: 1 }] : []), { band: vz ? { lo: vz.oe[0], hi: vz.oe[1] } : null })}
+        ${tp != null ? `<p class="note" style="margin:6px 4px 2px">${tp >= 0 ? '↗' : '↘'} ${fmtNum(Math.abs(tp * 7), 0)} °Oe pro Woche (seit der letzten Messung)</p>` : ''}</div>
+        <div class="card" style="margin-top:8px">${l.slice().reverse().slice(0, 4).map(messRow).join('')}</div>` : ''}
+      <button class="btn sec small" style="margin-top:8px" onclick="App.messForm('', 'Reife', '${esc(wid)}')">+ Reifemessung</button>`;
+  }
+  function gaerSerie(wnr){
+    const l = gaerVon(wnr), p = wein(wnr) || {}, oe = l.filter(m => mNum(m.Oechsle) != null).map(m => ({ x: mZeit(m), y: num(m.Oechsle) }));
+    if (num(p.Mostgewicht_Oe) && p.Lesedatum && oe.length && new Date(String(p.Lesedatum).slice(0, 10) + 'T08:00').getTime() < oe[0].x) oe.unshift({ x: new Date(String(p.Lesedatum).slice(0, 10) + 'T08:00').getTime(), y: num(p.Mostgewicht_Oe), hohl: 1 });
+    const te = l.filter(m => mNum(m.Temp_C) != null).map(m => ({ x: mZeit(m), y: num(m.Temp_C) }));
+    return { l, oe, te };
+  }
+  function gaerInfo(l){
+    const p = l.filter(m => mNum(m.Oechsle) != null); if (!p.length) return '';
+    const last = num(p[p.length - 1].Oechsle), tp = tempo(l), alt = (Date.now() - mZeit(p[p.length - 1])) / 864e5, out = [];
+    if (tp != null) out.push(`${tp < 0 ? '↘' : '↗'} <b>${fmtNum(Math.abs(tp), 1)} °Oe pro Tag</b> seit der letzten Messung`);
+    if (last <= 2) out.push('✓ Fast oder ganz durchgegoren – Restzucker messen lassen.');
+    else if (tp != null && tp < -0.3) out.push(`Bei diesem Tempo grob geschätzt noch <b>ca. ${Math.max(1, Math.round((last - 0) / -tp))} Tage</b> bis um 0 °Oe.`);
+    else if (tp != null && tp >= -1 && last > 10) out.push('⚠️ Die Gärung wird sehr langsam. Temperatur prüfen, evtl. Hefenährstoff – oder Weinlabor fragen.');
+    if (alt > 2.5 && last > 2) out.push(`Letzte Messung vor ${Math.round(alt)} Tagen – Zeit für einen neuen Wert.`);
+    return out.length ? `<p class="note" style="margin:6px 4px 2px;line-height:1.5">${out.join('<br>')}</p>` : '';
+  }
+  function gaerChartFor(wnr, kurz){
+    const { l, oe, te } = gaerSerie(wnr); if (!oe.length && !te.length) return '';
+    return messChart([{ name: 'Mostgewicht °Oe', color: '#590A21', pts: oe }].concat(te.length ? [{ name: 'Temperatur °C', color: '#3B6EA8', pts: te, dash: 1, rechts: 1 }] : []), { nullLinie: 1, h: kurz ? 140 : 170 }) + gaerInfo(l);
+  }
+  function gaerBlock(wnr){
+    const p = wein(wnr) || {}, l = gaerVon(wnr), lese = p.Lesedatum ? (Date.now() - new Date(String(p.Lesedatum).slice(0, 10)).getTime()) / 864e5 : null;
+    const frisch = lese != null ? lese < 150 : String(p.Jahrgang) === String(new Date().getFullYear());
+    if (!l.length && !frisch) return '';
+    return `<div class="log-day" style="margin-top:14px">📉 Gärverlauf</div>
+      ${l.length ? `<div class="card" style="padding:10px 10px 6px">${gaerChartFor(wnr)}</div><div class="card" style="margin-top:8px">${l.slice().reverse().slice(0, 4).map(messRow).join('')}${l.length > 4 ? `<button class="row" onclick="App.go('gaer')"><div class="main"><div class="sub">alle ${l.length} Werte ›</div></div></button>` : ''}</div>` : ''}
+      <button class="btn sec small" style="margin-top:8px" onclick="App.messForm('', 'Gaerung', '${esc(wnr)}')">+ Gärwert eintragen</button>`;
+  }
+  function viewGaer(){
+    const wn = [...new Set(messList().filter(m => m.Art === 'Gaerung').map(m => m.Weinnummer))].filter(w => wein(w))
+      .sort((a, b) => Math.max(...gaerVon(b).map(mZeit)) - Math.max(...gaerVon(a).map(mZeit)));
+    const aktiv = wn.filter(w => (Date.now() - Math.max(...gaerVon(w).map(mZeit))) / 864e5 < 45), alt = wn.filter(w => !aktiv.includes(w));
+    const karte = w => { const l = gaerVon(w), last = l[l.length - 1]; return `<div class="card" style="padding:12px 10px 8px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 4px"><b onclick="App.openWein('${esc(w)}')" style="cursor:pointer">${esc(weinName(w))}</b><small style="color:var(--muted)">${last.Behaelter_Nr ? esc(last.Behaelter_Nr) + ' · ' : ''}${l.length} Werte</small></div>${gaerChartFor(w, 1)}<button class="btn sec small" style="margin:8px 0 2px" onclick="App.messForm('', 'Gaerung', '${esc(w)}')">+ Gärwert</button></div>`; };
+    return `<p class="note" style="margin:0 2px 12px">Öchsle und Temperatur während der Gärung – am besten täglich zur gleichen Zeit messen. Die Werte sind nur für euch und kommen nicht ins amtliche Kellerbuch.</p>
+      <button class="btn" style="margin-bottom:14px" onclick="App.messForm('', 'Gaerung', '')">+ Gärwert eintragen</button>
+      ${aktiv.map(karte).join('') || '<div class="card"><div class="empty">Gerade gärt nichts – oder es ist noch kein Wert eingetragen.</div></div>'}
+      ${alt.length ? `<details class="more" style="margin-top:8px"><summary>Frühere Gärungen (${alt.length})</summary><div style="margin-top:10px">${alt.map(karte).join('')}</div></details>` : ''}`;
+  }
+  function viewReife(){
+    const jahre = [...new Set(messList().filter(m => m.Art === 'Reife').map(m => String(m.Datum).slice(0, 4)))].sort().reverse();
+    const jahr = vhJahrAkt(), wert = S.ui.reifeWert || 'Oechsle';
+    const WERTE = [['Oechsle', 'Mostgewicht', '°Oe'], ['Saeure_gl', 'Säure', 'g/l'], ['pH', 'pH', '']];
+    const ws = wbList().filter(w => reifeVon(w.Weinberg_ID, jahr).length);
+    const series = ws.map((w, i) => ({ name: w.Name, color: MESS_FARBEN[i % MESS_FARBEN.length], pts: reifeVon(w.Weinberg_ID, jahr).filter(m => mNum(m[wert]) != null).map(m => ({ x: mZeit(m), y: num(m[wert]) })) })).filter(s => s.pts.length);
+    const zeile = w => { const l = reifeVon(w.Weinberg_ID, jahr), m = l[l.length - 1], tp = tempo(l);
+      return `<button class="row" onclick="App.openWeinberg('${esc(w.Weinberg_ID)}')"><div class="main"><div class="title">${esc(w.Name)} <small style="color:var(--muted);font-weight:400">${esc(w.Rebsorte || '')}</small></div><div class="sub">${werteZeile(m)} · ${fmtDate(m.Datum)}${m.Notiz ? ' · ' + esc(m.Notiz) : ''}</div></div><div class="right">${tp != null ? `<small>${tp >= 0 ? '+' : '−'}${fmtNum(Math.abs(tp * 7), 0)} °Oe<br>pro Woche</small>` : ''}</div></button>`; };
+    return `      <button class="btn" style="margin-bottom:12px" onclick="App.messForm('', 'Reife', '')">+ Reifemessung eintragen</button>
+      ${series.length ? `<div class="chips" style="margin-bottom:8px">${WERTE.map(([k, t]) => `<button type="button" class="${k === wert ? 'on' : ''}" onclick="App.reifeWert('${k}')">${t}</button>`).join('')}</div>
+        <div class="card" style="padding:10px 10px 6px">${messChart(series, { legende: 1 })}</div>
+        <div class="log-day" style="margin-top:14px">Stand je Weinberg ${jahr}</div><div class="card">${ws.map(zeile).join('')}</div>`
+      : `<div class="card"><div class="empty">Noch keine Reifemessung ${esc(jahr)}.<br><small>Ab August einfach regelmäßig Öchsle, Säure und pH eintragen – dann seht ihr hier, welcher Weinberg zuerst reif ist.</small></div></div>`}`;
+  }
+  function reifeJahr(j){ S.ui.vhJahr = j; save(); render(); }
+  function reifeWert(k){ S.ui.reifeWert = k; save(); render(); }
+  function messForm(id, art, bezug){
+    const m = (id && messList().find(x => x.Mess_ID === id)) || {}; art = m.Art || art || 'Reife'; const reife = art === 'Reife';
+    const jetzt = new Date(), hhmm = String(jetzt.getHours()).padStart(2, '0') + ':' + String(jetzt.getMinutes()).padStart(2, '0');
+    let wsel = '';
+    if (reife) { const wid = m.Weinberg_ID || bezug || ''; wsel = field('Weinberg', `<select name="Weinberg_ID"><option value="">– wählen –</option>${wbList().filter(w => w.Status !== 'unbestockt').map(w => `<option value="${esc(w.Weinberg_ID)}" ${w.Weinberg_ID === wid ? 'selected' : ''}>${esc(w.Name)}${w.Rebsorte ? ' · ' + esc(w.Rebsorte) : ''}</option>`).join('')}</select>`); }
+    else { const wn = m.Weinnummer || bezug || '', liste = [...new Set(S.snap.behaelter.map(f => f.Aktuelle_Weinnummer).filter(Boolean).concat(wn ? [wn] : []))];
+      wsel = field('Wein', `<select name="Weinnummer"><option value="">– wählen –</option>${liste.map(w => `<option value="${esc(w)}" ${w === wn ? 'selected' : ''}>${esc(weinName(w))} (${esc(weinInFaessern(w).map(f => f.Behaelter_Nr).join(', ') || w)})</option>`).join('')}</select>`); }
+    const vor = !id && (reife ? reifeVon(m.Weinberg_ID || bezug) : gaerVon(m.Weinnummer || bezug)).slice(-1)[0];
+    const chips = (reife ? GESCHMACK : GAER_NOTIZ).map(k => `<button type="button" onclick="App.messChip(this)">${esc(k)}</button>`).join('');
+    openSheet(`<h2>${id ? 'Messung ändern' : reife ? '🍇 Reifemessung' : '📉 Gärwert eintragen'}</h2><p class="lead">${reife ? 'Trauben vom Weinberg – Öchsle, Säure, pH und wie sie schmecken.' : 'Wert aus dem Fass während der Gärung.'}${vor ? `<br><small>Letzter Wert: ${werteZeile(vor)} am ${fmtDate(vor.Datum)}</small>` : ''}</p>
+      <form id="frm" onsubmit="event.preventDefault();App.messSave('${esc(id || '')}', '${art}')"><p id="frmErr" class="note warn" hidden></p>
+        ${wsel}
+        <div class="two">${field('Datum', `<input name="Datum" type="date" value="${esc(String(m.Datum || today()).slice(0, 10))}">`)}${reife ? '' : field('Uhrzeit', `<input name="Uhrzeit" type="time" value="${esc(mUhr(m) || hhmm)}">`)}</div>
+        <div class="two">${field('Mostgewicht', reife ? inNum('Oechsle', mNum(m.Oechsle), 'z. B. 78') : `<input name="Oechsle" type="number" step="any" ${mNum(m.Oechsle) != null ? `value="${mNum(m.Oechsle)}"` : ''} placeholder="z. B. 45 oder -3">`, '°Oe')}${reife ? field('Säure', inNum('Saeure_gl', mNum(m.Saeure_gl), 'z. B. 9,5'), 'g/l') : field('Temperatur', inNum('Temp_C', mNum(m.Temp_C), 'z. B. 18'), '°C')}</div>
+        ${reife ? `<div class="two">${field('pH', inNum('pH', mNum(m.pH), 'z. B. 3,2'))}<div></div></div>` : ''}
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:0 2px 6px">${reife ? 'Wie schmecken sie?' : 'Notiz'}</label>
+        <div class="chips wrap" style="margin-bottom:8px">${chips}</div>
+        ${field('', `<textarea name="Notiz" rows="2" placeholder="${reife ? 'z. B. Beeren schmecken schon fruchtig, Stiele noch grün' : 'z. B. Schaum geht zurück, riecht nach Hefe'}">${esc(m.Notiz || '')}</textarea>`)}
+        <button class="btn" type="submit">Speichern</button>
+        ${id ? `<button class="btn sec" type="button" onclick="App.messDel('${esc(id)}')">🗑️ Messung löschen</button>` : ''}
+        <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
+  }
+  function messChip(b){ const ta = $('#frm').Notiz, t = b.textContent, teile = ta.value.split(',').map(x => x.trim()).filter(Boolean), i = teile.indexOf(t);
+    if (i >= 0) teile.splice(i, 1); else teile.push(t); ta.value = teile.join(', '); b.classList.toggle('on', i < 0); }
+  function messSave(id, art){
+    const fd = Object.fromEntries(new FormData($('#frm')).entries()), reife = art === 'Reife', old = (id && messList().find(x => x.Mess_ID === id)) || {};
+    const z = k => (fd[k] === '' || fd[k] == null) ? '' : num(fd[k]);
+    let w = null, p = null;
+    if (reife) { w = wbById(fd.Weinberg_ID); if (!w) return formError('Bitte den Weinberg wählen.'); }
+    else { p = wein(fd.Weinnummer); if (!p) return formError('Bitte den Wein wählen.'); }
+    if (z('Oechsle') === '' && z('Saeure_gl') === '' && z('pH') === '' && z('Temp_C') === '' && !(fd.Notiz || '').trim()) return formError('Bitte mindestens einen Wert eintragen.');
+    if (z('pH') !== '' && (z('pH') < 2 || z('pH') > 5)) return formError('pH bitte prüfen – üblich ist etwa 2,8 bis 4.');
+    const m = Object.assign({}, old, { Mess_ID: id || 'M-' + uid().slice(0, 10), Art: art, Datum: fd.Datum || today(), Uhrzeit: reife ? '' : (fd.Uhrzeit || ''),
+      Weinberg_ID: w ? w.Weinberg_ID : '', Weinberg: w ? w.Name : '', Weinnummer: p ? p.Weinnummer : '', Behaelter_Nr: p ? (weinInFaessern(p.Weinnummer)[0] || {}).Behaelter_Nr || '' : '',
+      Oechsle: z('Oechsle'), Saeure_gl: reife ? z('Saeure_gl') : '', pH: reife ? z('pH') : '', Temp_C: reife ? '' : z('Temp_C'), Notiz: (fd.Notiz || '').trim(),
+      Erfasst_am: old.Erfasst_am || new Date().toISOString(), Erfasst_von: old.Erfasst_von || S.name || '' });
+    delete m._pending;
+    queueOp({ messung: m }, reife ? 'Reifemessung gespeichert' : 'Gärwert gespeichert');
+    if (tab === 'jahrgang' || tab === 'reife' || tab === 'gaer') closeSheet(); else if (reife) openWeinberg(w.Weinberg_ID); else openWein(p.Weinnummer);
+  }
+  function messDel(id){ const m = messList().find(x => x.Mess_ID === id); if (!m) return;
+    if (Date.now() - (messDel._t || 0) > 4000) { messDel._t = Date.now(); return toast('Nochmal tippen zum Löschen'); }
+    queueOp({ del_messung: id }, 'Messung gelöscht'); if (/^(jahrgang|reife|gaer)$/.test(tab)) closeSheet(); else if (m.Art === 'Reife' && wbById(m.Weinberg_ID)) openWeinberg(m.Weinberg_ID); else if (wein(m.Weinnummer)) openWein(m.Weinnummer); else closeSheet(); }
+
+  /* =====================================================================
+     Jahrgang: Vorhaben je Weinberg – Weinstil, Zielwerte, Lesemenge, Ausbauplan, Rückblick
+     ===================================================================== */
+  const vhList = () => S.snap.vorhaben || (S.snap.vorhaben = []);
+  const STILE = [
+    { k: 'frisch', n: 'Weiß trocken & frisch', ico: '🍋', z: { oe: [76, 86], s: [8, 10], ph: [3.0, 3.2] }, v: 'weiss' },
+    { k: 'fruchtig', n: 'Weiß fruchtig / feinherb', ico: '🍑', z: { oe: [80, 90], s: [7.5, 9.5], ph: [3.0, 3.25] }, v: 'weiss_maische' },
+    { k: 'kraeftig', n: 'Weiß kräftig & gehaltvoll', ico: '🌾', z: { oe: [88, 98], s: [6.5, 8.5], ph: [3.15, 3.35] }, v: 'weiss_maische' },
+    { k: 'suess', n: 'Restsüß / lieblich', ico: '🍯', z: { oe: [85, 100], s: [8, 10], ph: [3.0, 3.25] }, v: 'suess' },
+    { k: 'rose', n: 'Rosé', ico: '🌸', z: { oe: [72, 84], s: [7, 9], ph: [3.1, 3.3] }, v: 'rose' },
+    { k: 'rot', n: 'Rotwein', ico: '🍷', z: { oe: [86, 98], s: [6, 8], ph: [3.3, 3.5] }, v: 'rot' },
+    { k: 'saft', n: 'Traubensaft', ico: '🧃', z: { oe: [70, 82], s: [7, 9], ph: [3.0, 3.3] }, v: 'saft' },
+    { k: 'eigen', n: 'Eigener Stil', ico: '✏️', z: { oe: [80, 90], s: [7, 9], ph: [3.1, 3.3] }, v: 'weiss' }];
+  const stilVon = k => STILE.find(s => s.k === k) || STILE[STILE.length - 1];
+  /* Ausbau-Vorlagen: [Tag ab Lese, Was, Hinweis, Kellerbuch-Vorgang (für Mittel & Eintrag), auf die Maische?, Sonderknopf] */
+  const VB_VOR = [[-21, 'Kellermittel prüfen & bestellen', 'Hefe, Nährsalz, Enzym, Schwefel, Bentonit – kurz vor der Lese ist vieles knapp.'],
+    [-7, 'Fass festlegen, Fass, Presse & Pumpen reinigen', ''], [-3, 'Letzte Reifemessung & Lesetermin festlegen', 'Helfer, Kisten und Presse abstimmen.', '', 0, 'reife']];
+  const VB_GAER = (t0, rot) => [[t0, 'Reinzuchthefe zugeben', 'Vorher nach Packung in warmem Wasser ansetzen.', 'Gärbeginn/Hefezugabe', rot],
+    [t0, 'Hefenährstoff zugeben', 'Damit die Hefe gut durchgärt und kein Böckser entsteht.', 'Hefenährstoffe/Gärhilfe', rot],
+    [t0 + 1, 'Gärung: täglich Öchsle & Temperatur messen', rot ? 'Rotwein darf auf der Maische wärmer gären, etwa bis 25–28 °C.' : 'Weißwein am besten kühl, etwa 15–18 °C.', '', 0, 'gaer'],
+    [t0 + 3, 'Bei etwa ⅓ Zuckerabbau: 2. Gabe Hefenährstoff', '', 'Hefenährstoffe/Gärhilfe', rot]];
+  const VB_NACH = t0 => [[t0 + 13, 'Gärende prüfen', 'Öchsle bleibt mehrere Tage gleich → Restzucker messen lassen.', '', 0, 'gaer'],
+    [t0 + 20, 'Abstich von der Vollhefe & schwefeln', '', 'Schwefelung'], [t0 + 34, 'Eiweißtest / Bentonit-Vorversuch', 'Beim Weinlabor – daraus ergibt sich die Bentonit-Menge.'],
+    [t0 + 40, 'Bentonit-Schönung', 'Menge nach Vorversuch.', 'Klärung/Schönung'], [t0 + 55, 'Vom Bentonit-Trub abziehen, SO₂ prüfen & nachschwefeln', '', 'Schwefelung'],
+    [t0 + 90, 'Analyse vor der Abfüllung', 'Alkohol, Restzucker, Säure, freie & gesamte SO₂.'], [t0 + 100, 'Filtrieren & abfüllen', '', 'Filtration']];
+  const VORLAGEN = {
+    weiss: { n: 'Weißwein, direkt gepresst', s: () => [...VB_VOR, [0, 'Trauben zügig verarbeiten, kühl halten', ''], [0, 'Maische leicht schwefeln', 'Gegen Oxidation und wilde Keime.', 'Schwefelung', 1],
+      [0, 'Pressen', ''], [0, 'Enzym in den Most', 'Damit sich der Most besser vorklärt.', 'Enzymierung'], [0, 'Vorklären: 12–24 h kühl absetzen lassen oder flotieren', ''],
+      [1, 'Vom Trub abziehen', ''], [1, 'Most messen: Öchsle & Säure – ggf. anreichern', 'Menge mit dem 🧮 Rechner, vorher bei der Weinbauverwaltung anzeigen.', 'Anreicherung'], ...VB_GAER(1), ...VB_NACH(1)] },
+    weiss_maische: { n: 'Weißwein mit Maischestandzeit', s: () => [...VB_VOR, [0, 'Maische schwefeln', 'Gegen Oxidation und wilde Keime.', 'Schwefelung', 1],
+      [0, 'Ascorbinsäure auf die Maische', 'Zusätzlicher Schutz vor Oxidation während der Standzeit.', 'Antioxidation (Ascorbinsäure)', 1], [0, 'Mazerationsenzym auf die Maische', 'Mehr Aroma und Saftausbeute.', 'Enzymierung', 1],
+      [0, 'Maischestandzeit, z. B. 4–12 h kühl', ''], [0, 'Pressen', ''], [0, 'Vorklären: 12–24 h kühl absetzen lassen oder flotieren', ''],
+      [1, 'Vom Trub abziehen', ''], [1, 'Most messen: Öchsle & Säure – ggf. anreichern', 'Menge mit dem 🧮 Rechner, vorher bei der Weinbauverwaltung anzeigen.', 'Anreicherung'], ...VB_GAER(1), ...VB_NACH(1)] },
+    rose: { n: 'Rosé', s: () => [...VB_VOR, [0, 'Maische schwefeln', '', 'Schwefelung', 1], [0, 'Maischeenzym zugeben', 'Saft trennt sich besser von der Schale – die Maische lässt sich viel leichter pressen.', 'Enzymierung', 1],
+      [0, 'Kurze Maischestandzeit, etwa 2–6 h – Farbe prüfen', ''], [0, 'Pressen', ''], [0, 'Vorklären: 12–24 h kühl absetzen lassen oder flotieren', ''],
+      [1, 'Vom Trub abziehen', ''], [1, 'Most messen: Öchsle & Säure – ggf. anreichern', '', 'Anreicherung'], ...VB_GAER(1), ...VB_NACH(1)] },
+    rot: { n: 'Rotwein, Maischegärung', s: () => [...VB_VOR, [0, 'Entrappen & mahlen', ''], [0, 'Maische schwefeln', 'Eher wenig – die Gärung soll gut starten.', 'Schwefelung', 1],
+      [0, 'Maischeenzym zugeben', 'Für Farbe, Gerbstoff und Ausbeute.', 'Enzymierung', 1], ...VB_GAER(0, 1), [1, 'Tresterhut 2–3× täglich unterstoßen', 'Sonst trocknet der Hut aus und es droht Essigstich.'],
+      [8, 'Abpressen, wenn Farbe & Gerbstoff passen', ''], [21, 'Abstich von der Hefe', ''], [25, 'Biologischer Säureabbau (BSA)? Entscheiden', 'Wenn ja: erst nach dem BSA schwefeln.'],
+      [50, 'Nach Gärende / BSA schwefeln', '', 'Schwefelung'], [120, 'Analyse vor der Abfüllung', 'Alkohol, Restzucker, Säure, SO₂.'], [130, 'Filtrieren & abfüllen', '', 'Filtration']] },
+    suess: { n: 'Restsüß (Süßreserve oder Gärstopp)', s: () => [...VB_VOR, [0, 'Maische leicht schwefeln', '', 'Schwefelung', 1], [0, 'Pressen', ''], [0, 'Enzym in den Most', '', 'Enzymierung'],
+      [0, 'Süßreserve abzweigen – oder später Gärstopp?', 'Süßreserve: einen Teil des Mosts kühl/steril lagern und später zugeben. Gärstopp: Gärung beim Ziel-Restzucker anhalten.'],
+      [0, 'Vorklären: 12–24 h kühl absetzen lassen oder flotieren', ''], [1, 'Vom Trub abziehen', ''], ...VB_GAER(1),
+      [10, 'Gärstopp, wenn der Ziel-Restzucker erreicht ist', 'Stark kühlen, schwefeln und von der Hefe ziehen – vorher mit dem Weinlabor abstimmen.', 'Schwefelung'],
+      [20, 'Abstich & schwefeln', '', 'Schwefelung'], [34, 'Eiweißtest / Bentonit-Vorversuch', ''], [40, 'Bentonit-Schönung', '', 'Klärung/Schönung'],
+      [85, 'Mit Süßreserve süßen', 'Menge mit dem 🧮 Rechner (Süßreserve & Verschnitt).', 'Süßung'], [90, 'Analyse vor der Abfüllung', ''], [100, 'Steril filtrieren & abfüllen', 'Restsüße Weine müssen sehr sauber gefiltert werden, sonst gären sie in der Flasche nach.', 'Filtration']] },
+    saft: { n: 'Traubensaft', s: () => [[-30, 'Termin beim Lohnabfüller / Pasteurisieren klären', ''], [-21, 'Enzym & Flaschen besorgen', ''], [-3, 'Letzte Reifemessung & Lesetermin', '', '', 0, 'reife'],
+      [0, 'Sofort pressen und kühl halten – darf nicht angären', ''], [0, 'Enzym in den Saft', 'Damit er sich klärt.', 'Enzymierung'], [0, 'Kühl absetzen lassen (12–24 h) oder flotieren', ''],
+      [1, 'Vom Trub abziehen', ''], [1, 'Haltbar machen: pasteurisieren & abfüllen', 'Saft wird nicht geschwefelt – haltbar nur durch Erhitzen.']] }
+  };
+  const addTage = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const kurzDat = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00'); return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
+  const vhSteps = v => jparse(v.Schritte, []);
+  const vhZiel = v => jparse(v.Ziel, null) || stilVon(v.Stil).z;
+  const vhLese = v => { const p = v.Weinnummer && wein(v.Weinnummer); return String((p && p.Lesedatum) || v.Lesedatum || '').slice(0, 10); };
+  const vhLiter = v => { const p = v.Weinnummer && wein(v.Weinnummer); if (p) { const l = inhalt(p.Weinnummer) || bestand(p.Weinnummer); if (l) return l; } return num(v.Ziel_L) || vhRest(v) || 0; };
+  const vhFaellig = (v, s) => vhLese(v) ? addTage(vhLese(v), num(s.tag) || 0) : '';
+  const vhOffen = v => vhSteps(v).filter(s => !s.done);
+  const vhFaelligJetzt = () => vhList().filter(v => v.Status !== 'fertig').flatMap(v => vhOffen(v).filter(s => vhFaellig(v, s) && vhFaellig(v, s) <= today()).map(s => ({ v, s })));
+  const vhStoffAuto = kat => { const re = BEH_PASST[kat]; if (!re) return ''; const x = S.snap.stoffe.find(y => re.test(y.Stoff || '')) || S.snap.stoffe.find(y => re.test((y.Stoff || '') + ' ' + (y.Kategorie || ''))); return x ? x.Stoff : ''; };
+  function vhMenge(v, s){
+    if (!s.kat || /Anreicherung|Süßung|Filtration/.test(s.kat)) return null;
+    const name = s.stoff || vhStoffAuto(s.kat), st = name ? stoff(name) : null, e = (st && st.Einheit) || 'g';
+    if (num(s.menge)) return { txt: `${esc(name || 'Mittel')}: <b>${fmtNum(num(s.menge), num(s.menge) % 1 ? 1 : 0)} ${esc(e)}</b>` };
+    if (!name) return { fehlt: 1, txt: 'Mittel noch nicht angelegt – unter Werkzeuge → Kellermittel' };
+    const d = num(s.dosis) || num(st && st.Dosis_je_hl), L = vhLiter(v), base = s.maische ? L / ausbeute() / 100 : L / 100;
+    if (!d) return { fehlt: 1, txt: `${esc(name)}: Menge je ${s.maische ? '100 kg Maische' : 'hl'} eintragen` };
+    if (!L) return { txt: `${esc(name)}: ${fmtNum(d, d % 1 ? 1 : 0)} ${esc(e)} je ${s.maische ? '100 kg' : 'hl'}` };
+    const m = d * base, gross = e === 'g' && m >= 1000;
+    return { txt: `${esc(name)}: ${fmtNum(d, d % 1 ? 1 : 0)} ${esc(e)}/${s.maische ? '100 kg' : 'hl'} × ${fmtNum(base, 1)} ${s.maische ? '× 100 kg' : 'hl'} = <b>${gross ? fmtNum(m / 1000, 2) + ' kg' : fmtNum(m, m < 10 ? 1 : 0) + ' ' + esc(e)}</b>` };
+  }
+  /* Wie viel lesen? – aus Erfahrung (eingetragene Lese) oder dem Kontingent */
+  const kontHlHa = () => num(einstW('kontingent')) || 105;
+  function wbReihen(w){ const f = w && frame(w); return f ? f.rows.length : num(w && w.Reihen_Anzahl) || 0; }
+  function wbErfahrung(w){
+    const a = ausbeute(), j = {}; (S.snap.lesegut || []).filter(l => l.Weinberg_ID === w.Weinberg_ID).forEach(l => { const y = String(l.Datum).slice(0, 4), kg = num(l.Menge_kg) || (num(l.Menge_L) || 0) / a; if (kg) j[y] = (j[y] || 0) + kg; });
+    const ys = Object.keys(j).sort(); return ys.length ? { kg: ys.reduce((t, y) => t + j[y], 0) / ys.length, jahre: ys } : null;
+  }
+  function leseRechner(v, w){
+    if (!w) return null; const n = wbReihen(w), ha = num(w.Flaeche_ha), a = ausbeute(); if (!n) return null;
+    const erf = wbErfahrung(w), maxL = ha ? kontHlHa() * 100 * ha : 0;
+    let kgR, src;
+    if (num(v.Kg_Reihe)) { kgR = num(v.Kg_Reihe); src = 'eure eigene Angabe'; }
+    else if (erf) { kgR = erf.kg / n; src = `Lese ${erf.jahre.join(', ')}${erf.jahre.length > 1 ? ' (Schnitt)' : ''}`; }
+    else if (maxL) { kgR = maxL / a / n; src = `Kontingent ${kontHlHa()} hl/ha – also höchstens so viel, in Wirklichkeit oft weniger`; }
+    else return null;
+    const andere = vhList().filter(x => x.Weinberg_ID === w.Weinberg_ID && String(x.Jahr) === String(v.Jahr) && x.Vorhaben_ID !== v.Vorhaben_ID);
+    const reihenVon = x => num(x.Ziel_L) ? Math.ceil(num(x.Ziel_L) / a / kgR) : 0, belegt = andere.reduce((t, x) => t + reihenVon(x), 0);
+    const L = num(v.Ziel_L) || (v.Rest ? Math.max(0, n - belegt) * kgR * a : 0), kg = L / a, r = L ? Math.min(n, Math.ceil(kg / kgR)) : 0;
+    const sumL = andere.reduce((t, x) => t + (num(x.Ziel_L) || 0), 0) + L;
+    return { n, kgR, src, L, kg, r, pct: r / n * 100, maxL, sumL, belegt, ueber: maxL && sumL > maxL, zuViel: belegt + r > n };
+  }
+  const vhRest = v => v.Rest ? (leseRechner(v, wbById(v.Weinberg_ID)) || {}).L || 0 : 0;
+  function rechnerHtml(v, w){
+    const R = leseRechner(v, w); if (!w) return '';
+    if (!R) return `<p class="note">Für „${esc(w.Name)}“ fehlen Reihen oder Fläche – unter „Weinberg verwalten“ eintragen, dann rechnet die App mit.</p>`;
+    if (!R.L) return `<p class="note">Liter eintragen (oder „Rest des Weinbergs“), dann siehst du hier, wie viele Reihen ihr lesen müsst. Gerechnet wird mit ca. ${fmtNum(R.kgR, 0)} kg je Reihe (${R.src}).</p>`;
+    return `<div class="card" style="padding:12px 14px;margin:0 0 10px;background:#FFF9F3"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:26px;color:#590A21">ca. ${R.r}</b><span>von ${R.n} Reihen lesen <small style="color:var(--muted)">(${fmtNum(R.pct, 0)} %)</small></span></div>
+      <div class="bar" style="margin:8px 0 6px"><i style="width:${Math.min(100, (R.belegt + R.r) / R.n * 100).toFixed(1)}%;background:linear-gradient(90deg,#D9C2A8 ${(R.belegt / Math.max(1, R.belegt + R.r) * 100).toFixed(0)}%,#E35726 0)"></i></div>
+      <small style="color:var(--muted);line-height:1.5;display:block">${fmtNum(R.L, 0)} L Most ≈ ${fmtNum(R.kg, 0)} kg Trauben · ca. ${fmtNum(R.kgR, 0)} kg je Reihe (${esc(R.src)})${R.belegt ? ` · ${R.belegt} Reihen sind schon für anderes verplant` : ''}</small>
+      ${R.zuViel ? `<p class="note warn" style="margin:8px 0 0">Zusammen mit den anderen Vorhaben reicht der Weinberg so nicht – Menge anpassen oder mehr Ertrag erwarten?</p>` : ''}
+      ${R.ueber ? `<p class="note warn" style="margin:8px 0 0">Zusammen ${fmtNum(R.sumL, 0)} L – das ist mehr als das Kontingent von ca. ${fmtNum(R.maxL, 0)} L für diese Fläche (${kontHlHa()} hl/ha, gilt im Schnitt für den Betrieb).</p>` : ''}</div>`;
+  }
+  /* Reife-Ampel: wie weit sind die Trauben im Vergleich zum Ziel? */
+  function vhAmpel(v){
+    const w = wbById(v.Weinberg_ID), z = vhZiel(v); if (!w || !z) return null;
+    if (v.Weinnummer) return { c: '#8A7A70', bg: '#F1ECE8', t: 'Gelesen', s: vhLese(v) ? 'am ' + fmtDate(vhLese(v)) : '' };
+    const l = reifeVon(w.Weinberg_ID, v.Jahr), m = [...l].reverse().find(x => mNum(x.Oechsle) != null);
+    if (!m) return { c: '#8A7A70', bg: '#F1ECE8', t: 'Noch keine Reifemessung', s: 'Ab August regelmäßig messen' };
+    const oe = num(m.Oechsle), sa = [...l].reverse().find(x => mNum(x.Saeure_gl) != null), s = sa ? num(sa.Saeure_gl) : null, tp = tempo(l);
+    const alter = Math.round((Date.now() - mZeit(m)) / 864e5), zt = `${fmtNum(oe, 0)} °Oe${s != null ? ' · ' + fmtNum(s, 1) + ' g/l' : ''} · Ziel ${z.oe[0]}–${z.oe[1]} °Oe${alter > 4 ? ` · Messung vom ${fmtDate(m.Datum)}` : ''}`;
+    if (l.slice(-2).some(x => /fäulnis/i.test(x.Notiz || ''))) return { c: '#A0281C', bg: '#FDECEC', t: 'Fäulnis notiert – eher früher lesen', s: zt };
+    if (oe >= z.oe[0] && oe <= z.oe[1]) return { c: '#2F7D5B', bg: '#E8F4EC', t: s != null && s < z.s[0] ? 'Im Ziel – Säure sinkt schon, zügig lesen' : 'Im Zielbereich – Lesezeit!', s: zt };
+    if (oe > z.oe[1]) return { c: '#B5651D', bg: '#FFF2E2', t: 'Über dem Ziel – bald lesen', s: zt };
+    if (s != null && s < z.s[0]) return { c: '#B5651D', bg: '#FFF2E2', t: 'Säure fällt schon unter das Ziel', s: zt + ' – nicht mehr lange warten' };
+    const ab = tp != null && tp > 0.15 ? Math.ceil((z.oe[0] - oe) / tp) : null, umIso = ab != null ? addTage(String(m.Datum).slice(0, 10), ab) : '', um = umIso ? kurzDat(umIso) : '';
+    const tage = umIso ? Math.round((new Date(umIso + 'T12:00') - new Date(today() + 'T12:00')) / 864e5) : null;
+    if (tage != null && tage <= 0) return { c: '#B5651D', bg: '#FFF6E6', t: 'Müsste jetzt im Ziel sein – neu messen', s: zt + ` · hochgerechnet ab ${um}` };
+    if (alter > 10) return { c: '#8A7A70', bg: '#F1ECE8', t: 'Letzte Messung ist schon älter – neu messen', s: zt };
+    return tage != null && tage <= 7 ? { c: '#B5651D', bg: '#FFF6E6', t: `Bald soweit – in ca. ${tage} Tagen`, s: zt + ` · um ${um} · öfter messen` }
+      : { c: '#3B6EA8', bg: '#EAF1F9', t: tage != null ? `Noch warten – ca. ${tage} Tage` : 'Noch warten', s: zt + (tage != null ? ` · um ${um} (grobe Schätzung)` : '') };
+  }
+  const ampelPill = a => a ? `<span style="display:inline-block;padding:3px 9px;border-radius:999px;background:${a.bg};color:${a.c};font-size:12.5px;font-weight:700">${esc(a.t)}</span>` : '';
+  function vhReifeChart(v){
+    const w = wbById(v.Weinberg_ID); if (!w) return ''; const l = reifeVon(w.Weinberg_ID, v.Jahr), z = vhZiel(v);
+    const oe = l.filter(m => mNum(m.Oechsle) != null).map(m => ({ x: mZeit(m), y: num(m.Oechsle) })), sa = l.filter(m => mNum(m.Saeure_gl) != null).map(m => ({ x: mZeit(m), y: num(m.Saeure_gl) }));
+    if (!oe.length) return '';
+    return messChart([{ name: 'Mostgewicht °Oe', color: '#E35726', pts: oe }].concat(sa.length ? [{ name: 'Säure g/l', color: '#3B6EA8', pts: sa, dash: 1, rechts: 1 }] : []), { band: z ? { lo: z.oe[0], hi: z.oe[1] } : null });
+  }
+  /* ---------- Ansicht „Jahrgang“ ---------- */
+  const vhJahrAkt = () => S.ui.vhJahr || String(new Date().getFullYear());
+  function viewJahrgang(){
+    const j = vhJahrAkt(), jahre = [...new Set(vhList().map(v => String(v.Jahr)).concat([String(new Date().getFullYear()), String(new Date().getFullYear() + 1)]))].sort();
+    const l = vhList().filter(v => String(v.Jahr) === j), vorj = vhList().filter(v => String(v.Jahr) === String(+j - 1));
+    const fertig = v => { const st = vhSteps(v); return v.Status === 'fertig' || (st.length && st.every(s => s.done)); };
+    const karte = v => { const st = vhSteps(v), dn = st.filter(s => s.done).length, nx = vhOffen(v)[0], a = vhAmpel(v), stl = stilVon(v.Stil), w = wbById(v.Weinberg_ID), R = !v.Weinnummer && leseRechner(v, w);
+      const fae = nx && vhFaellig(v, nx), spaet = fae && fae < today();
+      return `<button class="row vhk" onclick="App.vhOpen('${esc(v.Vorhaben_ID)}')"><span style="font-size:26px">${stl.ico}</span><div class="main"><div class="title">${esc(v.Bezeichnung || stl.n)}</div>
+        <div class="sub">${[w ? esc(w.Name) : '', v.Weinnummer ? '🍷 ' + esc(weinName(v.Weinnummer)) : '', vhLiter(v) ? fmtNum(vhLiter(v), 0) + ' L' : '', R && R.r ? 'ca. ' + R.r + ' Reihen' : ''].filter(Boolean).join(' · ')}</div>
+        ${!v.Weinnummer && a ? `<div style="margin-top:5px">${ampelPill(a)}</div>` : ''}
+        ${st.length ? `<div class="bar" style="margin-top:7px"><i style="width:${(dn / st.length * 100).toFixed(1)}%;background:#2F7D5B"></i></div><div class="sub" style="margin-top:3px">${dn} von ${st.length} Schritten${nx ? ` · als Nächstes: <span style="${spaet ? 'color:#A0281C;font-weight:600' : ''}">${esc(nx.t)}${fae ? ' (' + kurzDat(fae) + ')' : ''}</span>` : ' · alles erledigt ✓'}</div>` : ''}</div></button>`; };
+    const offen = l.filter(v => !fertig(v)), fe = l.filter(fertig);
+    const T = S.ui.jgTab || 'plan', gaerAktiv = messList().some(m => m.Art === 'Gaerung' && (Date.now() - mZeit(m)) / 864e5 < 45);
+    const kopf = `<div class="section-title"><h2>🗓️ Jahrgang ${esc(j)}</h2></div>
+      <div class="seg" style="margin-bottom:10px">${[['plan', '📋 Vorhaben'], ['reife', '🍇 Reife'], ['gaer', '📉 Gärung' + (gaerAktiv ? ' •' : '')]].map(([k, t]) => `<button type="button" class="${k === T ? 'on' : ''}" onclick="App.jgTab('${k}')">${t}</button>`).join('')}</div>
+      ${T !== 'gaer' ? `<div class="chips" style="margin-bottom:10px">${jahre.map(y => `<button type="button" class="${y === j ? 'on' : ''}" onclick="App.vhJahr('${y}')">${y}</button>`).join('')}</div>` : ''}`;
+    if (T === 'reife') return kopf + viewReife();
+    if (T === 'gaer') return kopf + viewGaer();
+    return `${kopf}
+      <p class="note" style="margin:0 2px 12px">Pro Weinberg festlegen, was daraus werden soll – die App zeigt, wann die Trauben reif sind, wie viele Reihen ihr lesen müsst, und erstellt einen Ausbauplan zum Abhaken.</p>
+      <button class="btn" style="margin-bottom:12px" onclick="App.vhForm('', '')">＋ Vorhaben planen</button>
+      ${!l.length && vorj.length ? `<div class="card" style="padding:12px 14px;margin-bottom:12px;background:#FFF9F3"><b>Wie letztes Jahr?</b><p class="note" style="margin:4px 0 8px">${vorj.length} Vorhaben aus ${+j - 1} mit allen Schritten, Mengen und euren Notizen übernehmen.</p><button class="btn sec small" style="margin:0" onclick="App.vhAlleUebernehmen('${+j - 1}')">↻ Aus ${+j - 1} übernehmen</button></div>` : ''}
+      ${offen.length ? `<div class="card">${offen.map(karte).join('')}</div>` : l.length ? '' : '<div class="card"><div class="empty">Noch nichts geplant für ' + esc(j) + '.</div></div>'}
+      ${fe.length ? `<div class="log-day" style="margin-top:16px">Abgeschlossen</div><div class="card">${fe.map(karte).join('')}</div>` : ''}
+      <p class="note" style="margin-top:14px">Kontingent für die Rechnung: <b>${kontHlHa()} hl/ha</b> <a href="#" onclick="event.preventDefault();App.vhKontingent()">ändern</a></p>`;
+  }
+  function vhJahr(y){ S.ui.vhJahr = y; save(); render(); }
+  function jgTab(k){ S.ui.jgTab = k; save(); render(); }
+  function vhKontingent(){ const x = prompt('Kontingent / Hektarhöchstertrag in hl je ha:', kontHlHa()); if (x == null) return; const n = num(String(x).replace(',', '.')); if (!n || n < 20 || n > 300) return toast('Bitte eine Zahl zwischen 20 und 300');
+    queueOp({ einst: { Schluessel: 'kontingent', Wert: String(n), Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' } }, 'Kontingent gespeichert'); }
+  /* ---------- Vorhaben anlegen / ändern ---------- */
+  function vhForm(id, wid){
+    const v = (id && vhList().find(x => x.Vorhaben_ID === id)) || { Weinberg_ID: wid || '', Stil: '', Jahr: vhJahrAkt() }, z = vhZiel(v) || STILE[0].z, w0 = wbById(v.Weinberg_ID);
+    const zIn = (k, i, ph) => `<input name="z_${k}${i}" type="number" inputmode="decimal" step="any" value="${z[k][i]}" placeholder="${ph}">`;
+    openSheet(`<h2>${id ? 'Vorhaben ändern' : '🗓️ Vorhaben planen'}</h2><p class="lead">Was soll aus dem Weinberg werden? Ihr könnt aus einem Weinberg auch mehreres machen – dann einfach ein zweites Vorhaben anlegen.</p>
+      <form id="frm" onsubmit="event.preventDefault();App.vhSave('${esc(id || '')}')" oninput="App.vhCalc()" onchange="App.vhCalc()"><p id="frmErr" class="note warn" hidden></p>
+        <div class="two">${field('Weinberg', `<select name="Weinberg_ID"><option value="">– ohne / zugekauft –</option>${wbList().filter(w => w.Status !== 'unbestockt').map(w => `<option value="${esc(w.Weinberg_ID)}" ${w.Weinberg_ID === v.Weinberg_ID ? 'selected' : ''}>${esc(w.Name)}${w.Rebsorte ? ' · ' + esc(w.Rebsorte) : ''}</option>`).join('')}</select>`)}${field('Jahrgang', `<input name="Jahr" type="number" inputmode="numeric" value="${esc(v.Jahr || vhJahrAkt())}">`)}</div>
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:0 2px 6px">Was soll es werden?</label>
+        <div class="stilgrid">${STILE.map(s => `<label class="stil"><input type="radio" name="Stil" value="${s.k}" ${s.k === (v.Stil || '') ? 'checked' : ''} onchange="App.vhStilWahl('${s.k}')"><span><b>${s.ico}</b>${esc(s.n)}</span></label>`).join('')}</div>
+        ${field('Name', inTxt('Bezeichnung', v.Bezeichnung, 'z. B. Grauburgunder Traubensaft'))}
+        <div class="two">${field('Wie viel?', inNum('Ziel_L', num(v.Ziel_L) || null, 'z. B. 1000'), 'Liter')}${field('Geplanter Lesetag', `<input name="Lesedatum" type="date" value="${esc(String(v.Lesedatum || '').slice(0, 10))}">`, '(optional)')}</div>
+        <label class="gpsopt" style="margin-top:-4px"><input type="checkbox" name="Rest" ${v.Rest ? 'checked' : ''}><span>Den <b>Rest des Weinbergs</b> dafür nehmen<br><small style="font-weight:400;color:var(--muted)">statt einer festen Literzahl – z. B. wenn aus ein paar Reihen Saft wird und der Rest Wein</small></span></label>
+        <div id="vhCalc"></div>
+        <details class="more" style="margin:6px 0 12px"><summary>Zielwerte & Ausbau-Vorlage</summary>
+          <p class="note" style="margin:8px 0">Startwerte je Stil – nur eine grobe Richtung. Am besten einmal mit dem Weinlabor abstimmen und hier anpassen.</p>
+          <div class="two">${field('Öchsle von', zIn('oe', 0, ''))}${field('bis', zIn('oe', 1, ''), '°Oe')}</div>
+          <div class="two">${field('Säure von', zIn('s', 0, ''))}${field('bis', zIn('s', 1, ''), 'g/l')}</div>
+          <div class="two">${field('pH von', zIn('ph', 0, ''))}${field('bis', zIn('ph', 1, ''))}</div>
+          ${field('Ausbauplan nach Vorlage', `<select name="Vorlage">${Object.entries(VORLAGEN).map(([k, x]) => `<option value="${k}" ${k === (v.Vorlage || stilVon(v.Stil || 'frisch').v) ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select>`)}
+          ${field('Erfahrung: kg je Reihe', inNum('Kg_Reihe', num(v.Kg_Reihe) || null, 'sonst aus der Lese gerechnet'), '(optional)')}</details>
+        <button class="btn" type="submit">${id ? 'Speichern' : 'Vorhaben anlegen'}</button>
+        ${id ? `<button class="btn sec" type="button" onclick="App.vhDel('${esc(id)}', this)">🗑️ Vorhaben löschen</button>` : ''}
+        <button class="btn sec" type="button" onclick="${id ? `App.vhOpen('${esc(id)}')` : 'App.closeSheet()'}">Abbrechen</button></form>`);
+    vhCalc();
+  }
+  function vhFd(){ const fd = Object.fromEntries(new FormData($('#frm')).entries()); fd.Rest = !!$('#frm [name=Rest]').checked; return fd; }
+  function vhStilWahl(k){
+    const s = stilVon(k), fm = $('#frm'); if (!fm) return;
+    ['oe', 's', 'ph'].forEach(x => [0, 1].forEach(i => { const el = fm['z_' + x + i]; if (el) el.value = s.z[x][i]; }));
+    fm.Vorlage.value = s.v; const w = wbById(fm.Weinberg_ID.value);
+    if (!fm.Bezeichnung.dataset.manuell) fm.Bezeichnung.value = [w && w.Rebsorte, k === 'saft' ? 'Traubensaft' : k === 'rose' ? 'Rosé' : k === 'eigen' ? '' : s.n.replace(/^Weiß /, '')].filter(Boolean).join(' ');
+    vhCalc();
+  }
+  function vhCalc(){
+    const fm = $('#frm'), box = $('#vhCalc'); if (!fm || !box) return;
+    if (document.activeElement === fm.Bezeichnung) fm.Bezeichnung.dataset.manuell = 1;
+    const fd = vhFd(), w = wbById(fd.Weinberg_ID); if (fd.Rest && fm.Ziel_L.value) fm.Ziel_L.value = '';
+    const id = (fm.getAttribute('onsubmit').match(/vhSave\('([^']*)'/) || [])[1] || '';
+    box.innerHTML = w ? rechnerHtml({ Vorhaben_ID: id, Jahr: fd.Jahr, Ziel_L: num(fd.Ziel_L), Rest: fd.Rest, Kg_Reihe: num(fd.Kg_Reihe) }, w) : '';
+  }
+  function vhSave(id){
+    const fd = vhFd(), old = (id && vhList().find(x => x.Vorhaben_ID === id)) || {}, w = wbById(fd.Weinberg_ID);
+    if (!fd.Stil) return formError('Bitte wählen, was es werden soll.');
+    if (!num(fd.Jahr) || num(fd.Jahr) < 2020 || num(fd.Jahr) > 2100) return formError('Bitte den Jahrgang prüfen.');
+    const zz = k => [num(fd['z_' + k + '0']), num(fd['z_' + k + '1'])].sort((a, b) => a - b), ziel = { oe: zz('oe'), s: zz('s'), ph: zz('ph') };
+    let st = vhSteps(old);
+    if (!st.length || (old.Vorlage !== fd.Vorlage && !st.some(s => s.done))) st = VORLAGEN[fd.Vorlage].s().map((x, i) => ({ id: 's' + i + uid().slice(0, 4), tag: x[0], t: x[1], info: x[2] || '', kat: x[3] || '', maische: x[4] ? 1 : 0, knopf: x[5] || '' }));
+    const v = Object.assign({}, old, { Vorhaben_ID: id || 'V-' + uid().slice(0, 10), Jahr: num(fd.Jahr), Weinberg_ID: w ? w.Weinberg_ID : '', Weinberg: w ? w.Name : '', Bezeichnung: (fd.Bezeichnung || '').trim() || stilVon(fd.Stil).n,
+      Stil: fd.Stil, Vorlage: fd.Vorlage, Ziel_L: fd.Rest ? '' : num(fd.Ziel_L) || '', Rest: fd.Rest ? 'ja' : '', Kg_Reihe: num(fd.Kg_Reihe) || '', Ziel: JSON.stringify(ziel), Lesedatum: fd.Lesedatum || '',
+      Schritte: JSON.stringify(st), Status: old.Status || 'geplant', Erstellt_am: old.Erstellt_am || new Date().toISOString(), Erfasst_von: old.Erfasst_von || S.name || '' });
+    delete v._pending; S.ui.vhJahr = String(v.Jahr);
+    queueOp({ vorhaben: v }, id ? 'Vorhaben gespeichert' : 'Vorhaben angelegt – Ausbauplan erstellt'); vhOpen(v.Vorhaben_ID);
+  }
+  function vhDel(id, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen? Nochmal tippen'; btn.classList.add('danger'); return; } closeSheet(); queueOp({ del_vorhaben: id }, 'Vorhaben gelöscht'); }
+  function vhPut(v, msg, nochmal){ const u = Object.assign({}, v); delete u._pending; if (Array.isArray(u.Schritte)) u.Schritte = JSON.stringify(u.Schritte); queueOp({ vorhaben: u }, msg); if (nochmal !== false && $('#sheet').classList.contains('on')) vhOpen(u.Vorhaben_ID); }
+  /* ---------- Ein Vorhaben ansehen: Reife, Menge, Ausbauplan, Rückblick ---------- */
+  function vhSchrittRow(v, s){
+    const fae = vhFaellig(v, s), spaet = !s.done && fae && fae < today(), heute = !s.done && fae === today(), m = vhMenge(v, s), fs = v.Weinnummer && weinInFaessern(v.Weinnummer)[0];
+    const tagTxt = s.tag < 0 ? `${-s.tag} Tage vor der Lese` : s.tag == 0 ? 'Lesetag' : `Tag ${s.tag}`;
+    const knopf = s.knopf === 'gaer' && v.Weinnummer && !s.done ? `<button type="button" class="mini" onclick="event.stopPropagation();App.messForm('', 'Gaerung', '${esc(v.Weinnummer)}')">📉 Wert</button>`
+      : s.knopf === 'reife' && v.Weinberg_ID && !s.done ? `<button type="button" class="mini" onclick="event.stopPropagation();App.messForm('', 'Reife', '${esc(v.Weinberg_ID)}')">🍇 Messen</button>`
+      : s.kat && fs && !s.kb && !s.done ? `<button type="button" class="mini" onclick="event.stopPropagation();App.vhKb('${esc(v.Vorhaben_ID)}', '${esc(s.id)}')">📖 Kellerbuch</button>` : '';
+    return `<div class="row todo vhs${s.done ? ' erl' : ''}"><button class="tick${s.done ? ' on' : ''}" title="erledigt" onclick="App.vhTick('${esc(v.Vorhaben_ID)}', '${esc(s.id)}')">${s.done ? '✓' : ''}</button>
+      <div class="main" onclick="App.vhStep('${esc(v.Vorhaben_ID)}', '${esc(s.id)}')"><div class="title">${esc(s.t)}</div>
+        <div class="sub"><span style="${spaet ? 'color:#A0281C;font-weight:600' : heute ? 'color:#B5651D;font-weight:600' : ''}">${fae ? kurzDat(fae) + ' · ' : ''}${tagTxt}${heute ? ' · heute' : spaet ? ' · überfällig' : ''}</span>${s.done ? ` · ✓ ${fmtDate(s.done)}${s.von ? ' ' + esc(s.von) : ''}${s.kb ? ' · im Kellerbuch' : ''}` : ''}</div>
+        ${m && !s.done ? `<div class="sub" style="${m.fehlt ? 'color:#B5651D' : 'color:var(--ink)'}">🧪 ${m.txt}</div>` : ''}${s.notiz ? `<div class="sub">📝 ${esc(s.notiz)}</div>` : ''}</div>${knopf}</div>`;
+  }
+  const PHASEN = [['Vor der Lese', s => s.tag < 0], ['Lesetag', s => s.tag == 0], ['Die ersten Tage', s => s.tag > 0 && s.tag <= 3], ['Gärung', s => s.tag > 3 && s.tag <= 15], ['Nach der Gärung', s => s.tag > 15 && s.tag <= 60], ['Bis zur Abfüllung', s => s.tag > 60]];
+  function vhOpen(id){
+    const v = vhList().find(x => x.Vorhaben_ID === id); if (!v) return closeSheet();
+    const stl = stilVon(v.Stil), w = wbById(v.Weinberg_ID), st = vhSteps(v).sort((a, b) => a.tag - b.tag), dn = st.filter(s => s.done).length, a = vhAmpel(v), z = vhZiel(v), lese = vhLese(v);
+    const vorj = v.Vorjahr_ID && vhList().find(x => x.Vorhaben_ID === v.Vorjahr_ID), alt = lese && st.some(s => !s.done && vhFaellig(v, s) < today());
+    const weine = S.snap.partien.filter(p => p.Status !== 'archiviert').sort((p, q) => (String(q.Jahrgang) === String(v.Jahr)) - (String(p.Jahrgang) === String(v.Jahr)) || String(q.Weinnummer).localeCompare(String(p.Weinnummer)));
+    const gruppen = PHASEN.map(([n, f]) => { const l = st.filter(f); return l.length ? `<div class="log-day" style="margin-top:12px">${n}</div><div class="card">${l.map(s => vhSchrittRow(v, s)).join('')}</div>` : ''; }).join('');
+    openSheet(`<div style="display:flex;gap:12px;align-items:center"><span style="font-size:34px">${stl.ico}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(v.Bezeichnung || stl.n)}</h2><p class="lead" style="margin:2px 0 0">${[esc(stl.n), w ? esc(w.Name) : 'ohne Weinberg', 'Jahrgang ' + esc(v.Jahr)].join(' · ')}</p></div></div>
+      ${vorj && (vorj.Besser || vorj.Rueckblick) ? `<div class="card" style="padding:12px 14px;margin:12px 0 0;background:#FFF8E6;border-color:#F0D49A"><b>📝 Letztes Jahr notiert</b>${vorj.Rueckblick ? `<p style="margin:6px 0 0">${esc(vorj.Rueckblick)}</p>` : ''}${vorj.Besser ? `<p style="margin:6px 0 0"><b>Diesmal anders:</b> ${esc(vorj.Besser)}</p>` : ''}</div>` : ''}
+      ${w && !v.Weinnummer ? `<div class="log-day" style="margin-top:16px">🍇 Reife & Lesezeitpunkt</div>
+        ${a ? `<div class="card" style="padding:12px 14px;background:${a.bg};border-color:transparent"><b style="color:${a.c};font-size:16px">${esc(a.t)}</b><div class="sub" style="margin-top:3px">${esc(a.s)}</div></div>` : ''}
+        ${vhReifeChart(v) ? `<div class="card" style="padding:10px 10px 6px;margin-top:8px">${vhReifeChart(v)}</div>` : ''}
+        <div class="btnrow" style="margin-top:8px"><button class="btn sec small" style="margin:0" onclick="App.messForm('', 'Reife', '${esc(w.Weinberg_ID)}')">+ Reifemessung</button></div>
+        <p class="note" style="margin-top:6px">Ziel: ${z.oe[0]}–${z.oe[1]} °Oe · Säure ${fmtNum(z.s[0], 1)}–${fmtNum(z.s[1], 1)} g/l · pH ${fmtNum(z.ph[0], 2)}–${fmtNum(z.ph[1], 2)}. Die Zahlen sind nur ein Teil – probiert die Trauben (Kerne braun, Beeren weich?) und schaut aufs Wetter.</p>
+        <div class="log-day" style="margin-top:16px">🧺 Wie viel lesen?</div>${rechnerHtml(v, w)}` : ''}
+      <div class="log-day" style="margin-top:16px">🍷 Wein im Keller</div>
+      ${v.Weinnummer && wein(v.Weinnummer) ? `<button class="row card" style="margin-bottom:0" onclick="App.openWein('${esc(v.Weinnummer)}')"><div class="main"><div class="title">${esc(weinName(v.Weinnummer))}</div><div class="sub">${esc(weinInFaessern(v.Weinnummer).map(f => f.Behaelter_Nr).join(', ') || v.Weinnummer)} · ${fmtL(vhLiter(v))}${lese ? ' · gelesen ' + fmtDate(lese) : ''}</div></div><div class="right"><small>öffnen ›</small></div></button>
+        <p class="note" style="margin:6px 2px 0"><a href="#" onclick="event.preventDefault();App.vhWein('${esc(id)}', '')">Zuordnung lösen</a></p>`
+      : `<p class="note" style="margin:0 2px 8px">Nach der Lese den Wein hier zuordnen – dann rechnet der Plan mit den echten Litern und kennt das Fass.</p>${weine.length ? field('', `<select onchange="App.vhWein('${esc(id)}', this.value)"><option value="">– Wein zuordnen –</option>${weine.map(p => `<option value="${esc(p.Weinnummer)}">${esc(p.Weinnummer)} · ${esc(p.Bezeichnung)}</option>`).join('')}</select>`) : ''}`}
+      <div class="log-day" style="margin-top:18px;display:flex;justify-content:space-between;align-items:baseline"><span>📋 Ausbauplan</span><small style="font-weight:400">${dn} von ${st.length} erledigt</small></div>
+      <div class="bar" style="margin:4px 2px 8px"><i style="width:${st.length ? (dn / st.length * 100).toFixed(1) : 0}%;background:#2F7D5B"></i></div>
+      <div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px"><span>📅 Lesetag</span><input type="date" value="${esc(lese)}" ${v.Weinnummer && wein(v.Weinnummer) && wein(v.Weinnummer).Lesedatum ? 'disabled title="kommt vom Wein"' : ''} onchange="App.vhLesetag('${esc(id)}', this.value)" style="flex:1;margin:0">${lese ? '' : '<small style="color:var(--muted)">eintragen, dann bekommt jeder Schritt ein Datum</small>'}</div>
+      ${alt ? `<button class="btn sec small" style="margin-top:8px" onclick="App.vhBisHeute('${esc(id)}')">✓ Alles bis heute als erledigt abhaken</button>` : ''}
+      ${gruppen || '<div class="card"><div class="empty">Noch keine Schritte.</div></div>'}
+      <button class="btn sec small" style="margin-top:8px" onclick="App.vhStep('${esc(id)}', '')">＋ Eigenen Schritt hinzufügen</button>
+      <p class="note" style="margin-top:6px">Mengen sind Vorschläge aus euren Angaben je hl – mit dem Weinlabor abstimmen und beim Schritt anpassen. Abhaken trägt nichts ins Kellerbuch ein; dafür gibt es den Knopf 📖 Kellerbuch.</p>
+      <div class="log-day" style="margin-top:18px">📝 Rückblick – für nächstes Jahr</div>
+      <form id="frmRb" onsubmit="event.preventDefault();App.vhRueckblick('${esc(id)}')">
+        ${field('Wie ist er geworden?', `<textarea name="Rueckblick" rows="3" placeholder="z. B. schön fruchtig, etwas wenig Säure, Gärung lief sauber in 12 Tagen">${esc(v.Rueckblick || '')}</textarea>`)}
+        ${field('Was machen wir nächstes Jahr anders?', `<textarea name="Besser" rows="3" placeholder="z. B. 1 Woche früher lesen, mehr Enzym auf die Maische, kühler vergären">${esc(v.Besser || '')}</textarea>`)}
+        <button class="btn sec small" type="submit">💾 Notiz speichern</button></form>
+      <div class="btnrow" style="margin-top:8px"><button class="btn sec small" style="margin:0" onclick="App.vhDruck('${esc(id)}')">🖨️ Rückblick als PDF</button><button class="btn sec small" style="margin:0" onclick="App.vhNaechstes('${esc(id)}')">↻ Für ${+v.Jahr + 1} übernehmen</button></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn sec small" style="margin:0" onclick="App.vhForm('${esc(id)}')">✏️ Vorhaben ändern</button>${v.Status !== 'fertig' ? `<button class="btn sec small" style="margin:0" onclick="App.vhFertig('${esc(id)}', 1)">🏁 Abschließen</button>` : `<button class="btn sec small" style="margin:0" onclick="App.vhFertig('${esc(id)}', 0)">Wieder öffnen</button>`}</div>`);
+  }
+  function vhStepsSet(id, fn, msg){ const v = vhList().find(x => x.Vorhaben_ID === id); if (!v) return; const st = vhSteps(v); fn(st, v); vhPut(Object.assign({}, v, { Schritte: st }), msg); }
+  function vhTick(id, sid){ vhStepsSet(id, st => { const s = st.find(x => x.id === sid); if (!s) return; if (s.done) { s.done = ''; s.von = ''; s.kb = ''; } else { s.done = today(); s.von = S.name || ''; } }, 'Plan aktualisiert'); }
+  function vhLesetag(id, d){ const v = vhList().find(x => x.Vorhaben_ID === id); if (v) vhPut(Object.assign({}, v, { Lesedatum: d }), d ? 'Lesetag gespeichert' : 'Lesetag entfernt'); }
+  function vhBisHeute(id){ const v = vhList().find(x => x.Vorhaben_ID === id); if (!v) return; vhStepsSet(id, st => st.forEach(s => { const f = vhFaellig(v, s); if (!s.done && f && f < today()) { s.done = f; s.von = S.name || ''; } }), 'Abgehakt'); }
+  function vhFertig(id, an){ const v = vhList().find(x => x.Vorhaben_ID === id); if (v) vhPut(Object.assign({}, v, { Status: an ? 'fertig' : 'geplant' }), an ? 'Vorhaben abgeschlossen' : 'Wieder geöffnet'); }
+  function vhWein(id, wnr){ const v = vhList().find(x => x.Vorhaben_ID === id), p = wnr && wein(wnr); if (!v) return;
+    vhPut(Object.assign({}, v, { Weinnummer: wnr || '', Status: wnr ? 'gelesen' : 'geplant', Lesedatum: (p && p.Lesedatum ? String(p.Lesedatum).slice(0, 10) : v.Lesedatum) || '' }), wnr ? 'Wein zugeordnet' : 'Zuordnung gelöst'); }
+  function vhRueckblick(id){ const v = vhList().find(x => x.Vorhaben_ID === id), fd = Object.fromEntries(new FormData($('#frmRb')).entries()); if (v) vhPut(Object.assign({}, v, { Rueckblick: fd.Rueckblick.trim(), Besser: fd.Besser.trim() }), 'Notiz gespeichert'); }
+  function vhStep(id, sid){
+    const v = vhList().find(x => x.Vorhaben_ID === id); if (!v) return; const s = (sid && vhSteps(v).find(x => x.id === sid)) || { tag: 0, t: '', kat: '' };
+    const name = s.stoff || (s.kat ? vhStoffAuto(s.kat) : ''), st = name && stoff(name);
+    openSheet(`<h2>${sid ? 'Schritt ändern' : '＋ Eigener Schritt'}</h2>${s.info ? `<p class="lead">${esc(s.info)}</p>` : ''}
+      <form id="frm" onsubmit="event.preventDefault();App.vhStepSave('${esc(id)}', '${esc(sid || '')}')"><p id="frmErr" class="note warn" hidden></p>
+        ${field('Was ist zu tun?', inTxt('t', s.t, 'z. B. Kaltmazeration prüfen'))}
+        <div class="two">${field('Wann?', `<input name="tag" type="number" step="1" value="${num(s.tag) || 0}">`, 'Tage nach der Lese, minus = vorher')}${field('Kellerbuch-Vorgang', `<select name="kat"><option value="">– keiner –</option>${VORGANG.beh.concat(['Schwefelung']).map(x => `<option ${x === s.kat ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`)}</div>
+        ${field('Mittel', `<select name="stoff"><option value="">– automatisch –</option>${[...S.snap.stoffe].sort((a, b) => String(a.Stoff).localeCompare(String(b.Stoff), 'de')).map(x => `<option value="${esc(x.Stoff)}" ${x.Stoff === s.stoff ? 'selected' : ''}>${esc(x.Stoff)}${x.Einheit ? ' (' + esc(x.Einheit) + ')' : ''}</option>`).join('')}</select>`)}
+        <div class="two">${field('Menge je hl / 100 kg', inNum('dosis', num(s.dosis) || num(st && st.Dosis_je_hl) || null, 'laut Produktblatt'))}${field('oder feste Menge', inNum('menge', num(s.menge) || null, 'gesamt'))}</div>
+        <label class="gpsopt"><input type="checkbox" name="maische" ${s.maische ? 'checked' : ''}><span>Kommt auf die <b>Maische</b> (Menge je 100 kg)</span></label>
+        <label class="gpsopt"><input type="checkbox" name="merken"><span>Menge je hl als <b>Standard für dieses Mittel</b> merken</span></label>
+        ${field('Notiz', inTxt('notiz', s.notiz, 'z. B. Labor sagt: lieber 15 g/hl'))}
+        <button class="btn" type="submit">Speichern</button>
+        ${sid ? `<button class="btn sec" type="button" onclick="App.vhStepDel('${esc(id)}', '${esc(sid)}', this)">🗑️ Schritt entfernen</button>` : ''}
+        <button class="btn sec" type="button" onclick="App.vhOpen('${esc(id)}')">Zurück</button></form>`);
+  }
+  function vhStepSave(id, sid){
+    const fd = Object.fromEntries(new FormData($('#frm')).entries()); if (!(fd.t || '').trim()) return formError('Bitte eintragen, was zu tun ist.');
+    const ops = []; const name = fd.stoff || (fd.kat ? vhStoffAuto(fd.kat) : '');
+    if (fd.merken && name && num(fd.dosis)) { const st = stoff(name); if (st) { const u = Object.assign({}, st, { Dosis_je_hl: num(fd.dosis) }); delete u._pending; delete u._foto; ops.push({ stoff: u }); } }
+    const v = vhList().find(x => x.Vorhaben_ID === id); if (!v) return; const st = vhSteps(v); let s = sid && st.find(x => x.id === sid); if (!s) { s = { id: 'e' + uid().slice(0, 6) }; st.push(s); }
+    Object.assign(s, { t: fd.t.trim(), tag: num(fd.tag) || 0, kat: fd.kat || '', stoff: fd.stoff || '', dosis: num(fd.dosis) || '', menge: num(fd.menge) || '', maische: fd.maische ? 1 : 0, notiz: (fd.notiz || '').trim() });
+    const u = Object.assign({}, v, { Schritte: JSON.stringify(st) }); delete u._pending; ops.push({ vorhaben: u });
+    queueOps(ops, 'Schritt gespeichert'); vhOpen(id);
+  }
+  function vhStepDel(id, sid, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich entfernen?'; btn.classList.add('danger'); return; } vhStepsSet(id, st => { const i = st.findIndex(x => x.id === sid); if (i >= 0) st.splice(i, 1); }, 'Schritt entfernt'); }
+  function vhKb(id, sid){ // passenden Kellerbuch-Eintrag öffnen, schon ausgefüllt
+    const v = vhList().find(x => x.Vorhaben_ID === id), s = v && vhSteps(v).find(x => x.id === sid), f = v && weinInFaessern(v.Weinnummer)[0]; if (!s || !f) return;
+    const schw = s.kat === 'Schwefelung'; form(schw ? 'schwefeln' : 'behandlung', f.Behaelter_Nr); S.ui.planNachEintrag = { id, sid };
+    const fm = $('#frm'), m = vhMenge(v, s), name = s.stoff || vhStoffAuto(s.kat);
+    if (!schw && fm.Vorgangsart) { fm.Vorgangsart.value = s.kat; behWahl(fm.Vorgangsart); }
+    if (fm.Stoff && name) fm.Stoff.value = name;
+    const menge = num(s.menge) || (m && !m.fehlt ? (num(s.dosis) || num((stoff(name) || {}).Dosis_je_hl)) * (s.maische ? vhLiter(v) / ausbeute() / 100 : vhLiter(v) / 100) : 0);
+    if (fm.Stoffmenge && menge) fm.Stoffmenge.value = +menge.toFixed(menge < 10 ? 1 : 0);
+    if (fm.Notiz) fm.Notiz.value = s.t;
+  }
+  function vhNachEintrag(op, datum){ // nach dem Kellerbuch-Eintrag den Schritt abhaken
+    const p = S.ui.planNachEintrag; delete S.ui.planNachEintrag; if (!p) return '';
+    const v = vhList().find(x => x.Vorhaben_ID === p.id); if (!v) return ''; const st = vhSteps(v), s = st.find(x => x.id === p.sid); if (!s) return '';
+    Object.assign(s, { done: s.done || datum || today(), von: s.von || S.name || '', kb: 1 }); const u = Object.assign({}, v, { Schritte: JSON.stringify(st) }); delete u._pending; op.vorhaben = u; return ' · Schritt abgehakt';
+  }
+  function vhNeuAus(v, jahr){
+    const st = vhSteps(v).map(s => Object.assign({}, s, { id: 's' + uid().slice(0, 6), done: '', von: '', kb: '' }));
+    return Object.assign({}, v, { Vorhaben_ID: 'V-' + uid().slice(0, 10), Jahr: jahr, Bezeichnung: String(v.Bezeichnung || '').replace(String(v.Jahr), String(jahr)), Weinnummer: '', Lesedatum: '', Status: 'geplant',
+      Schritte: JSON.stringify(st), Rueckblick: '', Besser: '', Vorjahr_ID: v.Vorhaben_ID, Erstellt_am: new Date().toISOString(), Erfasst_von: S.name || '' });
+  }
+  function vhNaechstes(id){ const v = vhList().find(x => x.Vorhaben_ID === id); if (!v) return; const n = vhNeuAus(v, +v.Jahr + 1); delete n._pending; S.ui.vhJahr = String(n.Jahr); queueOp({ vorhaben: n }, `Für ${n.Jahr} übernommen – mit allen Schritten`); vhOpen(n.Vorhaben_ID); }
+  function vhAlleUebernehmen(j){ const l = vhList().filter(v => String(v.Jahr) === String(j)); if (!l.length) return; queueOps(l.map(v => { const n = vhNeuAus(v, +j + 1); delete n._pending; return { vorhaben: n }; }), `${l.length} Vorhaben übernommen`); }
+  function vhDruck(id){
+    const v = vhList().find(x => x.Vorhaben_ID === id); if (!v) return; const stl = stilVon(v.Stil), w = wbById(v.Weinberg_ID), z = vhZiel(v), st = vhSteps(v).sort((a, b) => a.tag - b.tag);
+    const p = v.Weinnummer && wein(v.Weinnummer), gaer = v.Weinnummer ? gaerVon(v.Weinnummer) : [], rc = vhReifeChart(v), gc = v.Weinnummer && gaer.length ? gaerChartFor(v.Weinnummer) : '';
+    const kv = [['Stil', stl.n], ['Weinberg', w ? w.Name + (w.Rebsorte ? ' · ' + w.Rebsorte : '') : '–'], ['Lesetag', vhLese(v) ? fmtDate(vhLese(v)) : '–'], ['Menge', vhLiter(v) ? fmtNum(vhLiter(v), 0) + ' L' : '–'],
+      ['Mostgewicht bei der Lese', p && p.Mostgewicht_Oe ? p.Mostgewicht_Oe + ' °Oe' : '–'], ['Zielwerte', `${z.oe[0]}–${z.oe[1]} °Oe · Säure ${fmtNum(z.s[0], 1)}–${fmtNum(z.s[1], 1)} g/l · pH ${fmtNum(z.ph[0], 2)}–${fmtNum(z.ph[1], 2)}`],
+      ['Wein', p ? p.Weinnummer + ' · ' + p.Bezeichnung : '–']];
+    const body = `<div class="pq">${ptable(['', ''], kv.map(x => [`<b>${esc(x[0])}</b>`, esc(x[1])]))}</div>
+      ${v.Rueckblick || v.Besser ? `<div class="pq"><h2>Unsere Notizen</h2>${v.Rueckblick ? `<p><b>Wie ist er geworden?</b><br>${esc(v.Rueckblick)}</p>` : ''}${v.Besser ? `<p><b>Nächstes Jahr anders:</b><br>${esc(v.Besser)}</p>` : ''}</div>` : ''}
+      ${rc ? `<div class="pq"><h2>Reife</h2><div style="max-width:520px">${rc}</div></div>` : ''}${gc ? `<div class="pq"><h2>Gärverlauf</h2><div style="max-width:520px">${gc}</div></div>` : ''}
+      <div class="pq"><h2>Ausbau – was wir gemacht haben</h2>${ptable(['✓', 'Datum', 'Schritt', 'Mittel / Menge', 'Notiz'], st.map(s => { const m = vhMenge(v, s); return [s.done ? '✓' : '–', s.done ? fmtDate(s.done) : (vhFaellig(v, s) ? fmtDate(vhFaellig(v, s)) : ''), esc(s.t), m && !m.fehlt ? m.txt.replace(/<\/?b>/g, '') : '', esc(s.notiz || '')]; }))}</div>`;
+    printDoc(`Rückblick: ${v.Bezeichnung || stl.n}`, `Jahrgang ${v.Jahr}${w ? ' · ' + w.Name : ''}`, body);
+  }
+  /* Bausteine für Wein- und Weinberg-Ansicht */
+  function vhWeinBlock(wnr){
+    const v = vhList().find(x => x.Weinnummer === wnr);
+    if (!v) { const p = wein(wnr) || {}, cand = vhList().filter(x => !x.Weinnummer && String(x.Jahr) === String(p.Jahrgang || new Date().getFullYear()));
+      return cand.length ? `<div class="card" style="padding:10px 14px;margin-top:12px;display:flex;gap:10px;align-items:center"><span>📋</span><div style="flex:1"><small>Gehört der Wein zu einem geplanten Vorhaben?</small><select style="margin:6px 0 0" onchange="App.vhWein(this.value, '${esc(wnr)}');"><option value="">– Vorhaben wählen –</option>${cand.map(x => `<option value="${esc(x.Vorhaben_ID)}">${esc(x.Bezeichnung)}${x.Weinberg ? ' · ' + esc(x.Weinberg) : ''}</option>`).join('')}</select></div></div>` : ''; }
+    const st = vhSteps(v).sort((a, b) => a.tag - b.tag), offen = st.filter(s => !s.done), dn = st.length - offen.length;
+    return `<div class="log-day" style="margin-top:14px;display:flex;justify-content:space-between"><span>📋 Ausbauplan</span><small style="font-weight:400">${dn} von ${st.length}</small></div>
+      <div class="card">${offen.slice(0, 3).map(s => vhSchrittRow(v, s)).join('') || '<div class="empty">Alles erledigt ✓</div>'}<button class="row" onclick="App.vhOpen('${esc(v.Vorhaben_ID)}')"><div class="main"><div class="sub">Ganzen Plan & Rückblick öffnen ›</div></div></button></div>`;
+  }
+  function vhWbBlock(wid){
+    const j = String(new Date().getFullYear()), l = vhList().filter(v => v.Weinberg_ID === wid && String(v.Jahr) >= j).sort((a, b) => a.Jahr - b.Jahr);
+    return `<div class="log-day" style="margin-top:16px">🗓️ Vorhaben</div>${l.length ? `<div class="card">${l.map(v => { const s = stilVon(v.Stil), a = vhAmpel(v), R = !v.Weinnummer && leseRechner(v, wbById(wid));
+      return `<button class="row" onclick="App.vhOpen('${esc(v.Vorhaben_ID)}')"><span style="font-size:22px">${s.ico}</span><div class="main"><div class="title">${esc(v.Bezeichnung || s.n)} <small style="color:var(--muted);font-weight:400">${esc(v.Jahr)}</small></div><div class="sub">${[vhLiter(v) ? fmtNum(vhLiter(v), 0) + ' L' : '', R && R.r ? 'ca. ' + R.r + ' Reihen' : ''].filter(Boolean).join(' · ')}</div>${a && !v.Weinnummer ? `<div style="margin-top:4px">${ampelPill(a)}</div>` : ''}</div><span style="color:var(--muted)">›</span></button>`; }).join('')}</div>` : ''}
+      <button class="btn sec small" style="margin-top:8px" onclick="App.vhForm('', '${esc(wid)}')">＋ Vorhaben planen – was soll draus werden?</button>`;
+  }
+
+  /* =====================================================================
+     Vorräte: genug / knapp / leer antippen – Einkaufsliste je Laden – „Wo liegt was?“
+     ===================================================================== */
+  const VR_BER = [['Keller', '🍷'], ['Weinberg', '🍇'], ['Werkstatt', '🔧'], ['Spritzmittel', '🧴'], ['Versand', '📦'], ['Sonstiges', '🗂️']];
+  const VR_VORSCHLAG = { Weinberg: ['Heftklammern', 'Bindedraht / Bindematerial', 'Draht (Rolle)', 'Stickel', 'Drahtspanner', 'Rebschere-Klingen'], Werkstatt: ['Abschmierfett', 'Motoröl', 'Hydrauliköl', 'Kettenöl', 'Ölfilter', 'Spritzdüsen'],
+    Keller: ['Reinzuchthefe', 'Hefenährsalz', 'Kaliumdisulfit', 'Bentonit', 'Enzym', 'Fassreiniger', 'Schlauchdichtungen', 'Filterschichten'], Spritzmittel: [], Versand: [], Sonstiges: ['Handschuhe', 'Müllsäcke', 'Batterien'] };
+  const vrBereich = m => m.Bereich || (m.Art === 'Teil' ? 'Werkstatt' : m.Art === 'Vorrat' ? 'Sonstiges' : 'Versand');
+  const vrZaehlt = m => m.Art !== 'Vorrat';
+  const vrStand = m => { if (!vrZaehlt(m)) return m.Ampel || 'genug'; const b = num(m.Bestand) || 0; return b <= 0 && (num(m.Mindest) || m.Bestand !== '') ? 'leer' : num(m.Mindest) && b <= num(m.Mindest) ? 'knapp' : 'genug'; };
+  const vrEinkauf = () => matAll().filter(m => vrStand(m) !== 'genug');
+  const AMP = { genug: ['#2F7D5B', '#E8F4EC', 'genug'], knapp: ['#B5651D', '#FFF2E2', 'knapp'], leer: ['#A0281C', '#FDECEC', 'leer'] };
+  function vrZeile(m){
+    const s = vrStand(m), b = VR_BER.find(x => x[0] === vrBereich(m)) || VR_BER[5];
+    const ctl = vrZaehlt(m) ? `<button type="button" class="vrcnt" onclick="event.stopPropagation();App.matOpen('${esc(m.Mat_ID)}')" style="color:${AMP[s][0]}"><b>${fmtNum(num(m.Bestand) || 0, 0)}</b><small>${esc(m.Einheit || 'Stück')}</small></button>`
+      : `<div class="amp" onclick="event.stopPropagation()">${['genug', 'knapp', 'leer'].map(k => `<button type="button" class="${k === s ? 'on' : ''}" style="${k === s ? `background:${AMP[k][0]};color:#fff;border-color:${AMP[k][0]}` : ''}" onclick="App.vrSet('${esc(m.Mat_ID)}', '${k}')">${AMP[k][2]}</button>`).join('')}</div>`;
+    return `<div class="row vrrow" onclick="App.vrForm('${esc(m.Mat_ID)}')"><span>${b[1]}</span><div class="main"><div class="title">${esc(m.Name)}</div><div class="sub">${[m.Ort ? '📍 ' + esc(m.Ort) : '', m.Laden ? '🛒 ' + esc(m.Laden) : ''].filter(Boolean).join(' · ') || '<span style="opacity:.6">Ort & Laden eintragen</span>'}</div></div>${ctl}</div>`;
+  }
+  function vrTreffer(q, ber){
+    q = String(q || '').trim().toLowerCase();
+    return matAll().filter(m => (!ber || ber === 'alle' || (ber === 'einkauf' ? vrStand(m) !== 'genug' : vrBereich(m) === ber)) && (!q || [m.Name, m.Ort, m.Laden, m.Notiz, vrBereich(m)].join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => String(a.Name).localeCompare(String(b.Name), 'de', { numeric: true }));
+  }
+  function vrListeHtml(){
+    const q = S.ui.vrQ || '', ber = tab === 'teile' ? (S.ui.vrBerT || 'Werkstatt') : (S.ui.vrBer || 'alle');
+    if (ber === 'einkauf') { const l = vrEinkauf(); if (!l.length) return '<div class="card"><div class="empty">Nichts auf der Einkaufsliste 👍<br><small>Tippt bei einem Vorrat auf „knapp“ oder „leer“, dann landet er hier – sortiert nach Laden.</small></div></div>';
+      const g = new Map(); l.forEach(m => { const k = m.Laden || 'Laden noch offen'; if (!g.has(k)) g.set(k, []); g.get(k).push(m); });
+      return [...g.entries()].sort((a, b) => (a[0] === 'Laden noch offen') - (b[0] === 'Laden noch offen') || a[0].localeCompare(b[0], 'de')).map(([ld, ms]) => `<div class="log-day" style="margin-top:12px">🛒 ${esc(ld)} <small style="font-weight:400">${ms.length}</small></div><div class="card">${ms.map(m => { const s = vrStand(m);
+        return `<div class="row todo"><button class="tick" title="gekauft" onclick="App.vrGekauft('${esc(m.Mat_ID)}')"></button><div class="main" onclick="App.vrForm('${esc(m.Mat_ID)}')"><div class="title">${esc(m.Name)}</div><div class="sub"><span style="color:${AMP[s][0]};font-weight:600">${AMP[s][2]}</span>${m.Ort ? ' · 📍 ' + esc(m.Ort) : ''}${m.Notiz ? ' · ' + esc(m.Notiz) : ''}</div></div></div>`; }).join('')}</div>`).join('')
+        + `<div class="btnrow" style="margin-top:10px"><button class="btn sec small" style="margin:0" onclick="App.vrTeilen()">📤 Liste teilen</button><button class="btn sec small" style="margin:0" onclick="App.vrDruck()">🖨️ Drucken</button></div>`; }
+    const l = vrTreffer(q, ber);
+    if (!l.length) return `<div class="card"><div class="empty">${q ? `Nichts gefunden zu „${esc(q)}“.<br><button class="btn sec small" style="margin-top:10px" onclick="App.vrForm('', '', '${esc(q)}')">＋ „${esc(q)}“ anlegen</button>` : 'Noch nichts angelegt.'}</div></div>`;
+    return `<div class="card">${l.map(vrZeile).join('')}</div>`;
+  }
+  function viewVorrat(fest){
+    const ber = fest ? (S.ui.vrBerT || fest) : (S.ui.vrBer || 'alle'), nE = vrEinkauf().length, vorschl = ber !== 'alle' && ber !== 'einkauf' ? (VR_VORSCHLAG[ber] || []).concat(ber === 'Spritzmittel' ? S.snap.mittel.map(x => x.Mittel) : []).filter(n => !matAll().some(m => m.Name === n)).slice(0, 10) : [];
+    return `<div class="section-title"><h2>${fest ? '🔩 Teile & Vorräte' : '📦 Vorräte & Einkauf'}</h2></div>
+      <div class="suchfeld"><span>🔎</span><input id="vrQ" type="search" placeholder="Wo liegt …? z. B. Heftklammern" value="${esc(S.ui.vrQ || '')}" oninput="App.vrSuche(this.value)" autocomplete="off"></div>
+      <div class="chips" style="margin:10px 0">${[['alle', 'Alle'], ['einkauf', `🛒 Einkaufsliste${nE ? ' (' + nE + ')' : ''}`]].concat(VR_BER.map(b => [b[0], b[1] + ' ' + b[0]])).map(([k, t]) => `<button type="button" class="${k === ber ? 'on' : ''}" onclick="App.vrBer('${k}')">${esc(t)}</button>`).join('')}</div>
+      <div id="vrList">${vrListeHtml()}</div>
+      ${vorschl.length ? `<div class="chips wrap" style="margin-top:10px">${vorschl.map(n => `<button type="button" onclick="App.vrForm('', '${esc(ber)}', '${esc(n)}')">＋ ${esc(n)}</button>`).join('')}</div>` : ''}
+      <button class="btn sec" style="margin-top:10px" onclick="App.vrForm('', '${ber !== 'alle' && ber !== 'einkauf' ? esc(ber) : ''}')">＋ Vorrat anlegen</button>
+      <button class="btn sec small" style="margin-top:6px" onclick="App.vrEtiketten()">🏷️ Etiketten für Schränke & Fächer drucken</button>
+      <p class="note" style="margin-top:10px">Kein Zählen nötig: einfach „knapp“ oder „leer“ antippen, wenn euch etwas auffällt. Kartons und Ersatzteile mit Stückzahl werden weiter gezählt.</p>`;
+  }
+  function vrSuche(q){ S.ui.vrQ = q; const el = $('#vrList'); if (el) el.innerHTML = vrListeHtml(); }
+  function vrBer(k){ S.ui[tab === 'teile' ? 'vrBerT' : 'vrBer'] = k; save(); render(); }
+  function jgOpen(k){ S.ui.jgTab = k; go('jahrgang'); }
+  function vrSet(id, st){ const m = matAll().find(x => x.Mat_ID === id); if (!m) return; const u = Object.assign({}, m, { Ampel: st, Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' }); delete u._pending;
+    queueOp({ material: u }, st === 'genug' ? `${m.Name}: genug da` : `${m.Name}: ${st} – auf der Einkaufsliste`); }
+  function vrGekauft(id){ const m = matAll().find(x => x.Mat_ID === id); if (!m) return; if (vrZaehlt(m)) return matOpen(id); vrSet(id, 'genug'); }
+  function vrForm(id, ber, name){
+    const m = (id && matAll().find(x => x.Mat_ID === id)) || { Name: name || '', Bereich: ber || '', Art: 'Vorrat', Ampel: 'genug' };
+    if (id && vrZaehlt(m)) return matOpen(id);
+    const orte = [...new Set(matAll().map(x => x.Ort).filter(Boolean))].sort(), laeden = [...new Set(matAll().map(x => x.Laden).filter(Boolean))].sort();
+    openSheet(`<h2>${id ? esc(m.Name) : '＋ Vorrat anlegen'}</h2><p class="lead">Wo liegt es, und wo kauft ihr es nach?</p>
+      <form id="frm" onsubmit="event.preventDefault();App.vrSave('${esc(id || '')}')"><p id="frmErr" class="note warn" hidden></p>
+        ${field('Was?', inTxt('Name', m.Name, 'z. B. Heftklammern'))}
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:0 2px 6px">Bereich</label>
+        <div class="chips wrap">${VR_BER.map(b => `<label class="chipradio"><input type="radio" name="Bereich" value="${b[0]}" ${b[0] === (m.Bereich || 'Sonstiges') ? 'checked' : ''}><span>${b[1]} ${b[0]}</span></label>`).join('')}</div>
+        <div class="two">${field('Wo liegt es?', `<input name="Ort" list="dlOrte" value="${esc(m.Ort || '')}" placeholder="z. B. Schrank 1, Fach 3"><datalist id="dlOrte">${orte.map(o => `<option value="${esc(o)}">`).join('')}</datalist>`)}${field('Wo kaufen?', `<input name="Laden" list="dlLaeden" value="${esc(m.Laden || '')}" placeholder="z. B. Raiffeisen"><datalist id="dlLaeden">${laeden.map(o => `<option value="${esc(o)}">`).join('')}</datalist>`)}</div>
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:0 2px 6px">Wie viel ist da?</label>
+        <div class="chips wrap">${['genug', 'knapp', 'leer'].map(k => `<label class="chipradio"><input type="radio" name="Ampel" value="${k}" ${k === (m.Ampel || 'genug') ? 'checked' : ''}><span>${AMP[k][2]}</span></label>`).join('')}</div>
+        ${field('Notiz', inTxt('Notiz', m.Notiz, 'z. B. Artikelnummer, Größe, für welche Maschine'))}
+        <button class="btn" type="submit">Speichern</button>
+        ${!id ? `<p class="note" style="text-align:center;margin:4px 0 8px"><a href="#" onclick="event.preventDefault();App.matForm('', document.getElementById('frm').Name.value, 'Stück', (document.getElementById('frm').Bereich.value === 'Werkstatt' ? 'Teil' : ''))">Lieber genau mit Stückzahl zählen?</a></p>` : ''}
+        ${id ? `<button class="btn sec" type="button" onclick="App.matDel('${esc(id)}', this)">🗑️ Löschen</button>` : ''}
+        <button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
+  }
+  function vrSave(id){
+    const fd = Object.fromEntries(new FormData($('#frm')).entries()); if (!(fd.Name || '').trim()) return formError('Bitte eintragen, was es ist.');
+    const old = (id && matAll().find(x => x.Mat_ID === id)) || {};
+    const m = Object.assign({}, old, { Mat_ID: id || 'M-' + uid().slice(0, 8), Art: 'Vorrat', Name: fd.Name.trim(), Bereich: fd.Bereich || 'Sonstiges', Ort: (fd.Ort || '').trim(), Laden: (fd.Laden || '').trim(), Ampel: fd.Ampel || 'genug', Notiz: fd.Notiz || '',
+      Einheit: old.Einheit || '', Bestand: old.Bestand || '', Mindest: old.Mindest || '', Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' });
+    delete m._pending; closeSheet(); queueOp({ material: m }, 'Gespeichert');
+  }
+  function vrText(){ const g = new Map(); vrEinkauf().forEach(m => { const k = m.Laden || 'Sonstiges'; if (!g.has(k)) g.set(k, []); g.get(k).push(m); });
+    return '🛒 Einkaufsliste Weingut\n' + [...g.entries()].map(([k, ms]) => `\n${k}:\n` + ms.map(m => `• ${m.Name}${vrStand(m) === 'leer' ? ' (leer!)' : ''}${m.Notiz ? ' – ' + m.Notiz : ''}`).join('\n')).join('\n'); }
+  async function vrTeilen(){ const t = vrText(); try { if (navigator.share) return await navigator.share({ text: t }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(t); toast('Liste kopiert – z. B. in WhatsApp einfügen'); } catch (e) { location.href = 'https://wa.me/?text=' + encodeURIComponent(t); } }
+  function vrDruck(){ const g = new Map(); vrEinkauf().forEach(m => { const k = m.Laden || 'Laden noch offen'; if (!g.has(k)) g.set(k, []); g.get(k).push(m); });
+    printDoc('Einkaufsliste', `Stand ${fmtDate(today())}`, [...g.entries()].map(([k, ms]) => `<div class="pq"><h2>${esc(k)}</h2>${ptable(['✓', 'Was', 'Stand', 'Notiz'], ms.map(m => ['☐', esc(m.Name), AMP[vrStand(m)][2], esc(m.Notiz || '')]))}</div>`).join('') || '<p>Nichts auf der Liste.</p>'); }
+  async function vrEtiketten(){
+    const orte = [...new Set(matAll().map(x => x.Ort).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+    if (!orte.length) return toast('Erst bei den Vorräten eintragen, wo etwas liegt');
+    if (!window.qrcode) { try { await loadQRLib(); } catch (e) { return toast('Für die QR-Codes einmal mit Internet öffnen'); } }
+    const base = location.origin + location.pathname, el = $('#printArea');
+    el.innerHTML = `<div class="labs">${orte.map(o => { const url = base + '#ort=' + encodeURIComponent(o), qr = qrcode(0, 'M'); qr.addData(url); qr.make(); const ms = matAll().filter(m => m.Ort === o).map(m => m.Name);
+      return `<div class="lab" data-url="${esc(url)}"><div class="lq">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div><div class="lt"><div class="ln">${esc(o)}</div><div class="ld">${esc(ms.slice(0, 5).join(', '))}${ms.length > 5 ? ' …' : ''}</div><div class="lb">${esc(S.ui.betrieb || '')}</div></div></div>`; }).join('')}</div>`;
+    closeSheet(); if (isIOS() || S.ui.pdfMode) return pdfShow('Lager-Etiketten'); try { window.print(); } catch (e) { pdfShow('Lager-Etiketten'); }
+  }
+
+  /* =====================================================================
+     Suche über alles
+     ===================================================================== */
+  function sucheOpen(){
+    openSheet(`<h2>🔎 Suchen</h2><div class="suchfeld" style="margin-bottom:12px"><span>🔎</span><input id="gq" type="search" placeholder="Wein, Fass, Kunde, Mittel, Vorrat …" oninput="App.sucheTipp(this.value)" autocomplete="off"></div><div id="gRes"><p class="note">Zum Beispiel „Heftklammern“, „F03“, „Riesling“ oder einen Kundennamen.</p></div>`);
+    setTimeout(() => { const i = $('#gq'); if (i) i.focus(); }, 60);
+  }
+  function sucheTipp(q){
+    const el = $('#gRes'); if (!el) return; q = String(q || '').trim().toLowerCase(); if (q.length < 2) { el.innerHTML = '<p class="note">Mindestens 2 Buchstaben.</p>'; return; }
+    const hat = (...f) => f.join(' ').toLowerCase().includes(q), R = (ico, t, s, on) => `<button class="row" onclick="${on}"><span>${ico}</span><div class="main"><div class="title">${t}</div>${s ? `<div class="sub">${s}</div>` : ''}</div></button>`;
+    const gr = [
+      ['Vorräte', matAll().filter(m => hat(m.Name, m.Ort, m.Laden)).map(m => R((VR_BER.find(b => b[0] === vrBereich(m)) || VR_BER[5])[1], esc(m.Name), [m.Ort ? '📍 <b>' + esc(m.Ort) + '</b>' : '', AMP[vrStand(m)][2]].filter(Boolean).join(' · '), `App.vrForm('${esc(m.Mat_ID)}')`))],
+      ['Weine', S.snap.partien.filter(p => hat(p.Weinnummer, p.Bezeichnung, p.Rebsorte)).map(p => R('🍷', esc(p.Bezeichnung), esc(p.Weinnummer) + ' · ' + esc(weinInFaessern(p.Weinnummer).map(f => f.Behaelter_Nr).join(', ') || 'nicht im Fass'), `App.openWein('${esc(p.Weinnummer)}')`))],
+      ['Fässer', S.snap.behaelter.filter(f => hat(f.Behaelter_Nr, f.Bezeichnung, f.Platz, f.Aufstellungsort)).map(f => R('🛢️', esc(f.Behaelter_Nr) + ' ' + esc(f.Bezeichnung || ''), f.Aktuelle_Weinnummer ? esc(weinName(f.Aktuelle_Weinnummer)) : 'leer', `App.openFass('${esc(f.Behaelter_Nr)}')`))],
+      ['Weinberge', wbList().filter(w => hat(w.Name, w.Lage, w.Rebsorte, w.Flurstueck)).map(w => R('🍇', esc(w.Name), esc([w.Rebsorte, w.Lage].filter(Boolean).join(' · ')), `App.openWeinberg('${esc(w.Weinberg_ID)}')`))],
+      ['Vorhaben', vhList().filter(v => hat(v.Bezeichnung, v.Weinberg, v.Jahr)).map(v => R(stilVon(v.Stil).ico, esc(v.Bezeichnung), esc(v.Jahr) + (v.Weinberg ? ' · ' + esc(v.Weinberg) : ''), `App.vhOpen('${esc(v.Vorhaben_ID)}')`))],
+      ['Kunden', S.snap.kunden.filter(k => hat(k.Name, k.Telefon, k.EMail)).map(k => R('👤', esc(k.Name), esc(k.Telefon || ''), `App.openKunde('${esc(k.Kunde_ID)}')`))],
+      ['Kellermittel', S.snap.stoffe.filter(x => hat(x.Stoff, x.Kategorie, x.Hersteller)).map(x => R('🧪', esc(x.Stoff), esc(x.Kategorie || ''), `App.stoffForm('${esc(x.Stoff)}')`))],
+      ['Spritzmittel', S.snap.mittel.filter(x => hat(x.Mittel, x.Wirkstoff)).map(x => R('🧴', esc(x.Mittel), esc(x.Wirkstoff || ''), `App.setMode('weinberg');App.go('ps')`))]
+    ].filter(g => g[1].length);
+    el.innerHTML = gr.map(([n, l]) => `<div class="log-day" style="margin-top:10px">${n}</div><div class="card">${l.slice(0, 8).join('')}${l.length > 8 ? `<div class="row"><div class="main"><div class="sub">… und ${l.length - 8} weitere</div></div></div>` : ''}</div>`).join('')
+      || `<div class="card"><div class="empty">Nichts gefunden.<br><button class="btn sec small" style="margin-top:10px" onclick="App.vrForm('', '', '${esc(q)}')">＋ „${esc(q)}“ als Vorrat anlegen</button></div></div>`;
   }
 
   /* ---------- Aufgaben / To-dos zu den Weinen ---------- */
@@ -1047,7 +1666,7 @@ const App = (() => {
     openSheet(`<h2>🧴 Kellermittel</h2><p class="lead">Zusatzstoffe und Behandlungsmittel – mit Beschreibung und Foto vom Etikett. Stehen beim Eintragen zur Auswahl.</p>
       <div class="card">${l.map(x => `<button class="row" onclick="App.stoffForm('${esc(x.Stoff)}')">${fotoSrc(x) ? `<img class="fotothumb" src="${esc(fotoSrc(x))}" alt="" loading="lazy">` : ''}<div class="main"><div class="title">${esc(x.Stoff)}</div>
         <div class="sub">${[esc(x.Kategorie || ''), esc(x.Einheit || ''), x.Hersteller ? esc(x.Hersteller) : '', x.Beschreibung ? esc(String(x.Beschreibung).slice(0, 70)) : ''].filter(Boolean).join(' · ')}</div></div></button>`).join('') || '<div class="empty">Noch keine Mittel.</div>'}</div>
-      <button class="btn" style="margin-top:14px" onclick="App.stoffForm()">+ Neues Mittel anlegen</button><button class="btn sec" onclick="App.closeSheet()">Schließen</button>`);
+      <button class="btn" style="margin-top:14px" onclick="App.form('stoffkauf')">📦 Einkauf eintragen (Stoffkonto)</button><button class="btn sec" onclick="App.stoffForm()">+ Neues Mittel anlegen</button><button class="btn sec" onclick="App.closeSheet()">Schließen</button>`);
   }
   function stoffForm(name){
     fotoNeu = null;
@@ -1056,7 +1675,7 @@ const App = (() => {
       <form id="frm" data-alt="${esc(name || '')}" onsubmit="event.preventDefault();App.stoffSave()"><p id="frmErr" class="note warn" hidden></p>
         ${field('Name (wie auf der Packung)', inTxt('Stoff', x.Stoff, 'z. B. Kupzit'))}
         <div class="two">${field('Art', `<select name="Kategorie">${opts(kats, x.Kategorie || 'Sonstiges')}</select>`)}${field('Einheit', `<select name="Einheit">${opts(['g', 'kg', 'ml', 'L'], x.Einheit || 'g')}</select>`)}</div>
-        ${field('Hersteller', inTxt('Hersteller', x.Hersteller, 'optional'))}
+        <div class="two">${field('Hersteller', inTxt('Hersteller', x.Hersteller, 'optional'))}${field('Übliche Menge je hl', inNum('Dosis_je_hl', num(x.Dosis_je_hl) || null, 'laut Produktblatt'), 'für den Ausbauplan')}</div>
         ${field('Was ist das?', `<textarea name="Beschreibung" rows="3" placeholder="Wirkstoff, wofür, Dosierung laut Etikett …">${esc(x.Beschreibung || '')}</textarea>`)}
         ${fotoField(x)}
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.stoffListe()">Zurück</button></form>`);
@@ -1066,7 +1685,7 @@ const App = (() => {
     if (!n) return formError('Bitte den Namen eintragen.');
     if (alt && alt !== n) return formError('Der Name kann nicht geändert werden – leg das Mittel neu an.');
     if (!alt && stoff(n)) return formError('Das Mittel gibt es schon.');
-    const op = { stoff: { Stoff: n, Kategorie: fd.Kategorie, Einheit: fd.Einheit, Hersteller: fd.Hersteller || '', Beschreibung: fd.Beschreibung || '' } };
+    const op = { stoff: { Stoff: n, Kategorie: fd.Kategorie, Einheit: fd.Einheit, Hersteller: fd.Hersteller || '', Beschreibung: fd.Beschreibung || '', Dosis_je_hl: num(fd.Dosis_je_hl) || '' } };
     const f = fotoOp('Kellermittel ' + n + '.jpg'); if (f) op.foto = f;
     queueOp(op, 'Mittel gespeichert'); fotoNeu = null; stoffListe();
   }
@@ -1470,7 +2089,7 @@ const App = (() => {
   };
 
   function form(kind, nr){
-    delete S.ui.aufgNachEintrag;
+    delete S.ui.aufgNachEintrag; delete S.ui.planNachEintrag;
     const def = FORMS[kind](nr);
     openSheet(`<h2>${def.title}</h2><p class="lead">${def.lead}</p>
       <form id="frm" onsubmit="event.preventDefault();App.submit('${kind}')"><p id="frmErr" class="note warn" hidden></p>${def.html}
@@ -1505,8 +2124,9 @@ const App = (() => {
     const tId = S.ui.aufgNachEintrag; delete S.ui.aufgNachEintrag;
     const t = tId && S.snap.aufgaben.find(x => x.Aufgabe_ID === tId);
     if (t) { op.aufgabe = Object.assign({}, t, { Erledigt_am: base.Datum, Erledigt_von: S.name || '' }); delete op.aufgabe._pending; delete op.aufgabe._foto; }
+    const vhMsg = vhNachEintrag(op, base.Datum);
     S.queue.push(op); applyLocal(op); save();
-    closeSheet(); render(); toast('Gespeichert' + (t ? ' · Aufgabe erledigt' : '') + (S.settings.url ? '' : ' (auf dem Gerät)'));
+    closeSheet(); render(); toast('Gespeichert' + (t ? ' · Aufgabe erledigt' : '') + vhMsg + (S.settings.url ? '' : ' (auf dem Gerät)'), true);
     syncNow(false);
     if (op.register && op.register.Behaelter_nach && kind !== 'umpumpen') setTimeout(()=>openFass(op.register.Behaelter_nach), 250);
   }
@@ -1656,6 +2276,10 @@ const App = (() => {
     [].concat(op.material || []).forEach(m => upsert(matAll(), 'Mat_ID', m));
     if (op.del_material) S.snap.material = matAll().filter(x => x.Mat_ID !== op.del_material);
     if (op.probe) upsert(probenList(), 'Probe_ID', op.probe);
+    if (op.messung) upsert(messList(), 'Mess_ID', op.messung);
+    if (op.vorhaben) upsert(vhList(), 'Vorhaben_ID', op.vorhaben);
+    if (op.del_vorhaben) S.snap.vorhaben = vhList().filter(x => x.Vorhaben_ID !== op.del_vorhaben);
+    if (op.del_messung) S.snap.messungen = messList().filter(x => x.Mess_ID !== op.del_messung);
     if (op.wartung) upsert(wartList(), 'Wartung_ID', op.wartung);
     if (op.del_wartung) S.snap.wartung = wartList().filter(x => x.Wartung_ID !== op.del_wartung);
     if (op.frist) upsert(fristList(), 'Frist_ID', op.frist);
@@ -2367,6 +2991,8 @@ const App = (() => {
       : `<p class="note">Für diesen Weinberg sind noch keine Reihen angelegt. Zeichne den Umriss auf der Karte – oder trag unter „Daten bearbeiten“ einfach die Anzahl der Reihen ein.</p>`}
       <details class="more" style="margin-top:12px"><summary>⚙️ Weinberg verwalten (Umriss, Reihen, Daten)</summary><div class="btnrow" style="margin-top:8px"><button class="btn sec small" onclick="App.openKarte('${esc(id)}')">🗺️ Umriss & Reihen</button><button class="btn sec small" onclick="App.wbEdit('${esc(id)}')">✏️ Daten bearbeiten</button></div></details>
       ${planItems().filter(a => a.Weinberg_ID === id).map(a => { const all = planItems(a.Text); return `<p class="note" style="margin-top:12px">📋 Im Plan „${esc(a.Text)}“: Nr. ${all.indexOf(a) + 1} von ${all.length}</p>`; }).join('')}
+      ${vhWbBlock(id)}
+      ${reifeBlock(id)}
       <div id="wbAufgBlock"><div class="log-day" style="margin-top:16px">⚠️ Offen in diesem Weinberg</div>
         ${wbOffen(id).length ? `<div class="card">${wbOffen(id).map(a => wbAufgRow(a, false)).join('')}</div>` : ''}
         <button class="btn sec small" style="margin-top:8px" onclick="App.wbAufgForm('', '${esc(id)}')">+ Schaden / Aufgabe melden</button></div>
@@ -3478,6 +4104,7 @@ const App = (() => {
     if (bAn('keller')) {
       const sp = offeneAufg().filter(istSpaet), oa = offeneAufg().length;
       if (oa) add('📝', `${oa} Keller-Aufgabe${oa === 1 ? '' : 'n'} offen${sp.length ? ' · ' + sp.length + ' überfällig' : ''}`, "App.setMode('keller');App.go('weine')", sp.length);
+      const vf = vhFaelligJetzt(); if (vf.length) add('📋', vf.length === 1 ? `Ausbau: ${esc(vf[0].s.t)}` : `Ausbauplan: ${vf.length} Schritte fällig`, vf.length === 1 ? `App.vhOpen('${esc(vf[0].v.Vorhaben_ID)}')` : "App.setMode('keller');App.go('jahrgang')", vf.some(x => vhFaellig(x.v, x.s) < today()));
       if (fassPflege().length) add('🧽', `Fässer pflegen: ${fassPflege().map(f => esc(f.Behaelter_Nr)).join(', ')}`, "App.setMode('keller')");
     }
     if (bAn('weinberg') && wbOffen().length) add('⚠️', `${wbOffen().length} Meldung${wbOffen().length === 1 ? '' : 'en'} im Weinberg offen`, "App.setMode('weinberg');App.arbView('aufg');App.go('wbbuch')");
@@ -3574,6 +4201,7 @@ const App = (() => {
       it.push({ t: t(a.Erfasst_am, a.Datum), ico: '🍇', txt: `${a.Arbeit} · ${a.Weinberg}${isFertig(a) ? ' · fertig' : n ? ' · ' + new Set(jparse(a.Reihen, []).map(x => x[0])).size + ' Reihen' : ''}`, who: who(a.Person) }); });
     const ps = new Map(); S.snap.ps.forEach(r => { const k = r.Spritzung_ID || r.Datum; if (!ps.has(k)) ps.set(k, { t: t(r.Erfasst_am, r.Datum), wb: new Set(), who: who(r.Anwender) }); ps.get(k).wb.add(r.Weinberg); });
     ps.forEach(e => it.push({ t: e.t, ico: '💧', txt: `Pflanzenschutz · ${e.wb.size} ${e.wb.size === 1 ? 'Weinberg' : 'Weinberge'}`, who: e.who }));
+    messList().forEach(m => it.push({ t: t(m.Erfasst_am, m.Datum), ico: m.Art === 'Reife' ? '🔬' : '📉', txt: `${m.Art === 'Reife' ? 'Reife · ' + (m.Weinberg || '') : 'Gärwert · ' + weinName(m.Weinnummer)}${mNum(m.Oechsle) != null ? ' · ' + fmtNum(num(m.Oechsle), num(m.Oechsle) % 1 ? 1 : 0) + ' °Oe' : ''}`, who: who(m.Erfasst_von) }));
     S.snap.lesegut.forEach(l => it.push({ t: t(l.Erfasst_am, l.Datum), ico: '🧺', txt: `Lese · ${l.Weinberg || l.Rebsorte || ''}`, who: who(l.Erfasst_von) }));
     S.snap.aufgaben.filter(a => a.Kategorie !== 'Plan').forEach(a => { it.push({ t: t(a.Erstellt_am), ico: a.Weinberg_ID ? '⚠️' : '📝', txt: `${a.Weinberg_ID ? 'Gemeldet' : 'Aufgabe'}: ${a.Text}`, who: who(a.Erstellt_von) });
       if (a.Erledigt_am) it.push({ t: t(a.Erledigt_am), ico: '✅', txt: `Erledigt: ${a.Text}`, who: who(a.Erledigt_von) }); });
@@ -3719,15 +4347,6 @@ const App = (() => {
   const matList = () => matAll().filter(m => m.Art !== 'Teil');
   const teilList = () => matAll().filter(m => m.Art === 'Teil');
   const teilKnapp = () => teilList().filter(m => num(m.Mindest) && (num(m.Bestand) || 0) <= num(m.Mindest));
-  function viewTeile(){
-    const l = [...teilList()].sort((a, b) => String(a.Name).localeCompare(String(b.Name), 'de', { numeric: true })), kn = teilKnapp();
-    return `<div class="section-title"><h2>🔩 Ersatzteile & Verbrauch</h2><small>${kn.length ? '⚠️ ' + kn.length + ' knapp' : l.length ? 'alles da' : ''}</small></div>
-      <div class="card">${l.map(m => { const k = kn.includes(m); return `<button class="row" onclick="App.matOpen('${esc(m.Mat_ID)}')"><div class="main"><div class="title">${k ? '⚠️ ' : ''}${esc(m.Name)}</div>
-        <div class="sub">${[m.Notiz ? esc(m.Notiz) : '', num(m.Mindest) ? 'mind. ' + fmtNum(num(m.Mindest), 0) : ''].filter(Boolean).join(' · ')}</div></div>
-        <div class="right" style="${k ? 'color:#A0281C' : ''}">${fmtNum(num(m.Bestand) || 0, 0)}<small>${esc(m.Einheit || 'Stück')}</small></div></button>`; }).join('') || '<div class="empty">Noch keine Teile. Lege an, was ihr auf Vorrat habt – Ölfilter, Motoröl, Düsen, Keilriemen …</div>'}</div>
-      <div class="chips wrap" style="margin-top:10px">${[['Motoröl', 'Liter'], ['Hydrauliköl', 'Liter'], ['Ölfilter', 'Stück'], ['Luftfilter', 'Stück'], ['Spritzdüsen', 'Stück'], ['Fett / Schmiere', 'Kartusche']].filter(v => !l.some(m => m.Name === v[0])).map(v => `<button onclick="App.matForm('', '${v[0]}', '${v[1]}', 'Teil')">+ ${v[0]}</button>`).join('')}</div>
-      <button class="btn sec" style="margin-top:10px" onclick="App.matForm('', '', 'Stück', 'Teil')">+ Anderes Teil</button>`;
-  }
   const MAT_VORSCHLAG = [['Karton 6 × 0,75 L', 'Stück'], ['Karton 6 × 1 L', 'Stück'], ['Versandkarton 1 Flasche', 'Stück'], ['Versandkarton 3 Flaschen', 'Stück'], ['Versandkarton 6 Flaschen', 'Stück'], ['Packpapier / Füllmaterial', 'Rolle'], ['Paketklebeband', 'Rolle'], ['Geschenkkarton', 'Stück']];
   const matKnapp = () => matList().filter(m => num(m.Mindest) && (num(m.Bestand) || 0) <= num(m.Mindest));
   function matBlock(){
@@ -3746,14 +4365,15 @@ const App = (() => {
         ${field('Was?', inTxt('Name', m.Name, 'z. B. Karton 6 × 0,75 L'))}
         <div class="two">${field(id ? 'Bestand' : 'Habt ihr gerade', inNum('Bestand', m.Bestand != null && m.Bestand !== '' ? m.Bestand : null, '0', '1'))}${field('Einheit', inTxt('Einheit', m.Einheit, 'Stück'))}</div>
         <div class="two">${field('Mindestbestand', inNum('Mindest', m.Mindest || null, 'z. B. 20', '1'), 'dann Hinweis')}${field('Preis je Einheit €', inNum('Preis', m.Preis || null, 'optional'))}</div>
-        ${field('Notiz', inTxt('Notiz', m.Notiz, teil ? 'z. B. Teilenummer, für welche Maschine' : 'z. B. wo gekauft'))}<input type="hidden" name="Art" value="${esc(m.Art || '')}">
+        <div class="two">${field('Wo liegt es?', inTxt('Ort', m.Ort, 'z. B. Regal 2'))}${field('Wo kaufen?', inTxt('Laden', m.Laden, 'z. B. Raiffeisen'))}</div>
+        ${field('Notiz', inTxt('Notiz', m.Notiz, teil ? 'z. B. Teilenummer, für welche Maschine' : 'z. B. Artikelnummer'))}<input type="hidden" name="Art" value="${esc(m.Art || '')}">
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="${id ? `App.matOpen('${esc(id)}')` : 'App.closeSheet()'}">Abbrechen</button>
         ${id ? `<button class="btn sec" type="button" onclick="App.matDel('${esc(id)}', this)">🗑 Löschen</button>` : ''}</form>`);
   }
   function matSave(id){
     const fd = Object.fromEntries(new FormData($('#frm')).entries()); if (!(fd.Name || '').trim()) return formError('Bitte eintragen, was es ist.');
     const old = (id && matAll().find(x => x.Mat_ID === id)) || {};
-    const m = Object.assign({}, old, { Art: fd.Art || old.Art || '', Mat_ID: id || 'M-' + uid().slice(0, 8), Name: fd.Name.trim(), Einheit: (fd.Einheit || 'Stück').trim(), Bestand: num(fd.Bestand) || 0, Mindest: num(fd.Mindest) || '', Preis: num(fd.Preis) || '', Notiz: fd.Notiz || '', Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' });
+    const m = Object.assign({}, old, { Art: fd.Art || old.Art || '', Mat_ID: id || 'M-' + uid().slice(0, 8), Name: fd.Name.trim(), Einheit: (fd.Einheit || 'Stück').trim(), Bestand: num(fd.Bestand) || 0, Mindest: num(fd.Mindest) || '', Preis: num(fd.Preis) || '', Notiz: fd.Notiz || '', Ort: (fd.Ort || '').trim(), Laden: (fd.Laden || '').trim(), Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' });
     delete m._pending; queueOp({ material: m }, 'Gespeichert'); matOpen(m.Mat_ID);
   }
   function matOpen(id){
@@ -5344,7 +5964,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v105';
+  const APP_V = 'keller-v108';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -6234,6 +6854,23 @@ const App = (() => {
     S.snap.arbeiten = [{ Arbeit_ID: 'demo-a1', Datum: today(), Weinberg_ID: 'WB-DEMO01', Weinberg: 'Kirchberg', Arbeit: 'Rebschnitt',
       Anteil_Prozent: f ? +pctOf(f, segsToRows(seg)).toFixed(1) : 0, Reihen: JSON.stringify(seg), Stunden: 6, Person: 'Demo', Notiz: '' }]
 ;
+    S.snap.messungen = [].concat(
+      [['WB-DEMO01', 'Kirchberg', [['08-18', 52, 16.5, 2.85], ['08-25', 61, 13.2, 2.95, 'sauer'], ['09-01', 70, 10.8, 3.05, 'fruchtig'], ['09-08', 77, 9.1, 3.15, 'fruchtig, Kerne braun'], ['09-15', 82, 8.2, 3.22, 'süß, Beeren weich']]],
+       ['WB-DEMO02', 'Am Bildstock', [['08-18', 48, 18.9, 2.8], ['08-25', 55, 16.0, 2.85, 'noch grün'], ['09-01', 63, 13.5, 2.95], ['09-08', 70, 11.6, 3.0, 'fruchtig'], ['09-15', 76, 10.2, 3.08]]],
+       ['WB-DEMO03', 'Hohl', [['08-25', 58, 14.1, 2.9], ['09-01', 67, 11.9, 3.0], ['09-08', 74, 10.0, 3.1, 'fruchtig'], ['09-15', 80, 9.0, 3.18, 'süß']]]]
+        .flatMap(([id, n, l]) => l.map((x, i) => ({ Mess_ID: `demo-r-${id}-${i}`, Art: 'Reife', Datum: '2026-' + x[0], Weinberg_ID: id, Weinberg: n, Oechsle: x[1], Saeure_gl: x[2], pH: x[3], Notiz: x[4] || '', Erfasst_von: 'Demo' }))),
+      [[0, '09:00', 85, 14], [1, '18:00', 80, 17, 'gärt ruhig'], [2, '08:30', 66, 19, 'gärt stürmisch'], [3, '08:30', 50, 20, 'gärt stürmisch'], [4, '09:00', 36, 19], [5, '08:45', 24, 18, 'riecht gut'], [6, '09:00', 14, 17], [8, '09:00', 4, 16, 'gärt ruhig'], [11, '09:00', -3, 15]]
+        .map((x, i) => { const d = new Date(2026, 8, 11 + x[0]); return { Mess_ID: 'demo-g-' + i, Art: 'Gaerung', Datum: d.toISOString().slice(0, 10), Uhrzeit: x[1], Weinnummer: '26-05', Behaelter_Nr: 'F01', Oechsle: x[2], Temp_C: x[3], Notiz: x[4] || '', Erfasst_von: 'Demo' }; }));
+    S.snap.stoffe.forEach(x => { const d = { 'Reinzuchthefe': 20, 'Hefenährsalz': 30, 'Kaliumdisulfit': 5 }[x.Stoff]; if (d) x.Dosis_je_hl = d; });
+    S.snap.vorhaben = [['V-demo1', 'WB-DEMO01', 'Kirchberg', 'Dornfelder Rosé', 'rose', '', 2000, '26-05', '2026-09-10'], ['V-demo2', 'WB-DEMO02', 'Am Bildstock', 'Riesling fruchtig', 'fruchtig', '', 1500, '', '2026-09-24'],
+      ['V-demo3', 'WB-DEMO03', 'Hohl', 'Sauvignon Blanc Traubensaft', 'saft', '', 400, '', ''], ['V-demo4', 'WB-DEMO03', 'Hohl', 'Sauvignon Blanc 2026', 'fruchtig', 'ja', '', '', '']]
+      .map(([id, wid, wn, bez, stil, rest, L, wnr, lese]) => { const st = VORLAGEN[stilVon(stil).v].s().map((x, i) => ({ id: 's' + i, tag: x[0], t: x[1], info: x[2] || '', kat: x[3] || '', maische: x[4] ? 1 : 0, knopf: x[5] || '' }));
+        if (wnr) st.forEach(x => { if (x.tag <= 8) { x.done = addTage(lese, x.tag); x.von = 'Demo'; } });
+        return { Vorhaben_ID: id, Jahr: 2026, Weinberg_ID: wid, Weinberg: wn, Bezeichnung: bez, Stil: stil, Vorlage: stilVon(stil).v, Ziel_L: L, Rest: rest, Ziel: JSON.stringify(stilVon(stil).z), Lesedatum: lese, Weinnummer: wnr, Schritte: JSON.stringify(st), Status: wnr ? 'gelesen' : 'geplant', Erfasst_von: 'Demo' }; });
+    S.snap.lesegut = [{ Lese_ID: 'demo-l1', Datum: '2026-09-10', Weinberg_ID: 'WB-DEMO01', Weinberg: 'Kirchberg', Rebsorte: 'Dornfelder', Menge_kg: 5200, Mostgewicht_Oe: 85, Weinnummer: '26-05' }];
+    S.snap.material = (S.snap.material || []).concat([['Heftklammern', 'Weinberg', 'Schrank 1, Fach 3', 'Raiffeisen', 'knapp'], ['Draht (Rolle)', 'Weinberg', 'Halle hinten links', 'Raiffeisen', 'genug'], ['Abschmierfett', 'Werkstatt', 'Werkbank', 'Raiffeisen', 'genug'],
+      ['Reinzuchthefe', 'Keller', 'Kühlschrank Keller', 'Kellereibedarf', 'leer'], ['Bentonit', 'Keller', 'Regal Keller, Fach 2', 'Kellereibedarf', 'genug'], ['Fassreiniger', 'Keller', 'Regal Keller, Fach 1', '', 'knapp']]
+      .map(([n, b, o, l, a], i) => ({ Mat_ID: 'demo-v' + i, Art: 'Vorrat', Name: n, Bereich: b, Ort: o, Laden: l, Ampel: a })));
     S.snap.mittel = [{ Mittel: 'Beispielmittel A (Fungizid)', Einheit: 'L', Basisaufwand_je_ha: 0.4, Max_Aufwand_je_ha: 1.6, Wartezeit_Tage: 35, Bemerkung: 'nur Beispiel' },
                      { Mittel: 'Beispielmittel B (Netzschwefel)', Einheit: 'kg', Basisaufwand_je_ha: 1.2, Max_Aufwand_je_ha: 4.8, Wartezeit_Tage: 56, Bemerkung: 'nur Beispiel' }];
   }
@@ -6246,6 +6883,8 @@ const App = (() => {
   function route(){
     const su = location.hash.match(/setup=([^&]+)/);
     if (su) return applySetup(su[1]);
+    const om = location.hash.match(/ort=([^&]+)/);
+    if (om) { S.ui.vrQ = decodeURIComponent(om[1]); S.ui.vrBer = 'alle'; tab = 'vorrat'; render(); return; }
     const m = location.hash.match(/fass=([^&]+)/);
     if (m) { mode = 'keller'; tab = 'faesser'; render(); openFass(decodeURIComponent(m[1])); }
     const w = location.hash.match(/wb=([^&]+)/);
@@ -6295,7 +6934,7 @@ const App = (() => {
   }
 
   return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung }), kasseAlle, neuLaden, anhPlus, planMove, planDrag, _heuteAuf: v => { S.ui.heuteAuf = v; save(); }, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
-    wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, schadenTap, schadenChip, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
+    wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, jgTab, jgOpen, fassPlanSave, vhJahr, vhKontingent, vhForm, vhStilWahl, vhCalc, vhSave, vhDel, vhOpen, vhTick, vhLesetag, vhBisHeute, vhFertig, vhWein, vhRueckblick, vhStep, vhStepSave, vhStepDel, vhKb, vhNaechstes, vhAlleUebernehmen, vhDruck, vrSuche, vrBer, vrSet, vrGekauft, vrForm, vrSave, vrTeilen, vrDruck, vrEtiketten, sucheOpen, sucheTipp, messForm, messSave, messDel, messChip, reifeJahr, reifeWert, schadenTap, schadenChip, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
 </script>
