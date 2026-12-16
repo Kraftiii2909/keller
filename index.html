@@ -395,6 +395,12 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 @keyframes kDraw{to{stroke-dashoffset:0}}
 @keyframes kWig{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}50%{transform:rotate(3deg)}75%{transform:rotate(-1.5deg)}}
 @keyframes kPuls{0%,100%{opacity:.55}50%{opacity:1}}
+.bestrow .title{font-size:16.5px}.bpos{margin:6px 0 6px;padding:6px 10px;background:#FBF6F2;border-radius:10px;font-size:15px;line-height:1.55;color:var(--ink)}.bpos b{display:inline-block;min-width:30px;color:#590A21}
+.bstand{font-size:13px;color:#7A5A2A;background:#FFF6E2;border-radius:8px;padding:4px 8px;margin:0 0 6px;font-style:italic}
+.vbrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}.vbbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 6px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);line-height:1.2}
+.vbbtn span{font-size:20px}.vbbtn small{font-weight:400;color:var(--muted);font-size:11px}.vbbtn.on{background:#EEF7EE;border-color:#7FB98A;color:#2F7D5B}.vbbtn.on span{font-size:18px;font-weight:800}
+.vbsum{margin-bottom:12px}.vbsum .row{padding:7px 12px;min-height:0}.vbsum .title{font-size:14px;font-weight:400}.vbsum .sub{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbsum .vbi{font-size:19px}
+.vbpick{cursor:pointer}.vbpick input{width:22px;height:22px;margin:0 4px 0 0;flex:none;accent-color:#2F7D5B}
 .stilgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .stil input{display:none}.stil span{display:flex;align-items:center;gap:8px;padding:10px 10px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-size:13.5px;line-height:1.25;cursor:pointer;min-height:48px}
 .stil span b{font-size:22px;font-weight:400}.stil input:checked+span{border-color:#590A21;background:#FBF1F3;box-shadow:0 0 0 1px #590A21 inset}
@@ -4460,9 +4466,10 @@ const App = (() => {
     if (S.ui.bestArt === 'fv') return bestSw() + viewFv();
     const all = [...S.snap.bestellungen].sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)) || String(b.Erfasst_am || '').localeCompare(String(a.Erfasst_am || '')));
     const card = b => { const st = bestStatus(b), pos = bestPos(b);
-      return `<button class="row" onclick="App.openBest('${esc(b.Bestellung_ID)}')"><div class="main"><div class="title">${esc(b.Kunde || 'ohne Name')}</div>
-        <div class="sub">${b.Abgeholt_am && String(b.Abgeholt_am).slice(0, 10) !== String(b.Datum).slice(0, 10) ? `bestellt ${fmtDate(b.Datum)} · ✓ ${ueb(b)[3].toLowerCase()} ${fmtDate(b.Abgeholt_am)}` : fmtDate(b.Datum)}${!b.Abgeholt_am && b.Abholung_geplant ? ` · ${ueb(b)[1]} ${ueb(b)[0] === 'Abholung' ? 'Abholung' : ueb(b)[0]} ${fmtDate(b.Abholung_geplant)}` : b.Uebergabe && b.Uebergabe !== 'Abholung' ? ' · ' + ueb(b)[1] + ' ' + ueb(b)[0] : ''}${b.Zustaendig ? ' · 👤 ' + esc(b.Zustaendig) : ''} · ${pos.map(p => `${posTxt(p)}`).join(', ')}</div>
-        <span class="chip st-${st}">${STATUS_TXT[st]}</span>${bearbChip(b)}${b._pending ? '<div class="pending">⟳ wartet auf Übertragung</div>' : ''}</div><div class="right">${nurPriv(b) ? '<small>privat</small>' : fmtEur(b.Summe)}</div></button>`; };
+      return `<button class="row bestrow" onclick="App.openBest('${esc(b.Bestellung_ID)}')"><div class="main"><div class="title">${esc(b.Kunde || 'ohne Name')}</div>
+        <div class="sub">${b.Abgeholt_am && String(b.Abgeholt_am).slice(0, 10) !== String(b.Datum).slice(0, 10) ? `bestellt ${fmtDate(b.Datum)} · ✓ ${ueb(b)[3].toLowerCase()} ${fmtDate(b.Abgeholt_am)}` : fmtDate(b.Datum)}${!b.Abgeholt_am && b.Abholung_geplant ? ` · ${ueb(b)[1]} ${ueb(b)[0] === 'Abholung' ? 'Abholung' : ueb(b)[0]} ${fmtDate(b.Abholung_geplant)}` : b.Uebergabe && b.Uebergabe !== 'Abholung' ? ' · ' + ueb(b)[1] + ' ' + ueb(b)[0] : ''}${b.Zustaendig ? ' · 👤 ' + esc(b.Zustaendig) : ''}${['erledigt', 'storniert'].includes(st) ? ' · ' + pos.map(p => `${posTxt(p)}`).join(', ') : ''}</div>
+        ${!['erledigt', 'storniert'].includes(st) ? `<div class="bpos">${pos.map(p => `<div><b>${p.n}×</b> ${p.priv ? '🧃 ' : '🍷 '}${esc(p.name || artName(p.a))}</div>`).join('')}</div>` : ''}${b.Stand && !b.Abgeholt_am ? `<div class="bstand">📝 ${esc(b.Stand)}</div>` : ''}
+        <span class="chip st-${st}">${STATUS_TXT[st]}</span>${bearbChip(b)}${vbChips(b)}${b._pending ? '<div class="pending">⟳ wartet auf Übertragung</div>' : ''}</div><div class="right">${nurPriv(b) ? '<small>privat</small>' : fmtEur(b.Summe)}</div></button>`; };
     const mine = !!S.ui.bestMine && !!S.name;
     const offenAlle = all.filter(b => ['offen', 'abgeholt', 'bezahlt', 'kasse'].includes(bestStatus(b)));
     const offen = mine ? offenAlle.filter(b => String(b.Zustaendig || '').toLowerCase() === S.name.trim().toLowerCase()) : offenAlle;
@@ -4470,6 +4477,7 @@ const App = (() => {
     const fertigAm = b => String(b.Abgeholt_am || b.Storniert_am || b.Datum || '').slice(0, 10);
     const fertig = all.filter(b => !offenAlle.includes(b)).sort((a, b) => fertigAm(b).localeCompare(fertigAm(a)) || String(b.Erfasst_am || '').localeCompare(String(a.Erfasst_am || ''))).slice(0, 40); // zuletzt übergeben oben
     return `${bestSw()}${kartenSammelHinweis()}<div class="section-title"><h2>Offene Bestellungen</h2><small>${offen.length}</small></div>
+      ${vbUebersicht()}
       ${S.name && (nMine || mine) ? `<div class="chips" style="margin-bottom:10px"><button class="${!mine ? 'on' : ''}" onclick="App.bestMine(false)">Alle</button><button class="${mine ? 'on' : ''}" onclick="App.bestMine(true)">👤 Meine (${nMine})</button></div>` : ''}
       <div class="card">${offen.map(card).join('') || '<div class="empty">Keine offenen Bestellungen.</div>'}</div>
       <button class="btn" style="margin-top:14px" onclick="App.bestForm()">+ Neue Bestellung</button>
@@ -4550,6 +4558,7 @@ const App = (() => {
       ${st === 'storniert' ? '' : bestSchritte(b)}
       ${st === 'storniert' ? '' : `<div class="btnrow wa" style="margin:4px 0 10px">${k.Telefon ? `<a class="btn sec small" style="width:auto;margin:0" href="tel:${esc(k.Telefon)}">📞 Anrufen</a>` : ''}${bestWa(b, true)}</div>`}
       ${kartenHinweisBest(b)}
+      ${vbBlock(b)}${standBlock(b)}
       ${st === 'storniert' ? '' : `
         ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${verpackTxt(b) ? `<br>📦 ${verpackTxt(b)}` : ''}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : bestHauptaktion(b, `        ${!b.Abgeholt_am && !b.Bezahlt_am ? `<div class="card" style="padding:12px 14px 6px;margin-bottom:10px" id="geldBox">
           <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:0 2px 8px">💶 Geld</label>
@@ -4583,6 +4592,70 @@ const App = (() => {
         </details>`}
       ${st === 'storniert' ? `<button class="btn sec" onclick="App.printBest('${esc(id)}')">🖨️ Abholschein / Lieferschein</button>${b.Kunde_ID ? `<button class="btn sec" onclick="App.openKunde('${esc(b.Kunde_ID)}')">Alle Käufe von ${esc(b.Kunde)}</button>` : ''}` : ''}`);
   }
+  /* ---------- Vorbereitung vor dem Packen (z. B. Flaschen mitnehmen, sauber machen, etikettieren) ---------- */
+  const vbSchritte = () => { const w = einstW('vorbereitung'); if (w === '-') return []; return (w || 'Mitgenommen, Sauber gemacht, Etikettiert').split(',').map(x => x.trim()).filter(Boolean); };
+  const vbIco = t => /mitgenommen|geholt|mitnehmen/i.test(t) ? '🧺' : /sauber|spül|putz/i.test(t) ? '🧽' : /etikett|anhänger|label/i.test(t) ? '🏷️' : /kühl/i.test(t) ? '❄️' : /karte/i.test(t) ? '💌' : '☑️';
+  const vbStand = b => jparse(b.Vorbereitung, {}) || {};
+  const vbAktiv = b => !b.Abgeholt_am && !b.Storniert_am && b.Bearbeitung !== 'gepackt' && vbSchritte().length > 0;
+  function vbChips(b){ if (!vbAktiv(b)) return ''; const st = vbStand(b), l = vbSchritte(), n = l.filter(s => st[s]).length; if (!n) return '';
+    return ` <span class="chip" style="background:#EEF3FA;color:#2F5D8A">${l.map(s => st[s] ? vbIco(s) : '').join('')} ${n}/${l.length}</span>`; }
+  function vbBlock(b){
+    if (!vbAktiv(b)) return ''; const st = vbStand(b), id = esc(b.Bestellung_ID);
+    return `<div class="card" style="padding:10px 12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 6px"><b style="font-size:14px">Vorbereitung</b><a href="#" style="font-size:12.5px" onclick="event.preventDefault();App.vbEinst()">Schritte anpassen</a></div>
+      <div class="vbrow">${vbSchritte().map(s => { const d = st[s]; return `<button type="button" class="vbbtn${d ? ' on' : ''}" onclick="App.vbSet('${id}', '${esc(s)}')"><span>${d ? '✓' : vbIco(s)}</span>${esc(s)}${d ? `<small>${esc(d.von || '')}${d.am ? ' · ' + kurzZeit(d.am) : ''}</small>` : ''}</button>`; }).join('')}</div></div>`;
+  }
+  const kurzZeit = iso => { const d = new Date(iso); if (isNaN(d)) return ''; return String(iso).slice(0, 10) === today() ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
+  function vbPut(b, st){ const u = Object.assign({}, b, { Vorbereitung: Object.keys(st).length ? JSON.stringify(st) : '' }); delete u._pending; return u; }
+  function vbSet(id, s){
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return; const st = vbStand(b);
+    if (st[s]) delete st[s]; else st[s] = { am: new Date().toISOString(), von: S.name || '' };
+    queueOp({ bestellung: vbPut(b, st) }, st[s] ? `${vbIco(s)} ${s}` : 'Zurückgenommen'); openBest(id);
+  }
+  // Übersicht oben: was muss für welchen Schritt noch erledigt werden – mit Mengen
+  function vbOffen(){
+    const offen = S.snap.bestellungen.filter(vbAktiv);
+    return vbSchritte().map(s => { const l = offen.filter(b => !vbStand(b)[s]), m = {}; l.forEach(b => bestPos(b).forEach(p => { const k = p.name || artName(p.a); m[k] = (m[k] || 0) + (num(p.n) || 0); })); return { s, l, m }; }).filter(x => x.l.length);
+  }
+  const mengeTxt = m => Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<b>${n}×</b> ${esc(k)}`).join(' · ');
+  function vbUebersicht(){
+    const o = vbOffen(); if (!o.length) return '';
+    return `<div class="card vbsum">${o.map(x => `<button class="row" onclick="App.vbSammel('${esc(x.s)}')"><span class="vbi">${vbIco(x.s)}</span><div class="main"><div class="title"><b>${esc(x.s)}</b> fehlt bei ${x.l.length}</div><div class="sub">${mengeTxt(x.m)}</div></div><span style="color:var(--muted)">›</span></button>`).join('')}</div>`;
+  }
+  function vbSammel(s){
+    const x = vbOffen().find(y => y.s === s); if (!x) return closeSheet();
+    openSheet(`<h2>${vbIco(s)} ${esc(s)}</h2><p class="lead">Hake ab, für wen du es schon erledigt hast – so weißt du immer, welcher Saft für wen schon dabei ist.</p>
+      <div class="card">${x.l.map(b => `<label class="row vbpick"><input type="checkbox" value="${esc(b.Bestellung_ID)}"><div class="main"><div class="title">${esc(b.Kunde || 'ohne Name')}</div><div class="sub" style="color:var(--ink)">${bestPos(b).map(p => `<b>${p.n}×</b> ${esc(p.name || artName(p.a))}`).join(' · ')}</div></div></label>`).join('')}</div>
+      <p class="note" style="margin:8px 2px">Zusammen: ${mengeTxt(x.m)}</p>
+      <button class="btn" onclick="App.vbSammelSave('${esc(s)}')">✓ Ausgewählte: ${esc(s)}</button>
+      <button class="btn sec" onclick="document.querySelectorAll('.vbpick input').forEach(i => i.checked = true)">Alle auswählen</button>
+      <button class="btn sec" onclick="App.closeSheet()">Abbrechen</button>`);
+  }
+  function vbSammelSave(s){
+    const ids = [...document.querySelectorAll('.vbpick input:checked')].map(i => i.value); if (!ids.length) return toast('Bitte mindestens eine Bestellung anhaken');
+    const am = new Date().toISOString(), ops = ids.map(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); const st = vbStand(b); st[s] = { am, von: S.name || '' }; return { bestellung: vbPut(b, st) }; });
+    closeSheet(); queueOps(ops, `${vbIco(s)} ${s}: ${ids.length} Bestellung${ids.length === 1 ? '' : 'en'}`);
+  }
+  function vbEinst(){
+    openSheet(`<h2>Vorbereitung anpassen</h2><p class="lead">Welche Schritte macht ihr, bevor gepackt wird? Mit Komma trennen. Gilt für alle Geräte. Leer lassen, wenn ihr keine braucht – z. B. wenn die Flaschen später schon fertig etikettiert sind.</p>
+      <form id="frm" onsubmit="event.preventDefault();App.vbEinstSave()">${field('Schritte', inTxt('s', einstW('vorbereitung') === '-' ? '' : vbSchritte().join(', '), 'z. B. Mitgenommen, Sauber gemacht, Etikettiert'))}
+      <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
+  }
+  function vbEinstSave(){ const v = ($('#frm').s.value || '').split(',').map(x => x.trim()).filter(Boolean).join(', ');
+    closeSheet(); queueOp({ einst: { Schluessel: 'vorbereitung', Wert: v || '-', Geaendert_am: new Date().toISOString(), Geaendert_von: S.name || '' } }, v ? 'Schritte gespeichert' : 'Vorbereitung ausgeblendet'); }
+  /* Aktueller Stand – kurze Notiz, wo die Bestellung gerade steht */
+  function standBlock(b){
+    if (b.Storniert_am || (b.Abgeholt_am && !b.Stand)) return ''; const id = esc(b.Bestellung_ID);
+    return `<div class="card" style="padding:10px 12px;margin-bottom:10px"><b style="font-size:14px;display:block;margin:0 2px 6px">📝 Aktueller Stand</b>
+      ${b.Stand ? `<p style="margin:0 2px 6px">${esc(b.Stand)}<br><small style="color:var(--muted)">${esc(b.Stand_von || '')}${b.Stand_am ? ' · ' + kurzZeit(b.Stand_am) : ''}</small></p>` : ''}
+      ${b.Abgeholt_am ? '' : `<div style="display:flex;gap:8px"><input id="standIn" placeholder="${b.Stand ? 'Neuer Stand …' : 'z. B. Rosé fehlt noch, kommt Freitag'}" style="flex:1;margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();App.standSave('${id}')}"><button type="button" class="btn small" style="width:auto;margin:0" onclick="App.standSave('${id}')">Speichern</button></div>`}
+      ${b.Stand && !b.Abgeholt_am ? `<a href="#" style="font-size:12.5px;display:inline-block;margin:6px 2px 0" onclick="event.preventDefault();App.standSave('${id}', 1)">Stand löschen</a>` : ''}</div>`;
+  }
+  function standSave(id, weg){
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return; const v = weg ? '' : (($('#standIn') || {}).value || '').trim();
+    if (!weg && !v) return toast('Bitte etwas eintragen');
+    const u = Object.assign({}, b, { Stand: v, Stand_am: v ? new Date().toISOString() : '', Stand_von: v ? S.name || '' : '' }); delete u._pending;
+    queueOp({ bestellung: u }, v ? 'Stand gespeichert' : 'Stand gelöscht'); openBest(id);
+  }
   /* Ablauf: Bestellt → Packen → Gepackt → Übergeben → Bezahlt – oben als Leiste, unten nur der nächste Schritt groß */
   function bestSchritte(b){
     const priv = nurPriv(b), u = ueb(b), ab = !!b.Abgeholt_am;
@@ -4596,7 +4669,7 @@ const App = (() => {
         ${matList().length ? `<button class="btn sec small" style="margin:8px 0 2px" onclick="App.bearbSet('${id}','speichern')">💾 Verpackung speichern – noch nicht fertig</button>` : ''}</div>
       <button class="btn" onclick="App.bearbSet('${id}','gepackt')">📦 Fertig gepackt</button>`;
     if (b.Bearbeitung === 'gepackt') return `<p class="note">📦 Gepackt${b.Bearbeitung_von ? ' von ' + esc(b.Bearbeitung_von) : ''}${verpackTxt(b) ? ' · ' + esc(verpackTxt(b)) : ''} <a href="#" onclick="event.preventDefault();App.bearbSet('${id}','arbeit')">ändern</a></p>${extraFelder}${ueberg}`;
-    return `<button class="btn" onclick="App.bearbSet('${id}','arbeit')">🛠️ Packen</button>
+    return `<button class="btn" onclick="App.bearbSet('${id}','arbeit')">▶ Bestellung anfangen – packen</button>
       <details class="mehr" style="margin-top:0"><summary>Ohne Packen direkt ${esc(u[3].toLowerCase())}</summary>${extraFelder}${ueberg}</details>`;
   }
   // Verpackung bei der Übergabe ausbuchen
@@ -5964,7 +6037,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v108';
+  const APP_V = 'keller-v109';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -6934,7 +7007,7 @@ const App = (() => {
   }
 
   return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung }), kasseAlle, neuLaden, anhPlus, planMove, planDrag, _heuteAuf: v => { S.ui.heuteAuf = v; save(); }, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
-    wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, jgTab, jgOpen, fassPlanSave, vhJahr, vhKontingent, vhForm, vhStilWahl, vhCalc, vhSave, vhDel, vhOpen, vhTick, vhLesetag, vhBisHeute, vhFertig, vhWein, vhRueckblick, vhStep, vhStepSave, vhStepDel, vhKb, vhNaechstes, vhAlleUebernehmen, vhDruck, vrSuche, vrBer, vrSet, vrGekauft, vrForm, vrSave, vrTeilen, vrDruck, vrEtiketten, sucheOpen, sucheTipp, messForm, messSave, messDel, messChip, reifeJahr, reifeWert, schadenTap, schadenChip, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
+    wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, vbSet, vbSammel, vbSammelSave, vbEinst, vbEinstSave, standSave, jgTab, jgOpen, fassPlanSave, vhJahr, vhKontingent, vhForm, vhStilWahl, vhCalc, vhSave, vhDel, vhOpen, vhTick, vhLesetag, vhBisHeute, vhFertig, vhWein, vhRueckblick, vhStep, vhStepSave, vhStepDel, vhKb, vhNaechstes, vhAlleUebernehmen, vhDruck, vrSuche, vrBer, vrSet, vrGekauft, vrForm, vrSave, vrTeilen, vrDruck, vrEtiketten, sucheOpen, sucheTipp, messForm, messSave, messDel, messChip, reifeJahr, reifeWert, schadenTap, schadenChip, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
 </script>
