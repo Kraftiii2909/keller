@@ -5098,6 +5098,7 @@ const App = (() => {
       <div class="log-day" style="margin-top:14px">Käufe</div>
       <div class="card">${bs.map(b => `<button class="row" onclick="App.openBest('${esc(b.Bestellung_ID)}')"><div class="main"><div class="title">${fmtDate(b.Datum)} · ${STATUS_TXT[bestStatus(b)]}${b.Abgeholt_am && String(b.Abgeholt_am).slice(0, 10) !== String(b.Datum).slice(0, 10) ? ` <small style="font-weight:400;color:var(--muted)">(${ueb(b)[3].toLowerCase()} ${fmtDate(b.Abgeholt_am)})</small>` : ''}</div>
         <div class="sub">${bestPos(b).map(p => `${posTxt(p)}`).join(', ')}</div></div><div class="right">${fmtEur(b.Summe)}</div></button>`).join('') || '<div class="empty">Noch keine Käufe.</div>'}</div>
+      ${kartenListe(k)}
       ${(fl => fl.length ? `<div class="log-day" style="margin-top:14px">🛢️ Fasswein & Most</div><div class="card">${fl.map(fvRow).join('')}</div>` : '')(fvList().filter(v => v.Kunde_ID === id || (v.Kunde && v.Kunde === k.Name)))}
       ${(pv => pv.length ? `<div class="log-day" style="margin-top:14px">🧃 Privat bekommen (zählt nicht zum Umsatz)</div><div class="card">${pv.map(p => `<button class="row" onclick="App.privForm('${esc(p.Privat_ID)}')"><div class="main"><div class="title">${fmtDate(p.Datum)} · ${num(p.Menge) || 0}× ${esc(p.Produkt || '')}</div></div><div class="right">${esc(privGeg(p)) || '<small>nichts</small>'}</div></button>`).join('')}</div>` : '')(privList().filter(p => p.Art !== 'Zugang' && p.Name && p.Name === k.Name).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum))))}
       <div class="btnrow" style="margin-top:12px"><button class="btn sec small" onclick="App.kundeForm('${esc(id)}')">✏️ Daten ändern</button><button class="btn sec small" onclick="App.printKunde('${esc(id)}')">🖨️ Kaufübersicht</button></div>`);
@@ -6133,6 +6134,35 @@ const App = (() => {
     if (tage >= 90 || letzte.jz !== jz) return Object.assign(r, { ja: true, grund: `Letzte Karte vor ${tage < 45 ? tage + ' Tagen' : mon + ' Monaten'}${letzte.jz !== jz ? ' – jetzt ist ' + JZ.find(x => x[0] === jz)[1] : ''}`, thema: naechstes });
     return Object.assign(r, { grund: `Keine Karte nötig – letzte vor ${tage} Tag${tage === 1 ? '' : 'en'} (${THEMEN.find(x => x[0] === letzte.thema)?.[1] || 'Karte'})`, thema: naechstes });
   }
+  /* Welche Karten hat ein Kunde schon bekommen? (aus den Bestellungen, neueste zuerst) */
+  const kMonat = c => c.mon != null ? +c.mon : (c.am ? +String(c.am).slice(5, 7) - 1 : new Date().getMonth());
+  function kSig(c){ // gleiche Signatur = gleiche Rückseite
+    const t = c.thema || 'tipps';
+    return t + ':' + (t === 'weinberg' ? kMonat(c) : t === 'rezept' ? (c.rz || '') : t === 'jahr' ? String(c.am || '').slice(0, 4) : (c.ks || []).slice().sort().join('+') + (t === 'tipps' ? ':' + (c.jz || '') : ''));
+  }
+  function kartenVon(k){
+    if (!k) return [];
+    return kBest(k).map(b => Object.assign({ bid: b.Bestellung_ID }, jparse(b.Karte, null) || {})).filter(c => c.am).sort((x, y) => String(y.am).localeCompare(String(x.am)));
+  }
+  function kTxt(c){ // „🌿 Gerade bei uns · Dezember“
+    const t = c.thema || 'tipps', ico = { tipps: '🍷', weinberg: '🌿', rezept: '🍽️', wissen: '💡', jahr: '📖' }[t] || '💌';
+    const name = (THEMEN.find(x => x[0] === t) || [, 'Karte'])[1].replace(/^\S+\s/, '');
+    const det = t === 'weinberg' ? MONATE[kMonat(c)] : t === 'rezept' ? ((rezVon(c.rz) || {}).t || '') : t === 'jahr' ? String(c.am || '').slice(0, 4) : t === 'tipps' ? ((JZ.find(x => x[0] === c.jz) || [])[1] || '') : '';
+    return ico + ' ' + name + (det ? ' · ' + det : '');
+  }
+  const kWeine = c => (c.ks || []).map(x => KARTEN[x] ? KARTEN[x].name : x).join(', ');
+  function kartenListe(k){
+    const l = kartenVon(k); if (!l.length) return '';
+    return `<div class="log-day" style="margin-top:14px">💌 Beigelegte Karten</div><div class="card">${l.map((c, i) => `<button class="row" onclick="App.openBest('${esc(c.bid)}')"><div class="main"><div class="title">${esc(kTxt(c))}${i === 0 ? ' <small style="font-weight:600;color:var(--accent,#590A21)">zuletzt</small>' : ''}</div><div class="sub">${esc(kWeine(c))}${c.reserve ? ' · vorgedruckt' : ''}${c.von ? ' · ' + esc(c.von) : ''}</div></div><div class="right"><small>${fmtDate(c.am)}</small></div></button>`).join('')}</div>`;
+  }
+  function kGleichHinweis(b, w){ // Warnung im Druckdialog, wenn genau diese Rückseite schon mal dabei war
+    const l = kartenVon(bKunde(b)).filter(c => c.bid !== b.Bestellung_ID); if (!l.length || !w.ks.length) return '';
+    const jetzt = { thema: w.thema, ks: w.ks, jz: w.jz, mon: new Date().getMonth(), am: today(), rz: w.thema === 'rezept' ? kSlots(b, w).rz(w.ks[0]) : '' };
+    const sig = kSig(jetzt), letzte = l[0], frueher = l.find(c => kSig(c) === sig), n = kartenName(b.Kunde) || 'Der Kunde';
+    if (kSig(letzte) === sig) return `<div class="note warn" style="margin:8px 0 0">⚠️ Genau diese Karte hat ${esc(n)} <b>zuletzt</b> bekommen (${fmtDate(letzte.am)}) – lieber eine andere Rückseite wählen.</div>`;
+    if (frueher) return `<div class="note" style="margin:8px 0 0">ℹ️ Diese Rückseite hatte ${esc(n)} schon mal am ${fmtDate(frueher.am)}.</div>`;
+    return '';
+  }
   function weinTippFuer(b, gesehen){ // ein Wein, den der Kunde noch nicht hatte – und den wir haben
     const drin = new Set(bKarten(b).concat(gesehen || [])), da = key => aktiveArtikel().some(a => karteVonPos({ a: a.Artikel_ID, name: a.Name }) === key && bestandFl(a.Artikel_ID) > 0);
     return (TIPP_FOLGE[jzJetzt()] || []).find(x => !drin.has(x) && da(x)) || '';
@@ -6157,7 +6187,7 @@ const App = (() => {
     const ico = { tipps: '🍷', weinberg: '🌿', rezept: '🍽️', wissen: '💡', jahr: '📖' };
     openSheet(`<h2>💌 Dankeskarte</h2><p class="lead">für ${esc(b.Kunde || 'den Kunden')}</p>
       <div class="chips" style="margin:-4px 0 12px"><button class="on" type="button">💌 Dankeskarte</button><button type="button" onclick="App.anhForm('${esc(id)}')">🏷️ Flaschenanhänger (Geschenk)</button></div>
-      <div class="note" style="margin:0 0 12px;${v.ja ? 'background:#FFF4F2' : ''}">💡 ${v.ja ? 'Vorschlag: <b>' + esc(zus) + '</b> – ' : ''}${esc(v.grund)}</div>
+      <div class="note" style="margin:0 0 12px;${v.ja ? 'background:#FFF4F2' : ''}">💡 ${v.ja ? 'Vorschlag: <b>' + esc(zus) + '</b> – ' : ''}${esc(v.grund)}${(l => l.length ? `<br><small>Zuletzt bekommen: ${esc(kTxt(l[0]))} (${fmtDate(l[0].am)})${l.length > 1 ? ` · davor: ${esc(kTxt(l[1]))}` : ''}</small>` : '')(kartenVon(bKunde(b)).filter(c => c.bid !== b.Bestellung_ID))}</div>
       <form id="frm" onsubmit="event.preventDefault();App.dankeDruck('${esc(id)}')" oninput="App.kVorschau('${esc(id)}')" onchange="App.kVorschau('${esc(id)}')">
         <div class="kv-wrap"><div class="kv" id="kVor"><div class="kv-leer">Vorschau wird gezeichnet …</div></div><small>So sieht die Karte aus (Vorder- und Rückseite nebeneinander)</small></div>
         <div class="kgrp"><b>1 · Vorderseite</b>
@@ -6167,7 +6197,7 @@ const App = (() => {
           <p class="note" style="margin:6px 2px 0">Mehrere Weine = mehrere Karten (je eine pro Wein).</p></div>
         <div class="kgrp"><b>2 · Rückseite</b>
           <div class="thgrid">${THEMEN.map(([k, t]) => `<label class="thk"><input type="radio" name="thema" value="${k}" ${k === th ? 'checked' : ''} onchange="document.getElementById('rzWahl').hidden = this.value !== 'rezept'"><span><i>${ico[k] || '•'}</i>${esc(t.replace(/^\S+\s/, ''))}<small>${k === 'weinberg' ? MONATE[mon] : k === 'jahr' ? rbJahr() : k === 'tipps' ? JZ.find(x => x[0] === jz)[1] : k === 'rezept' ? 'passend zum Wein' : 'zum Wein'}</small></span></label>`).join('')}</div>
-          <div id="rzWahl" ${th === 'rezept' ? '' : 'hidden'} style="margin-top:8px">${field('Welches Rezept?', `<select name="rz"><option value="">automatisch – passend zu Wein & Jahreszeit</option>${rezepteFuer(ks[0] || 'saft', jz).map(r => `<option value="${r.id}" ${r.id === alt.rz ? 'selected' : ''}>${esc(r.t)}${r.jz.includes(jz) ? '' : ' (andere Jahreszeit)'}</option>`).join('')}</select>`)}</div></div>
+          <div id="kGleich"></div><div id="rzWahl" ${th === 'rezept' ? '' : 'hidden'} style="margin-top:8px">${field('Welches Rezept?', `<select name="rz"><option value="">automatisch – passend zu Wein & Jahreszeit</option>${rezepteFuer(ks[0] || 'saft', jz).map(r => `<option value="${r.id}" ${r.id === alt.rz ? 'selected' : ''}>${esc(r.t)}${r.jz.includes(jz) ? '' : ' (andere Jahreszeit)'}</option>`).join('')}</select>`)}</div></div>
         <details class="kgrp" style="padding-bottom:6px"><summary style="cursor:pointer;font-weight:700">3 · Weitere Optionen</summary>
           ${field('Jahreszeit (Tipps & Rezepte)', `<select name="jz">${JZ.map(([k, t]) => `<option value="${k}" ${k === jz ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
           ${tipp ? `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:2px 0 10px"><input type="checkbox" name="tipp" value="${tipp}" ${alt.tipp === '' ? '' : 'checked'} style="width:22px;height:22px;flex:none;margin:0"><span>Kleiner Weintipp unten: <i>${esc(WEINTIPP[tipp])}</i><br><small style="color:var(--muted)">hatte der Kunde noch nie</small></span></label>` : ''}
@@ -6189,6 +6219,7 @@ const App = (() => {
     clearTimeout(kVorschau._h); kVorschau._h = setTimeout(async () => {
       const el = $('#kVor'), b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!el || !b || !$('#frm')) return;
       const w = dankeWahl(); (S.ui.kWahl = S.ui.kWahl || {})[id] = w;
+      const kg = $('#kGleich'); if (kg) kg.innerHTML = kGleichHinweis(b, w);
       if (!w.ks.length) { el.innerHTML = '<div class="kv-leer">Bitte mindestens einen Wein auswählen</div>'; return; }
       const nr = (kVorschau._n = (kVorschau._n || 0) + 1);
       try { const r = await karteBildSc([kSlots(b, w).voll(w.ks[0]), null], 1); if (nr !== kVorschau._n || !$('#kVor')) return;
@@ -6217,7 +6248,7 @@ const App = (() => {
   function karteReserveSave(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
     const fd = Object.fromEntries(new FormData($('#frmR')).entries());
-    const u = Object.assign({}, b, { Karte: JSON.stringify({ ks: [fd.k || 'saft'], thema: fd.thema || 'tipps', jz: fd.jz || jzJetzt(), am: today(), von: S.name || '', reserve: 1 }) }); delete u._pending;
+    const u = Object.assign({}, b, { Karte: JSON.stringify({ ks: [fd.k || 'saft'], thema: fd.thema || 'tipps', jz: fd.jz || jzJetzt(), am: today(), von: S.name || '', mon: new Date().getMonth(), reserve: 1 }) }); delete u._pending;
     queueOp({ bestellung: u }, 'Gemerkt 💌'); openBest(id);
   }
   function dankeWahl(){ const fd = Object.fromEntries(new FormData($('#frm')).entries()); return { rz: fd.rz || '', ks: Object.keys(KARTEN).filter(k => fd['k_' + k]), jz: fd.jz || jzJetzt(), name: (fd.kname || '').trim(), pers: (fd.persoenlich || '').trim(), tipp: fd.tipp || '', thema: fd.thema || 'tipps', reserve: !!fd.reserve }; }
@@ -6270,7 +6301,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v114';
+  const APP_V = 'keller-v115';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -6477,7 +6508,7 @@ const App = (() => {
     (S.ui.kWahl = S.ui.kWahl || {})[id] = w; S.ui.kReserve = w.reserve; save();
     const { rz, voll } = kSlots(b, w), reserve = k => Object.assign(karteDaten(k, w.jz), { thema: 'tipps' });
     const slots = w.ks.map(voll); if (slots.length % 2) slots.push(w.reserve ? reserve(w.ks[w.ks.length - 1]) : null);
-    const u = Object.assign({}, b, { Karte: JSON.stringify(Object.assign({ ks: w.ks, thema: w.thema, jz: w.jz, am: today(), von: S.name || '' }, w.thema === 'rezept' ? { rz: rz(w.ks[0]) } : {})) }); delete u._pending;
+    const u = Object.assign({}, b, { Karte: JSON.stringify(Object.assign({ ks: w.ks, thema: w.thema, jz: w.jz, am: today(), von: S.name || '', mon: new Date().getMonth() }, w.thema === 'rezept' ? { rz: rz(w.ks[0]) } : {})) }); delete u._pending;
     kOffen = { ops: [{ bestellung: u }], zurueck: () => dankeForm(id), fertig: () => { if (S.ui.kWahl) delete S.ui.kWahl[id]; save(); openBest(id); } };
     return kartenAusgeben(slots, 'Dankeskarte ' + (b.Kunde || ''));
   }
@@ -6518,7 +6549,7 @@ const App = (() => {
     ids.forEach(id => { const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return; const v = kartenVorschlag(b), tipp = weinTippFuer(b, v.gesehen), name = kartenName(b.Kunde);
       const rz = rezeptWahl(v.ks[0] || 'saft', jz, v.rzGesehen);
       v.ks.forEach(k => (lastK = k, slots.push(Object.assign(karteDaten(k, jz), { kname: name, pers: '', tipp, thema: v.thema, inhalt: v.thema === 'tipps' ? null : themaDaten(v.thema, k, mon, jz, k === v.ks[0] ? rz : rezeptWahl(k, jz, v.rzGesehen)) }))));
-      const u = Object.assign({}, b, { Karte: JSON.stringify(Object.assign({ ks: v.ks, thema: v.thema, jz, am: today(), von: S.name || '' }, v.thema === 'rezept' ? { rz } : {})) }); delete u._pending; ops.push({ bestellung: u }); });
+      const u = Object.assign({}, b, { Karte: JSON.stringify(Object.assign({ ks: v.ks, thema: v.thema, jz, am: today(), von: S.name || '', mon: new Date().getMonth() }, v.thema === 'rezept' ? { rz } : {})) }); delete u._pending; ops.push({ bestellung: u }); });
     if (slots.length % 2) slots.push(res ? Object.assign(karteDaten(lastK, jz), { thema: 'tipps' }) : null);
     kOffen = { ops, zurueck: () => dankeSammel(), fertig: () => { closeSheet(); render(); } };
     return kartenAusgeben(slots, 'Dankeskarten');
