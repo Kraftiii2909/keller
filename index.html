@@ -258,6 +258,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .rw small{font-size:12px;color:var(--muted)}
 @media (min-width:900px){.dashgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dw.breit{grid-column:1/-1}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1100px){body.dashseite main{max-width:1180px}}
+@media (min-width:1100px){body.planseite main{max-width:1500px;margin-right:24px}}
 .homegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:6px}
 .homegrid .homecard{flex-direction:column;align-items:flex-start;gap:6px;padding:16px 16px 14px;margin:0;border-radius:20px;min-height:118px}
 .homegrid .homecard b{font-size:22px}.homegrid .homecard small{font-size:13px;line-height:1.3}.homegrid .hc-ico{font-size:30px}
@@ -409,6 +410,35 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .thgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}.thk input{display:none}
 .thk span{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;line-height:1.2}
 .thk span i{font-style:normal;font-size:19px}.thk span small{font-weight:400;color:var(--muted);font-size:11.5px}.thk input:checked+span{border-color:#590A21;background:#FBF1F3;box-shadow:0 0 0 1px #590A21 inset}
+.flow{display:flex;justify-content:space-between;position:relative;margin:6px 4px 14px;padding-top:2px}
+.flow:before{content:'';position:absolute;left:18px;right:18px;top:20px;height:3px;background:#EADFD8;border-radius:2px}
+.fs{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0}
+.fs span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid #E2D6CF;font-size:17px;filter:grayscale(1);opacity:.75}
+.fs small{font-size:11.5px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fs.ok span{background:#2F7D5B;border-color:#2F7D5B;color:#fff;font-weight:800;filter:none;opacity:1}.fs.ok small{color:#2F7D5B}
+.fs.akt span{border-color:#590A21;box-shadow:0 0 0 4px rgba(89,10,33,.12);filter:none;opacity:1;background:#FBF1F3}.fs.akt small{color:#590A21;font-weight:700}
+.fs.halb span{border-style:dashed}
+.jetzt{background:#fff;border:2px solid #590A21;border-radius:18px;padding:14px 14px 4px;margin:0 0 12px;box-shadow:0 4px 14px rgba(89,10,33,.08)}
+.jk{display:flex;flex-direction:column;gap:3px;margin:0 2px 12px}.jk b{font-size:18px;color:#590A21}.jk small{color:var(--muted);font-size:13.5px;line-height:1.4}.jk .jn{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#B0807F}
+.jk.fertig b{color:#2F7D5B}.jetzt:has(.jk.fertig){border-color:#2F7D5B;background:#F2F9F3}
+.verlauf{margin:2px 0 10px}.verlauf summary{cursor:pointer;font-size:14px;color:var(--wine);padding:6px 2px}
+.vl{border-left:2px solid #EADFD8;margin:6px 0 0 14px;padding-left:12px}.ve{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;position:relative}.ve span{font-size:16px;margin-left:-24px;background:#F7F1EC;border-radius:50%;width:24px;text-align:center}
+.ve b{display:block;font-size:14px;font-weight:600}.ve small{color:var(--muted);font-size:12.5px}
+.mpbtn{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:9px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;text-align:left;color:var(--ink)}
+.mpbtn>span:first-child{font-size:20px}.mpbtn b{display:block;font-size:14px}.mpbtn small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}.mpbtn span:nth-child(2){flex:1;min-width:0}.mpc{color:var(--muted);font-size:18px}
+.mpneu{display:flex;gap:6px;margin:0 0 12px}.mpneu input{flex:1;margin:0!important;min-width:0}.mpneu select{width:auto;margin:0!important;max-width:42%}
+.mpalt{background:#FFF6E2;border:1px solid #F0D49A;border-radius:14px;padding:10px 12px;margin:0 0 12px}.mpalt b{display:block}.mpalt>small{display:block;color:var(--muted);margin:2px 0 6px}
+.mpw{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 10px 6px;margin:0 0 12px}.mpwh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 8px}.mpwh small{color:var(--muted);font-size:12.5px}
+.mpgrid{display:grid;grid-template-columns:1fr;gap:4px}.mpz{border-radius:10px;padding:4px 6px;min-height:30px;transition:background .15s}.mpz.ov{background:#FBEFE7;outline:2px dashed #E35726}
+.mpz.leer{display:flex;align-items:center;gap:8px;min-height:0;padding:2px 6px;opacity:.55}.mpz.heute{background:#FBF1F3}.mpz.vorbei{opacity:.5}
+.mpd{font-size:12.5px;color:var(--muted);margin:2px 0}.mpd b{color:var(--ink)}.mpd.heute b{color:#590A21}
+.mpi{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 8px;margin:3px 0;cursor:grab;font-size:14px;line-height:1.3}
+.mpi.erl .mpx{text-decoration:line-through;opacity:.5}.mpi.alt{border-color:#F0C9A0}
+.mpt{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid #C9B8AE;background:#fff;font-size:12px;font-weight:800;color:#fff;padding:0;line-height:17px}.mpi.erl .mpt{background:#2F7D5B;border-color:#2F7D5B}
+.mpx{flex:1;min-width:0}.mpb{display:inline-block;margin-left:6px;font-size:11.5px;background:#F3EDE8;border-radius:999px;padding:1px 7px;color:#5E4B42;cursor:pointer}
+.mpz.speicher{background:#FAF7F4;border:1px dashed #D9C9BE;padding:8px}
+.mppc{display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:start}.mppc .mpside{position:sticky;top:10px}
+.mppc .mpgrid{grid-template-columns:repeat(8,minmax(0,1fr))}.mppc .mpz{min-height:96px;background:#FCFAF8;border:1px solid #F0E8E2}.mppc .mpz.heute{background:#FBF1F3;border-color:#E9C9D0}.mppc .mpz.egal{background:#F4F8FB}.mppc .mpi{font-size:13px;padding:6px}
 .stilgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .stil input{display:none}.stil span{display:flex;align-items:center;gap:8px;padding:10px 10px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-size:13.5px;line-height:1.25;cursor:pointer;min-height:48px}
 .stil span b{font-size:22px;font-weight:400}.stil input:checked+span{border-color:#590A21;background:#FBF1F3;box-shadow:0 0 0 1px #590A21 inset}
@@ -642,7 +672,7 @@ const App = (() => {
   const bereiche = () => { const b = (S.ui.bereiche || []).filter(x => BEREICHE.some(y => y[0] === x)); return b.length ? b : BEREICHE.map(x => x[0]); };
   const bAn = m => bereiche().includes(m);
   function renderNav(){
-    $('#nav').hidden = tab === 'home' || tab === 'dash'; document.body.classList.toggle('athome', tab === 'home' || tab === 'dash'); document.body.classList.toggle('dashseite', tab === 'dash');
+    $('#nav').hidden = tab === 'home' || tab === 'dash'; document.body.classList.toggle('athome', tab === 'home' || tab === 'dash'); document.body.classList.toggle('dashseite', tab === 'dash'); document.body.classList.toggle('planseite', tab === 'meinplan');
     $('#nav').innerHTML = NAV[mode].map(n => n ? `<button data-tab="${n[0]}" class="${n[0]===tab?'on':''}" onclick="App.go('${n[0]}')"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n[0]]}</svg>${n[0] === 'ps' ? (saisonTab() === 'lese' ? 'Lese' : 'Spritzen') : n[1]}</button>`
       : `<button class="fab" aria-label="Neuer Eintrag" onclick="App.fab()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`).join('');
     const sw = $('#modeSw'), B = BEREICHE.find(x => x[0] === mode) || BEREICHE[0];
@@ -652,7 +682,7 @@ const App = (() => {
     renderNav();
     $('#demoBanner').hidden = !S.demo;
     const v = $('#view');
-    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, dash: viewDash, reife: () => { S.ui.jgTab = 'reife'; return viewJahrgang(); }, gaer: () => { S.ui.jgTab = 'gaer'; return viewJahrgang(); }, jahrgang: viewJahrgang, vorrat: viewVorrat, teile: () => viewVorrat('Werkstatt'), mehr: viewMehr, kwz: viewMehr, wbwz: viewMehr, wbkarte: viewWbKarteTab, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, ertrag: viewErtrag, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
+    const V = { home: viewHome, faesser: viewFaesser, weine: viewWeine, buch: viewBuch, dash: viewDash, reife: () => { S.ui.jgTab = 'reife'; return viewJahrgang(); }, gaer: () => { S.ui.jgTab = 'gaer'; return viewJahrgang(); }, jahrgang: viewJahrgang, vorrat: viewVorrat, meinplan: viewMeinPlan, teile: () => viewVorrat('Werkstatt'), mehr: viewMehr, kwz: viewMehr, wbwz: viewMehr, wbkarte: viewWbKarteTab, wb: viewWB, wbbuch: viewWBBuch, ps: viewPS, lager: viewLager, best: viewBest, kunden: viewKunden, privat: viewPrivat, karten: viewKarten, fv: viewFv, geld: viewGeld, ertrag: viewErtrag, proben: viewProben, maschinen: viewMaschinen, fristen: viewFristen, wartbuch: viewWartbuch };
     const neu = render._t !== tab + '|' + mode; render._t = tab + '|' + mode;
     try { v.innerHTML = (V[tab] || viewFaesser)(); }
     catch (e) { console.error(e); v.innerHTML = `<div class="empty">Hier ist ein Fehler aufgetreten:<br><small>${esc(e.message)}</small><br><br><button class="btn sec" onclick="App.go('home')">Zur Startseite</button></div>`; }
@@ -842,6 +872,7 @@ const App = (() => {
   function viewMehr(){
     const R = (on, ico, t, sub) => `<button class="row" onclick="${on}"><div class="main"><div class="title">${ico} ${t}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div></button>`;
     const allg = `<div class="grp">Allgemein</div><div class="card">
+        ${mpAn() ? R("App.go('meinplan')", '📋', 'Mein Plan', 'Dein Wochenplan – nur für dich') : ''}
         ${R("App.go('vorrat')", '📦', 'Vorräte & Einkaufsliste', (vrEinkauf().length ? '🛒 ' + vrEinkauf().length + ' auf der Liste · ' : '') + 'Wo liegt was? Was ist knapp?')}
         ${R('App.printMenu()', '🖨️', 'Drucken / PDF', 'Kellerbuch, Pflanzenschutz, Tagebuch, Lese, Lager, Fass-Etiketten …')}
         ${R("App.go('fristen')", '⏰', 'Fristen', 'Erntemeldung, Bestandsmeldung, TÜV & eigene Termine – ' + fristenFaellig().length + ' bald fällig')}
@@ -1562,6 +1593,79 @@ const App = (() => {
     ].filter(g => g[1].length);
     el.innerHTML = gr.map(([n, l]) => `<div class="log-day" style="margin-top:10px">${n}</div><div class="card">${l.slice(0, 8).join('')}${l.length > 8 ? `<div class="row"><div class="main"><div class="sub">… und ${l.length - 8} weitere</div></div></div>` : ''}</div>`).join('')
       || `<div class="card"><div class="empty">Nichts gefunden.<br><button class="btn sec small" style="margin-top:10px" onclick="App.vrForm('', '', '${esc(q)}')">＋ „${esc(q)}“ als Vorrat anlegen</button></div></div>`;
+  }
+
+  /* =====================================================================
+     📋 Mein Plan – persönlicher Wochenplan (Ideenspeicher + 3 Wochen)
+     ===================================================================== */
+  const mpNutzer = () => String(einstW('plan_nutzer') || 'Karsten').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const mpAn = () => !!S.name && mpNutzer().includes(String(S.name).trim().toLowerCase());
+  const mpList = () => (S.snap.plan || (S.snap.plan = [])).filter(x => String(x.Besitzer || '').toLowerCase() === String(S.name || '').trim().toLowerCase());
+  const montag = iso => { const d = new Date(String(iso).slice(0, 10) + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+  const mpWochen = () => { const m = montag(today()); return [0, 7, 14].map(n => addTage(m, n)); };
+  const WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const mpWo = x => x.Datum ? montag(x.Datum) : x.Woche ? String(x.Woche).slice(0, 10) : '';
+  const mpLiegt = x => !x.Erledigt_am && ((x.Datum && x.Datum < today()) || (!x.Datum && x.Woche && String(x.Woche).slice(0, 10) < montag(today())));
+  const mpSpeicher = () => mpList().filter(x => !x.Datum && !x.Woche && !x.Erledigt_am);
+  const mpHeute = () => mpList().filter(x => x.Datum === today());
+  function mpBezug(x){
+    if (x.Bezug_Art === 'wb') { const w = wbById(x.Bezug_ID); return w ? `<span class="mpb" onclick="event.stopPropagation();App.openWeinberg('${esc(w.Weinberg_ID)}')">🍇 ${esc(w.Name)}</span>` : ''; }
+    if (x.Bezug_Art === 'wein') { const p = wein(x.Bezug_ID); return p ? `<span class="mpb" onclick="event.stopPropagation();App.openWein('${esc(p.Weinnummer)}')">🍷 ${esc(p.Bezeichnung)}</span>` : ''; }
+    return '';
+  }
+  const mpItem = (x, klein) => `<div class="mpi${x.Erledigt_am ? ' erl' : ''}${mpLiegt(x) ? ' alt' : ''}" draggable="true" data-id="${esc(x.Plan_ID)}" ondragstart="App.mpDrag(event)" onclick="App.mpOpen('${esc(x.Plan_ID)}')">
+      <button type="button" class="mpt" onclick="event.stopPropagation();App.mpTick('${esc(x.Plan_ID)}')">${x.Erledigt_am ? '✓' : ''}</button><span class="mpx">${esc(x.Text)}${klein ? '' : mpBezug(x)}</span></div>`;
+  const mpZiel = (attr, inner, cls) => `<div class="mpz ${cls || ''}" ${attr} ondragover="event.preventDefault();this.classList.add('ov')" ondragleave="this.classList.remove('ov')" ondrop="App.mpDrop(event, this)">${inner}</div>`;
+  function viewMeinPlan(){
+    if (!mpAn()) return `<div class="section-title"><h2>📋 Mein Plan</h2></div><div class="card"><div class="empty">Der Wochenplan ist nur für ${esc(mpNutzer().join(', '))} eingeschaltet.</div></div>`;
+    const W = mpWochen(), alle = mpList(), alt = alle.filter(mpLiegt), sp = mpSpeicher(), pc = window.innerWidth >= 1100;
+    const titel = i => ['Diese Woche', 'Nächste Woche', 'Übernächste Woche'][i];
+    const kw = m => { const d = new Date(m + 'T12:00'), j = new Date(d.getFullYear(), 0, 4), w = 1 + Math.round(((d - j) / 864e5 - 3 + ((j.getDay() + 6) % 7)) / 7); return 'KW ' + w; };
+    const wochenInfo = m => `${kurzDat(m).slice(3)} – ${kurzDat(addTage(m, 6)).slice(3)}`;
+    const neu = `<form class="mpneu" onsubmit="event.preventDefault();App.mpAdd(this)"><input name="t" placeholder="Neu: z. B. Abfüller anrufen" autocomplete="off"><select name="w"><option value="">💡 Speicher</option><option value="${today()}">Heute</option><option value="${addTage(today(), 1)}">Morgen</option>${W.map((m, i) => `<option value="W${m}">${titel(i)} (Tag egal)</option>`).join('')}</select><button class="btn small" style="width:auto;margin:0">＋</button></form>`;
+    const altBlock = alt.length ? `<div class="mpalt"><b>⏳ Liegen geblieben (${alt.length})</b><small>Erledigen, neu einplanen oder zurück in den Speicher – ${pc ? 'zieh sie einfach auf einen Tag' : 'antippen und neuen Tag wählen'}.</small>${alt.map(x => mpItem(x)).join('')}</div>` : '';
+    const woche = (m, i) => { const tage = [0, 1, 2, 3, 4, 5, 6].map(n => addTage(m, n)), egal = alle.filter(x => !x.Datum && String(x.Woche || '').slice(0, 10) === m && (!mpLiegt(x)));
+      const n = alle.filter(x => mpWo(x) === m), dn = n.filter(x => x.Erledigt_am).length;
+      return `<div class="mpw"><div class="mpwh"><b>${titel(i)}</b><small>${kw(m)} · ${wochenInfo(m)}${n.length ? ` · ${dn}/${n.length} erledigt` : i === 2 ? ' · noch leer' : ''}</small></div>
+        <div class="mpgrid">${tage.map((d, k) => { const l = alle.filter(x => x.Datum === d && !(mpLiegt(x))); const heute = d === today(), vorbei = d < today();
+          return mpZiel(`data-d="${d}"`, `<div class="mpd${heute ? ' heute' : ''}${vorbei ? ' vorbei' : ''}"><b>${WT[k]}</b> ${new Date(d + 'T12:00').getDate()}.</div>${l.map(x => mpItem(x, !pc)).join('')}`, (heute ? 'heute' : '') + (vorbei ? ' vorbei' : '') + (!l.length && !pc ? ' leer' : '')); }).join('')}
+          ${mpZiel(`data-w="${m}"`, `<div class="mpd">🌦️ Tag egal</div>${egal.map(x => mpItem(x, !pc)).join('')}`, 'egal' + (!egal.length && !pc ? ' leer' : ''))}</div></div>`; };
+    const speicher = mpZiel('data-s="1"', `<div class="mpd">💡 Ideenspeicher <small>(${sp.length})</small></div>${sp.map(x => mpItem(x)).join('') || '<p class="note" style="margin:6px">Alles, was irgendwann bald dran ist – ohne Tag. Beim Planen auf einen Tag ziehen.</p>'}`, 'speicher');
+    return `<div class="section-title"><h2>📋 Mein Plan</h2><small style="color:var(--muted)">nur für dich</small></div>${neu}${altBlock}
+      <div class="${pc ? 'mppc' : ''}">${pc ? `<div class="mpside">${speicher}</div>` : ''}<div class="mpmain">${W.map(woche).join('')}</div>${pc ? '' : speicher}</div>
+      <p class="note" style="margin-top:10px">${pc ? 'Einträge mit der Maus auf einen Tag, „Tag egal“ oder zurück in den Speicher ziehen. Klick öffnet den Eintrag.' : 'Tippe auf einen Eintrag, um ihn einem Tag zuzuordnen. Am PC kannst du sie einfach ziehen.'}</p>`;
+  }
+  function mpPut(x, msg){ const u = Object.assign({}, x); delete u._pending; queueOp({ plan: u }, msg || 'Plan gespeichert'); }
+  function mpAdd(f){
+    const t = (f.t.value || '').trim(); if (!t) return f.t.focus(); const w = f.w.value;
+    mpPut({ Plan_ID: 'P-' + uid().slice(0, 10), Text: t, Datum: w && !w.startsWith('W') ? w : '', Woche: w.startsWith('W') ? w.slice(1) : '', Bezug_Art: '', Bezug_ID: '', Erledigt_am: '', Besitzer: S.name.trim(), Erstellt_am: new Date().toISOString() }, w ? 'Eingeplant' : 'In den Speicher');
+    setTimeout(() => { const i = document.querySelector('.mpneu input'); if (i) i.focus(); }, 60);
+  }
+  function mpTick(id){ const x = mpList().find(y => y.Plan_ID === id); if (x) mpPut(Object.assign({}, x, { Erledigt_am: x.Erledigt_am ? '' : today() }), x.Erledigt_am ? 'Wieder offen' : 'Erledigt ✓'); }
+  function mpSetzen(id, d, w){ const x = mpList().find(y => y.Plan_ID === id); if (!x) return; closeSheet(); mpPut(Object.assign({}, x, { Datum: d || '', Woche: d ? '' : (w || '') }), d ? 'Auf ' + kurzDat(d) + ' gelegt' : w ? 'Für die Woche eingeplant' : 'Zurück in den Speicher'); }
+  function mpDrag(ev){ ev.dataTransfer.setData('text/plain', ev.currentTarget.dataset.id); ev.dataTransfer.effectAllowed = 'move'; }
+  function mpDrop(ev, el){ ev.preventDefault(); el.classList.remove('ov'); const id = ev.dataTransfer.getData('text/plain'); if (!id) return; mpSetzen(id, el.dataset.d || '', el.dataset.w || ''); }
+  function mpOpen(id){
+    const x = mpList().find(y => y.Plan_ID === id); if (!x) return; const W = mpWochen(), titel = ['Diese Woche', 'Nächste Woche', 'Übernächste Woche'];
+    const tagBtn = d => `<button type="button" class="${x.Datum === d ? 'on' : ''}" onclick="App.mpSetzen('${esc(id)}', '${d}', '')">${WT[(new Date(d + 'T12:00').getDay() + 6) % 7]} ${new Date(d + 'T12:00').getDate()}.</button>`;
+    openSheet(`<h2>${esc(x.Text)}</h2><p class="lead">${x.Datum ? 'Geplant für ' + kurzDat(x.Datum) : x.Woche ? 'Diese Woche, Tag egal' : 'Im Ideenspeicher'}${x.Erledigt_am ? ' · ✓ erledigt am ' + fmtDate(x.Erledigt_am) : ''}</p>
+      <button class="btn" onclick="App.mpTick('${esc(id)}');App.closeSheet()">${x.Erledigt_am ? '↩ Wieder offen' : '✓ Erledigt'}</button>
+      ${W.map((m, i) => `<div class="log-day" style="margin-top:12px">${titel[i]}</div><div class="chips wrap">${[0, 1, 2, 3, 4, 5, 6].map(n => addTage(m, n)).filter(d => d >= today()).map(tagBtn).join('')}<button type="button" class="${!x.Datum && String(x.Woche || '').slice(0, 10) === m ? 'on' : ''}" onclick="App.mpSetzen('${esc(id)}', '', '${m}')">🌦️ Tag egal</button></div>`).join('')}
+      <button class="btn sec" style="margin-top:12px" onclick="App.mpSetzen('${esc(id)}', '', '')">💡 Zurück in den Speicher</button>
+      <form id="frm" onsubmit="event.preventDefault();App.mpSave('${esc(id)}')" style="margin-top:14px">
+        ${field('Text', inTxt('Text', x.Text, ''))}
+        ${field('Gehört zu', `<select name="bez"><option value="">– nichts –</option><optgroup label="Weinberg">${wbList().filter(w => w.Status !== 'unbestockt').map(w => `<option value="wb|${esc(w.Weinberg_ID)}" ${x.Bezug_Art === 'wb' && x.Bezug_ID === w.Weinberg_ID ? 'selected' : ''}>🍇 ${esc(w.Name)}</option>`).join('')}</optgroup><optgroup label="Wein">${S.snap.partien.filter(p => p.Status !== 'archiviert').map(p => `<option value="wein|${esc(p.Weinnummer)}" ${x.Bezug_Art === 'wein' && x.Bezug_ID === p.Weinnummer ? 'selected' : ''}>🍷 ${esc(p.Bezeichnung)}</option>`).join('')}</optgroup></select>`, '(optional)')}
+        <button class="btn sec" type="submit">💾 Text speichern</button></form>
+      <button class="btn sec" onclick="App.mpDel('${esc(id)}', this)">🗑 Löschen</button>`);
+  }
+  function mpSave(id){ const x = mpList().find(y => y.Plan_ID === id), fd = Object.fromEntries(new FormData($('#frm')).entries()); if (!x || !(fd.Text || '').trim()) return;
+    const [a, b] = (fd.bez || '').split('|'); closeSheet(); mpPut(Object.assign({}, x, { Text: fd.Text.trim(), Bezug_Art: a || '', Bezug_ID: b || '' }), 'Gespeichert'); }
+  function mpDel(id, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich löschen?'; btn.classList.add('danger'); return; } closeSheet(); queueOp({ del_plan: id }, 'Gelöscht'); }
+  function mpHomeBtn(){
+    if (!mpAn()) return ''; const h = mpHeute(), offen = h.filter(x => !x.Erledigt_am), alt = mpList().filter(mpLiegt), wd = new Date().getDay(), ueb = mpWochen()[2];
+    const leer = (wd === 0 || wd === 1) && !mpList().some(x => mpWo(x) === ueb);
+    const txt = offen.length ? 'Heute: ' + offen.slice(0, 2).map(x => esc(x.Text)).join(' · ') + (offen.length > 2 ? ` +${offen.length - 2}` : '') : h.length ? 'Heute alles erledigt ✓' : leer ? 'Übernächste Woche ist noch leer – kurz planen?' : alt.length ? `${alt.length} liegen geblieben` : 'Was steht die nächsten Wochen an?';
+    return `<button class="mpbtn" onclick="App.go('meinplan')"><span>📋</span><span><b>Mein Plan</b><small>${txt}</small></span><span class="mpc">›</span></button>`;
   }
 
   /* ---------- Aufgaben / To-dos zu den Weinen ---------- */
@@ -2292,6 +2396,8 @@ const App = (() => {
     if (op.probe) upsert(probenList(), 'Probe_ID', op.probe);
     if (op.messung) upsert(messList(), 'Mess_ID', op.messung);
     if (op.vorhaben) upsert(vhList(), 'Vorhaben_ID', op.vorhaben);
+    if (op.plan) upsert(S.snap.plan || (S.snap.plan = []), 'Plan_ID', op.plan);
+    if (op.del_plan) S.snap.plan = (S.snap.plan || []).filter(x => x.Plan_ID !== op.del_plan);
     if (op.del_vorhaben) S.snap.vorhaben = vhList().filter(x => x.Vorhaben_ID !== op.del_vorhaben);
     if (op.del_messung) S.snap.messungen = messList().filter(x => x.Mess_ID !== op.del_messung);
     if (op.wartung) upsert(wartList(), 'Wartung_ID', op.wartung);
@@ -4098,6 +4204,7 @@ const App = (() => {
       ${bAn('verkauf') ? `<button class="homecard verkauf" onclick="App.setMode('verkauf')"><span class="hc-ico">🍾</span><span><b>Verkauf</b><small>${(n => n ? n + (n === 1 ? ' Bestellung' : ' Bestellungen') + ' offen' : 'keine offen')(S.snap.bestellungen.filter(b => !['erledigt', 'storniert'].includes(bestStatus(b))).length)}</small></span></button>` : ''}
       ${bAn('werkstatt') ? `<button class="homecard werkstatt" onclick="App.setMode('werkstatt')"><span class="hc-ico">🔧</span><span><b>Werkstatt</b><small>${nichtBereit().length ? '🔴 ' + nichtBereit().length + ' nicht bereit' : S.snap.geraete.length ? 'alles einsatzbereit' : 'noch leer'}</small></span></button>` : ''}
       </div>
+      ${mpHomeBtn()}
       ${heuteBlock()}
       <button class="btn sec" style="margin:14px 0 0;display:flex;justify-content:center;gap:8px" onclick="App.go('dash')">📊 Zahlen & Überblick</button>
       ${newsBlock('', '📰 Neuigkeiten', 2)}${(S.snap.news || []).length > 2 ? '<button class="btn sec small" style="margin-top:8px" onclick="App.newsAlle()">Alle Neuigkeiten</button>' : ''}
@@ -4282,7 +4389,9 @@ const App = (() => {
   // alles, was noch nicht in der Kasse ist: Wein-Bestellungen und Saft-Geld (privat, zählt nicht zum Umsatz)
   const geldOffen = () => S.snap.bestellungen.filter(kasseOffen).map(b => ({ id: b.Bestellung_ID, wer: b.Bezahlt_an || '?', kunde: b.Kunde, eur: num(b.Summe) || 0, art: b.Zahlart, datum: b.Bezahlt_am, priv: false, best: b.Bestellung_ID }))
     .concat(fvList().filter(fvKasseOffen).map(v => ({ id: v.FV_ID, wer: fvErwartet(v) ? '🏦 Überweisung erwartet' : v.Bezahlt_an || '?', erw: fvErwartet(v), summe: num(v.Summe) || 0, kunde: v.Kunde, eur: num(v.Summe) || 0, art: v.Zahlart, datum: v.Bezahlt_am || v.Datum, fv: fvA(v), priv: false, best: '' })))
-    .concat(privList().filter(privKasseOffen).map(p => ({ id: p.Privat_ID, wer: p.Bezahlt_an || '?', kunde: p.Name, eur: num(p.Gegeben_EUR) || 0, art: p.Zahlart || '', datum: p.Datum, produkt: p.Produkt, priv: true, best: (String(p.Privat_ID).match(/^(.*)-p\d+$/) || [])[1] || '' })));
+    .concat(privList().filter(privKasseOffen).map(p => ({ id: p.Privat_ID, wer: p.Bezahlt_an || '?', kunde: p.Name, eur: num(p.Gegeben_EUR) || 0, art: p.Zahlart || '', datum: p.Datum, produkt: p.Produkt, priv: true, best: (String(p.Privat_ID).match(/^(.*)-p\d+$/) || [])[1] || '' }))
+      .reduce((acc, x) => { const d = x.best && acc.find(y => y.priv && y.best === x.best && y.wer === x.wer && y.art === x.art); // Saft-Sorten einer Bestellung = eine Zahlung
+        if (d) { d.id += ',' + x.id; d.eur = +(d.eur + x.eur).toFixed(2); d.produkt = 'Traubensaft'; } else acc.push(Object.assign({}, x)); return acc; }, []));
   const kasseFrei = () => istKasse() && !!S.kasseHash && S.kasseHash === einstW('kasse_pin');
   async function pinHash(pin){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kraft-kasse:' + pin)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   const geldSpaeter = b => !!b.Zahlung_spaeter && !b.Bezahlt_am;
@@ -4485,7 +4594,7 @@ const App = (() => {
     const fertigAm = b => String(b.Abgeholt_am || b.Storniert_am || b.Datum || '').slice(0, 10);
     const fertig = all.filter(b => !offenAlle.includes(b)).sort((a, b) => fertigAm(b).localeCompare(fertigAm(a)) || String(b.Erfasst_am || '').localeCompare(String(a.Erfasst_am || ''))).slice(0, 40); // zuletzt übergeben oben
     return `${bestSw()}${kartenSammelHinweis()}<div class="section-title"><h2>Offene Bestellungen</h2><small>${offen.length}</small></div>
-      ${vbUebersicht()}
+
       ${S.name && (nMine || mine) ? `<div class="chips" style="margin-bottom:10px"><button class="${!mine ? 'on' : ''}" onclick="App.bestMine(false)">Alle</button><button class="${mine ? 'on' : ''}" onclick="App.bestMine(true)">👤 Meine (${nMine})</button></div>` : ''}
       <div class="card">${offen.map(card).join('') || '<div class="empty">Keine offenen Bestellungen.</div>'}</div>
       <button class="btn" style="margin-top:14px" onclick="App.bestForm()">+ Neue Bestellung</button>
@@ -4499,7 +4608,14 @@ const App = (() => {
     openSheet(`<h2>${id ? 'Bestellung ändern' : 'Neue Bestellung'}</h2>
       <form id="frm" oninput="App.bestCalc()" onsubmit="event.preventDefault();App.bestSave('${esc(id || '')}')"><p id="frmErr" class="note warn" hidden></p>
         ${field('Kunde', `<select name="Kunde_ID" onchange="App.bestKunde(this)"><option value="">– Kunde wählen –</option><option value="__neu">+ neuer Kunde</option>${kn.map(k => `<option value="${esc(k.Kunde_ID)}" ${k.Kunde_ID === b.Kunde_ID ? 'selected' : ''}>${esc(k.Name)}</option>`).join('')}</select>`)}
-        <div id="neuKunde" style="display:none"><div class="two">${field('Name', inTxt('kName', '', 'Vor- und Nachname'))}${field('Telefon', `<input name="kTel" type="tel" placeholder="optional">`)}</div></div>
+        <div id="neuKunde" class="kgrp" style="display:none"><b>👤 Neuer Kunde</b>
+          ${field('Name', inTxt('kName', '', 'Vor- und Nachname'))}
+          <div class="two">${field('Telefon', `<input name="kTel" type="tel" placeholder="für WhatsApp">`)}${field('E-Mail', `<input name="kMail" type="email" autocapitalize="off" placeholder="optional">`)}</div>
+          ${field('Adresse', inTxt('kAdr', '', 'Straße, Ort – wichtig bei Lieferung'))}
+          <details style="margin:0 2px 6px"><summary style="cursor:pointer;color:var(--wine);font-size:14px">Mehr: Notiz, Geburtstag, Karten</summary>
+            ${field('Notiz', inTxt('kNotiz', '', 'z. B. mag trockene Weine'))}
+            ${field('Geburtstag', `<input name="kGeb" type="date">`, '(optional)')}
+            <div class="chips wrap" style="margin-bottom:8px">${ANLAESSE.map(([a, i]) => `<label class="chipradio"><input type="checkbox" name="kanl_${a}"><span>${i} ${a}</span></label>`).join('')}</div></details></div>
         <div class="two">${field('Bestellt am', `<input name="Datum" type="date" value="${esc(String(b.Datum || today()).slice(0, 10))}">`)}${field('Übergabe geplant am', `<input name="Abholung_geplant" type="date" value="${esc(String(b.Abholung_geplant || '').slice(0, 10))}">`, '(optional)')}</div>
         <div class="two">${field('Wie kommt es zum Kunden?', `<select name="Uebergabe">${UEBERGABE.map(u => `<option value="${u[0]}" ${u[0] === (b.Uebergabe || 'Abholung') ? 'selected' : ''}>${u[1]} ${u[2]}</option>`).join('')}</select>`)}
           ${field('Wer kümmert sich?', `<input name="Zustaendig" list="bestNamen" value="${esc(b.Zustaendig || '')}" placeholder="z. B. Karsten" autocomplete="off"><datalist id="bestNamen">${bestNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`, '(optional)')}</div>
@@ -4514,6 +4630,7 @@ const App = (() => {
             <input name="q_${i}" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${pp.n || ''}" class="qty"></div>`; }).join('')}</div>
         <p class="note" id="bestSum" style="margin:10px 2px"></p>
         ${field('Notiz', inTxt('Notiz', b.Notiz, 'z. B. nimmt Karsten mit auf die Arbeit'))}
+        ${!id ? `<label class="gpsopt"><input type="checkbox" name="waTeam" ${S.ui.waTeam ? 'checked' : ''}><span>📲 Danach in WhatsApp teilen<br><small style="font-weight:400;color:var(--muted)">z. B. in eure Gruppe „Bestellungen“ – damit alle Bescheid wissen</small></span></label>` : ''}
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.closeSheet()">Abbrechen</button></form>`);
     bestCalc();
   }
@@ -4534,7 +4651,7 @@ const App = (() => {
     const op = {};
     let kid = fd.Kunde_ID, kname = '';
     if (kid === '__neu') { if (!fd.kName) return formError('Bitte den Namen des Kunden eintragen.');
-      kid = 'K-' + uid().slice(0, 8); kname = fd.kName.trim(); op.kunde = { Kunde_ID: kid, Name: kname, Telefon: fd.kTel || '', Erstellt_am: new Date().toISOString() }; }
+      kid = 'K-' + uid().slice(0, 8); kname = fd.kName.trim(); op.kunde = { Kunde_ID: kid, Name: kname, Telefon: fd.kTel || '', EMail: fd.kMail || '', Adresse: fd.kAdr || '', Notiz: fd.kNotiz || '', Geburtstag: fd.kGeb || '', Karte: ANLAESSE.map(a => a[0]).filter(a => fd['kanl_' + a]).join(','), Erstellt_am: new Date().toISOString() }; }
     else if (kid) kname = (kunde(kid) || {}).Name || '';
     else return formError('Bitte einen Kunden wählen oder neu anlegen.');
     const old = (id && S.snap.bestellungen.find(x => x.Bestellung_ID === id)) || {};
@@ -4548,6 +4665,7 @@ const App = (() => {
       op.undo_uebergabe = b.Bestellung_ID; op.flaschen = fl; op.privat = pv;
     }
     delete b._pending; op.bestellung = b;
+    if (!id) { S.ui.waTeam = !!fd.waTeam; save(); if (fd.waTeam) window.open('https://wa.me/?text=' + encodeURIComponent(teamText(b, true)), '_blank'); }
     queueOp(op, 'Bestellung gespeichert');
     openBest(b.Bestellung_ID);
   }
@@ -4557,38 +4675,33 @@ const App = (() => {
     const u = ueb(b);
     openSheet(`<h2>${esc(b.Kunde || 'Bestellung')}</h2><p class="lead"><span class="chip st-${st}">${STATUS_TXT[st]}</span>${bearbChip(b)} · vom ${fmtDate(b.Datum)}<br>${u[1]} ${u[2]}${b.Abholung_geplant ? ' · geplant ' + fmtDate(b.Abholung_geplant) : ''}${b.Zustaendig ? ' · 👤 ' + esc(b.Zustaendig) : ''}</p>
       <div class="card">${pos.map((p, i) => { const pe = p.priv && privList().find(x => x.Privat_ID === id + '-p' + i);
-          return p.priv ? `<div class="row"><div class="main"><div class="title">${p.n} × 🧃 ${esc(p.name)}</div><div class="sub">privat – zählt nicht zum Umsatz${pe ? ' · bekommen: ' + (esc(privGeg(pe)) || 'nichts') : ''}</div></div>${pe ? `<button class="btn sec small" style="width:auto;margin:0" onclick="App.privForm('${esc(pe.Privat_ID)}')">${privGeg(pe) ? 'ändern' : 'Was bekommen?'}</button>` : ''}</div>`
+          return p.priv ? `<div class="row"><div class="main"><div class="title">${p.n} × 🧃 ${esc(p.name)}</div><div class="sub">privat – zählt nicht zum Umsatz${pe && privGeg(pe) ? ' · bekommen: ' + esc(privGeg(pe)) : ''}</div></div></div>`
           : `<div class="row"><div class="main"><div class="title">${p.n} × ${esc(p.name || artName(p.a))}</div><div class="sub">${p.p != null ? fmtEur(p.p) + ' je Flasche' : ''}</div></div><div class="right">${p.p != null ? fmtEur(p.p * p.n) : ''}</div></div>`; }).join('')}
         ${b.Lieferkosten_Kunde === 'ja' && num(b.Lieferkosten) ? `<div class="row"><div class="main"><div class="title">${u[1]} ${u[0] === 'Versand' ? 'Versand' : 'Lieferung'}</div></div><div class="right">${fmtEur(b.Lieferkosten)}</div></div>` : ''}
         ${pos.some(p => !p.priv && p.p != null) ? `<div class="row sumrow"><div class="main"><div class="title">Gesamtsumme</div><div class="sub">${b.Lieferkosten_Kunde === 'ja' && num(b.Lieferkosten) ? 'Wein inkl. ' + (u[0] === 'Versand' ? 'Versand' : 'Lieferung') : 'Wein'} – das zahlt der Kunde</div></div><div class="right">${fmtEur(b.Summe)}</div></div>` : ''}
-        ${(pe => pe.length ? `<div class="row sumrow priv"><div class="main"><div class="title">🧃 Für Saft bekommen</div><div class="sub">privat – zählt nicht zum Umsatz</div></div><div class="right">${fmtEur(pe.reduce((t, x) => t + (num(x.Gegeben_EUR) || 0), 0)) || '0,00 €'}</div></div>` : '')(privList().filter(x => String(x.Privat_ID).startsWith(id + '-p')))}</div>
+        ${(pe => pe.some(x => num(x.Gegeben_EUR)) ? `<div class="row sumrow priv"><div class="main"><div class="title">🧃 Für Saft bekommen</div><div class="sub">privat – zählt nicht zum Umsatz</div></div><div class="right">${fmtEur(pe.reduce((t, x) => t + (num(x.Gegeben_EUR) || 0), 0)) || '0,00 €'}</div></div>` : '')(privList().filter(x => String(x.Privat_ID).startsWith(id + '-p')))}</div>
       ${b.Notiz ? `<p class="note">${esc(b.Notiz)}</p>` : ''}
-      ${st === 'storniert' ? '' : bestSchritte(b)}
-      ${st === 'storniert' ? '' : `<div class="btnrow wa" style="margin:4px 0 10px">${k.Telefon ? `<a class="btn sec small" style="width:auto;margin:0" href="tel:${esc(k.Telefon)}">📞 Anrufen</a>` : ''}${bestWa(b, true)}</div>`}
-      ${kartenHinweisBest(b)}
-      ${vbBlock(b)}${standBlock(b)}
-      ${st === 'storniert' ? '' : `
-        ${b.Abgeholt_am ? `<p class="note">✓ ${u[3]} am ${fmtDate(b.Abgeholt_am)}${b.Uebergeben_von ? ' von ' + esc(b.Uebergeben_von) : ''}${nurPriv(b) ? ' – steht in der Privat-Liste.' : ' – Flaschen sind ausgebucht.'}${verpackTxt(b) ? `<br>📦 ${verpackTxt(b)}` : ''}${num(b.Lieferkosten) ? `<br>${u[1]} Kosten: ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' – zahlt der Kunde (in der Summe)' : ' – unsere Kosten'}` : ''}</p>` : bestHauptaktion(b, `        ${!b.Abgeholt_am && !b.Bezahlt_am ? `<div class="card" style="padding:12px 14px 6px;margin-bottom:10px" id="geldBox">
-          <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:0 2px 8px">💶 Geld</label>
-          <div class="chips wrap" style="margin-bottom:10px" onchange="App.geldWahl()">
-            <label class="chipradio"><input type="radio" name="geld" value="jetzt"><span>💶 Jetzt erhalten</span></label>
-            <label class="chipradio"><input type="radio" name="geld" value="spaeter"><span>⏳ Kommt später</span></label>
-            ${nurPriv(b) ? '<label class="chipradio"><input type="radio" name="geld" value="nichts"><span>🎁 Nichts / Tausch</span></label>' : ''}</div>
-          <div data-g="jetzt" hidden>${pos.some(p => !p.priv) ? field('Wie bezahlt?', zaSel('id="gZa"', 'bar'), num(b.Summe) ? fmtEur(b.Summe) : '') : ''}
-            ${pos.map((p, i) => p.priv ? `<div class="two">${field('🧃 ' + p.n + ' × ' + esc(p.name), `<input id="pvEur_${i}" type="number" inputmode="decimal" step="any" placeholder="€">`)}${field('Wie bezahlt?', zaSel(`id="pvZa_${i}"`, 'bar'))}</div>` : '').join('')}</div>
-          <div data-g="spaeter" hidden>${field('Wie kommt das Geld?', zaSel('id="gErw"', u[0] === 'Versand' ? 'Überweisung' : 'bar'))}<p class="note" style="margin-top:-4px">Die Bestellung bleibt bei den offenen, bis jemand „Geld erhalten“ einträgt.</p></div>
-          <div data-g="nichts" hidden>${pos.map((p, i) => p.priv ? field('🧃 ' + p.n + ' × ' + esc(p.name) + ' – statt Geld', `<input id="pvTxt_${i}" placeholder="z. B. Eier – oder leer lassen">`) : '').join('')}</div>
+      ${st === 'storniert' ? '' : bestStepper(b)}
+      ${b.Abgeholt_am ? '' : kartenHinweisBest(b)}
+      ${vbBlock(b)}
+      ${st === 'storniert' ? '' : `<div class="jetzt">${jetztKopf(b)}
+        ${b.Abgeholt_am ? '' : bestHauptaktion(b, `        ${!b.Abgeholt_am && !b.Bezahlt_am ? `<div class="card" style="padding:12px 14px 6px;margin-bottom:10px" id="geldBox">
+          <label class="gpsopt" style="margin:0 0 8px"><input type="checkbox" id="geldJetzt" onchange="App.geldWahl()"><span><b>💶 Geld gleich mit erhalten</b><br><small style="font-weight:400;color:var(--muted)">Sonst steht die Bestellung danach auf „übergeben – Geld noch offen“.</small></span></label>
+          <div data-g="jetzt" hidden>${geldFelder(b, 'g')}</div>
         </div>` : ''}
       ${!b.Abgeholt_am && u[0] !== 'Abholung' ? `<div class="card" style="padding:12px 14px 2px;margin-bottom:10px"><div class="two">${field(u[1] + ' Kosten ' + (u[0] === 'Versand' ? 'für den Versand' : 'für die Lieferung'), '<input id="lkEur" type="number" inputmode="decimal" step="any" placeholder="€ – leer = keine">', 'z. B. Sprit, Porto')}
           ${field('Zahlt der Kunde?', '<select id="lkKunde"><option value="">nein – unsere Kosten</option><option value="ja">ja – kommt auf die Rechnung</option></select>')}</div></div>` : ''}
 `)}
-        ${geldSpaeter(b) && b.Abgeholt_am ? `<p class="note warn">⏳ Geld noch offen – kommt ${b.Zahlung_spaeter === 'bar' ? 'bar' : 'per ' + esc(b.Zahlung_spaeter)}.</p>` : ''}
-        ${nurPriv(b) ? (geldSpaeter(b) && b.Abgeholt_am ? `<button class="btn" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld vom Kunden erhalten</button>` : '') : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
+        ${geldSpaeter(b) && b.Abgeholt_am ? `<p class="note warn">⏳ ${esc(u[3])} – Geld noch nicht erhalten${ZAHLARTEN.includes(b.Zahlung_spaeter) ? ' (kommt ' + (b.Zahlung_spaeter === 'bar' ? 'bar' : 'per ' + esc(b.Zahlung_spaeter)) + ')' : ''}.</p>` : ''}
+        ${nurPriv(b) ? (geldSpaeter(b) && b.Abgeholt_am ? `<button class="btn" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld erhalten</button>` : '') : b.Bezahlt_am ? `<p class="note">✓ Geld erhalten am ${fmtDate(b.Bezahlt_am)}${b.Zahlart ? ' · ' + esc(b.Zahlart) : ''}${b.Bezahlt_an ? ' · von ' + esc(b.Bezahlt_an) : ''}${b.Kasse_am ? `<br>✅ ${b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto'} – bestätigt am ${fmtDate(b.Kasse_am)}${b.Kasse_von ? ' von ' + esc(b.Kasse_von) : ''}` : kasseOffen(b) ? `<br>⏳ Noch nicht bestätigt${kasseName() ? ' – das macht ' + esc(kasseName()) : ''}` : ''}</p>
           ${kasseOffen(b) && istKasse() ? `<button class="btn" onclick="App.kasseOk(['${esc(id)}'], '${esc(b.Zahlart || '')}')">✅ ${b.Zahlart === 'bar' ? 'Liegt in der Kasse' : 'Ist auf dem Konto'}</button>` : ''}
           ${kasseOffen(b) && (istKasse() || (b.Bezahlt_an && b.Bezahlt_an === S.name)) ? `<button class="btn sec" onclick="App.bestUnbezahlt('${esc(id)}', this)">„Geld erhalten“ zurücknehmen</button>` : ''}`
-          : b.Abgeholt_am ? `<button class="btn" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld vom Kunden erhalten</button>` : ''}
-        ${nurPriv(b) && b.Abgeholt_am && !b.Bezahlt_am && !b.Zahlung_spaeter && !privList().some(x => String(x.Privat_ID).startsWith(id + '-p') && (num(x.Gegeben_EUR) || x.Gegeben_Text)) ? `<button class="btn sec" onclick="App.bestSpaeter('${esc(id)}')">⏳ Geld kommt noch – als offen markieren</button>` : ''}
+          : b.Abgeholt_am ? `<button class="btn" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld erhalten</button>` : ''}
+        </div>${standBlock(b)}
+  ${`<div class="btnrow wa" style="margin:4px 0 6px">${k.Telefon ? `<a class="btn sec small" style="width:auto;margin:0" href="tel:${esc(k.Telefon)}">📞 Anrufen</a>` : ''}${bestWa(b, true)}${!b.Abgeholt_am ? `<button class="btn sec small" style="width:auto;margin:0" onclick="App.teamTeilen('${esc(id)}')">📲 Ans Team</button>` : ''}</div>`}
+        ${bestVerlauf(b)}
         <details class="mehr"><summary>⋯ Mehr</summary>
+          ${nurPriv(b) && b.Abgeholt_am && !geldSpaeter(b) ? `<button class="btn sec" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld ${b.Bezahlt_am || privList().some(x => String(x.Privat_ID).startsWith(id + '-p') && (num(x.Gegeben_EUR) || x.Gegeben_Text)) ? 'ändern' : 'nachtragen'}</button>` : ''}
           ${!b.Abgeholt_am && !b.Bezahlt_am && !nurPriv(b) ? `<button class="btn sec" onclick="App.bestBezahlt('${esc(id)}')">💶 Geld schon vorher erhalten</button>` : ''}
           ${bestAenderbar(b) ? `<button class="btn sec" onclick="App.bestForm('${esc(id)}')">✏️ Bestellung ändern</button>` : ''}
           <button class="btn sec" onclick="App.printBest('${esc(id)}')">🖨️ Abholschein / Lieferschein</button>
@@ -4601,7 +4714,7 @@ const App = (() => {
       ${st === 'storniert' ? `<button class="btn sec" onclick="App.printBest('${esc(id)}')">🖨️ Abholschein / Lieferschein</button>${b.Kunde_ID ? `<button class="btn sec" onclick="App.openKunde('${esc(b.Kunde_ID)}')">Alle Käufe von ${esc(b.Kunde)}</button>` : ''}` : ''}`);
   }
   /* ---------- Vorbereitung vor dem Packen (z. B. Flaschen mitnehmen, sauber machen, etikettieren) ---------- */
-  const vbSchritte = () => { const w = einstW('vorbereitung'); if (w === '-') return []; return (w || 'Mitgenommen, Sauber gemacht, Etikettiert').split(',').map(x => x.trim()).filter(Boolean); };
+  const vbSchritte = () => { const w = einstW('vorbereitung'); if (w === '-') return []; return (w || '').split(',').map(x => x.trim()).filter(Boolean); };
   const vbIco = t => /mitgenommen|geholt|mitnehmen/i.test(t) ? '🧺' : /sauber|spül|putz/i.test(t) ? '🧽' : /etikett|anhänger|label/i.test(t) ? '🏷️' : /kühl/i.test(t) ? '❄️' : /karte/i.test(t) ? '💌' : '☑️';
   const vbStand = b => jparse(b.Vorbereitung, {}) || {};
   const vbAktiv = b => !b.Abgeholt_am && !b.Storniert_am && b.Bearbeitung !== 'gepackt' && vbSchritte().length > 0;
@@ -4665,9 +4778,43 @@ const App = (() => {
     queueOp({ bestellung: u }, v ? 'Stand gespeichert' : 'Stand gelöscht'); openBest(id);
   }
   /* Ablauf: Bestellt → Packen → Gepackt → Übergeben → Bezahlt – oben als Leiste, unten nur der nächste Schritt groß */
+  /* Bestellung Schritt für Schritt: wo stehen wir, was ist als Nächstes dran? */
+  function bestFlow(b){
+    const priv = nurPriv(b), u = ueb(b), ab = !!b.Abgeholt_am, pv = privList().filter(x => String(x.Privat_ID).startsWith(b.Bestellung_ID + '-p'));
+    const geld = !!b.Bezahlt_am || (priv && ab && !b.Zahlung_spaeter);
+    const mitGeld = !!b.Zahlart, kasse = !priv && !!kasseName() && (!geld || mitGeld); // Saft: Kasse läuft über die Kassenliste, die Bestellung ist mit „Geld“ fertig
+    const kasseOk = priv ? !pv.some(privKasseOffen) : !kasseOffen(b);
+    const L = [{ k: 'best', ico: '📝', t: 'Bestellt', ok: true }, { k: 'pack', ico: '📦', t: 'Packen', ok: ab || b.Bearbeitung === 'gepackt', halb: b.Bearbeitung === 'arbeit' },
+      { k: 'ueb', ico: u[1], t: u[3], ok: ab }, { k: 'geld', ico: '💶', t: 'Geld', ok: geld }].concat(kasse ? [{ k: 'kasse', ico: '✅', t: 'Kasse', ok: geld && kasseOk }] : []);
+    return { L, akt: L.findIndex(x => !x.ok) };
+  }
+  function bestStepper(b){
+    const { L, akt } = bestFlow(b);
+    return `<div class="flow">${L.map((x, i) => `<div class="fs ${x.ok ? 'ok' : i === akt ? 'akt' : ''}${x.halb ? ' halb' : ''}"><span>${x.ok ? '✓' : x.ico}</span><small>${esc(x.t)}</small></div>`).join('')}</div>`;
+  }
+  function jetztKopf(b){
+    const { L, akt } = bestFlow(b), u = ueb(b), n = L.length;
+    if (akt < 0) return `<div class="jk fertig"><b>🎉 Alles erledigt</b><small>Bestellung abgeschlossen – danke!</small></div>`;
+    const x = L[akt], T = {
+      pack: b.Bearbeitung === 'arbeit' ? ['🛠️ Wird gerade gepackt', `${b.Bearbeitung_von ? esc(b.Bearbeitung_von) + ' packt' : 'Jemand packt'} – wenn alles drin ist: „Fertig gepackt“.`] : ['📦 Als Nächstes: packen', 'Flaschen zusammenstellen und einpacken. Wenn’s schnell geht, kannst du auch direkt übergeben.'],
+      ueb: [`${u[1]} Als Nächstes: ${u[3].toLowerCase()}`, u[0] === 'Abholung' ? 'Abhaken, sobald der Kunde abgeholt hat.' : u[0] === 'Versand' ? 'Abhaken, sobald das Paket weg ist.' : 'Abhaken, sobald es beim Kunden ist.'],
+      geld: ['💶 Als Nächstes: Geld eintragen', 'Sobald das Geld da ist – bar, PayPal oder Überweisung. Bei Saft geht auch „Nichts / Tausch“.'],
+      kasse: ['✅ Als Nächstes: Kasse', istKasse() ? 'Bestätige, dass das Geld in der Kasse bzw. auf dem Konto ist.' : `Das bestätigt ${esc(kasseName())} – für dich ist hier nichts mehr zu tun.`] }[x.k] || ['', ''];
+    return `<div class="jk"><small class="jn">Schritt ${akt + 1} von ${n}</small><b>${T[0]}</b><small>${T[1]}</small></div>`;
+  }
+  function bestVerlauf(b){
+    const u = ueb(b), z = (iso, d) => { const t = iso ? new Date(iso) : null; return t && !isNaN(t) ? fmtDate(iso) + ' ' + t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d ? fmtDate(d) : ''; };
+    const pv = privList().filter(x => String(x.Privat_ID).startsWith(b.Bestellung_ID + '-p')), saftEur = pv.reduce((t, x) => t + (num(x.Gegeben_EUR) || 0), 0), tausch = (pv.find(x => x.Gegeben_Text) || {}).Gegeben_Text;
+    const E = [['📝', 'Bestellt', z(b.Erfasst_am, b.Datum), b.Erfasst_von],
+      b.Bearbeitung === 'gepackt' || (b.Abgeholt_am && b.Bearbeitung) ? ['📦', 'Gepackt' + (verpackTxt(b) ? ' · ' + verpackTxt(b) : ''), z(b.Bearbeitung_am), b.Bearbeitung_von] : null,
+      b.Abgeholt_am ? [u[1], u[3] + (num(b.Lieferkosten) ? ` · Kosten ${fmtEur(b.Lieferkosten)}${b.Lieferkosten_Kunde === 'ja' ? ' (zahlt Kunde)' : ''}` : ''), z(b.Uebergeben_um, b.Abgeholt_am), b.Uebergeben_von] : null,
+      b.Bezahlt_am || saftEur || tausch ? ['💶', tausch && !saftEur ? 'Statt Geld: ' + tausch : 'Geld erhalten' + [num(b.Summe) && !nurPriv(b) ? fmtEur(b.Summe) : '', saftEur ? '🧃 ' + fmtEur(saftEur) : '', b.Zahlart].filter(Boolean).map(t => ' · ' + t).join(''), z(b.Bezahlt_um, b.Bezahlt_am), b.Bezahlt_an] : null,
+      b.Kasse_am || (pv.length && pv.every(x => x.Kasse_am) && saftEur) ? ['✅', b.Zahlart === 'bar' ? 'In der Kasse' : 'Auf dem Konto', z(b.Kasse_um, b.Kasse_am || (pv.find(x => x.Kasse_am) || {}).Kasse_am), b.Kasse_von || (pv.find(x => x.Kasse_von) || {}).Kasse_von] : null].filter(Boolean);
+    return `<details class="verlauf"><summary>🕓 Verlauf (${E.length})</summary><div class="vl">${E.map(e => `<div class="ve"><span>${e[0]}</span><div><b>${esc(e[1])}</b><small>${esc(e[2] || '')}${e[3] ? ' · ' + esc(e[3]) : ''}</small></div></div>`).join('')}</div></details>`;
+  }
   function bestSchritte(b){
     const priv = nurPriv(b), u = ueb(b), ab = !!b.Abgeholt_am;
-    const L = [['Bestellt', true], ['Packen', ab || !!b.Bearbeitung], ['Gepackt', ab || b.Bearbeitung === 'gepackt'], [u[3], ab]].concat(priv && !b.Zahlung_spaeter ? [] : [['Bezahlt', !!b.Bezahlt_am]]);
+    const L = [['Bestellt', true], ['Packen', ab || !!b.Bearbeitung], ['Gepackt', ab || b.Bearbeitung === 'gepackt'], [u[3], ab], ['Geld', !!b.Bezahlt_am || (priv && ab && !b.Zahlung_spaeter)]];
     const akt = L.findIndex(x => !x[1]);
     return `<div class="steps">${L.map(([t, ok], i) => `<div class="step ${ok ? 'ok' : i === akt ? 'akt' : ''}"><span>${ok ? '✓' : i + 1}</span><small>${esc(t)}</small></div>`).join('')}</div>`;
   }
@@ -4677,7 +4824,7 @@ const App = (() => {
         ${matList().length ? `<button class="btn sec small" style="margin:8px 0 2px" onclick="App.bearbSet('${id}','speichern')">💾 Verpackung speichern – noch nicht fertig</button>` : ''}</div>
       <button class="btn" onclick="App.bearbSet('${id}','gepackt')">📦 Fertig gepackt</button>`;
     if (b.Bearbeitung === 'gepackt') return `<p class="note">📦 Gepackt${b.Bearbeitung_von ? ' von ' + esc(b.Bearbeitung_von) : ''}${verpackTxt(b) ? ' · ' + esc(verpackTxt(b)) : ''} <a href="#" onclick="event.preventDefault();App.bearbSet('${id}','arbeit')">ändern</a></p>${extraFelder}${ueberg}`;
-    return `<button class="btn" onclick="App.bearbSet('${id}','arbeit')">▶ Bestellung anfangen – packen</button>
+    return `${matList().length ? `<button class="btn" onclick="App.bearbSet('${id}','arbeit')">📦 Packen anfangen</button>` : `<button class="btn" onclick="App.bearbSet('${id}','gepackt')">📦 Ist gepackt</button>`}
       <details class="mehr" style="margin-top:0"><summary>Ohne Packen direkt ${esc(u[3].toLowerCase())}</summary>${extraFelder}${ueberg}</details>`;
   }
   // Verpackung bei der Übergabe ausbuchen
@@ -4748,25 +4895,44 @@ const App = (() => {
   const verpackTxt = b => Object.entries(jparse(b.Verpackung, {}) || {}).map(([mid, n]) => { const m = matList().find(x => x.Mat_ID === mid); return n + '× ' + (m ? m.Name : 'Material'); }).join(', ');
   function bestUpd(id, patch, extra, msg){ const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return; const u = Object.assign({}, b, patch); delete u._pending; queueOp(Object.assign({ bestellung: u }, extra || {}), msg); openBest(id); }
   function bestSpaeter(id){ bestUpd(id, { Zahlung_spaeter: 'bar' }, null, 'Als „Geld noch offen“ markiert'); }
-  function geldWahl(){ const v = (document.querySelector('#geldBox [name=geld]:checked') || {}).value || ''; document.querySelectorAll('#geldBox [data-g]').forEach(d => { d.hidden = d.dataset.g !== v; }); }
+  /* Geld-Felder: einmal für die Übergabe („gleich mit erhalten“) und für „Geld erhalten“ */
+  function geldFelder(b, px, za0){
+    const pos = bestPos(b), saft = pos.filter(p => p.priv), wein = pos.filter(p => !p.priv), nSaft = saft.reduce((t, p) => t + (num(p.n) || 0), 0);
+    const alt = privList().filter(x => String(x.Privat_ID).startsWith(b.Bestellung_ID + '-p')), altEur = alt.reduce((t, x) => t + (num(x.Gegeben_EUR) || 0), 0), altTxt = (alt.find(x => x.Gegeben_Text) || {}).Gegeben_Text || '';
+    const za = za0 || (ZAHLARTEN.includes(b.Zahlung_spaeter) ? b.Zahlung_spaeter : 'bar');
+    return `<label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:2px 2px 6px">Wie bezahlt?</label>
+      <div class="chips wrap" style="margin-bottom:10px" onchange="App.geldWahl()">${ZAHLARTEN.map(z => `<label class="chipradio"><input type="radio" name="${px}Za" value="${z}" ${z === za ? 'checked' : ''}><span>${z === 'bar' ? '💶 bar' : z === 'PayPal' ? '📱 PayPal' : '🏦 Überweisung'}</span></label>`).join('')}
+        ${!wein.length ? `<label class="chipradio"><input type="radio" name="${px}Za" value="nichts" ${za === 'nichts' ? 'checked' : ''}><span>🎁 Nichts / Tausch</span></label>` : ''}</div>
+      ${wein.length && num(b.Summe) ? `<p class="note" style="margin:-2px 2px 10px">🍷 Wein: <b>${fmtEur(b.Summe)}</b></p>` : ''}
+      ${saft.length ? `<div data-gz="geld">${field(`🧃 Für den Saft bekommen (${nSaft} Fl.)`, `<input id="${px}Saft" type="number" inputmode="decimal" step="any" placeholder="€ insgesamt" value="${altEur || ''}">`)}</div>
+        <div data-gz="nichts" hidden>${field('Statt Geld', `<input id="${px}Txt" placeholder="z. B. Eier – oder leer lassen" value="${esc(altTxt)}">`)}</div>` : ''}`;
+  }
+  function geldWahl(){
+    const j = $('#geldJetzt'); document.querySelectorAll('#geldBox [data-g]').forEach(d => { d.hidden = !(j && j.checked); });
+    document.querySelectorAll('[data-gz]').forEach(d => { const box = d.closest('form, #geldBox, .sheet-body') || document, r = box.querySelector('input[type=radio][name$="Za"]:checked'), nichts = r && r.value === 'nichts'; d.hidden = (d.dataset.gz === 'nichts') !== nichts; });
+  }
+  function geldLesen(b, px){
+    const r = document.querySelector(`input[name="${px}Za"]:checked`), za = r ? r.value : 'bar', saft = bestPos(b).map((p, i) => ({ p, i })).filter(x => x.p.priv);
+    const eIn = $('#' + px + 'Saft'), eur = eIn && eIn.value !== '' ? num(eIn.value) : null, txt = (($('#' + px + 'Txt') || {}).value || '').trim();
+    if (saft.length && za !== 'nichts' && eur == null) return { err: 'Bitte eintragen, wie viel ihr für den Saft bekommen habt – oder „Nichts / Tausch“ wählen.' };
+    const nGes = saft.reduce((t, x) => t + (num(x.p.n) || 0), 0) || 1, anteil = {}; let rest = Math.round((eur || 0) * 100);
+    saft.forEach((x, k) => { const c = k === saft.length - 1 ? rest : Math.round((eur || 0) * 100 * (num(x.p.n) || 0) / nGes); anteil[x.i] = c / 100; rest -= c; });
+    return { za, nichts: za === 'nichts', eur, txt, anteil };
+  }
   function bestAbgeholt(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b || b.Abgeholt_am) return;
-    const gw = $('#geldBox') ? ((document.querySelector('#geldBox [name=geld]:checked') || {}).value || '') : 'fertig';
-    if (!gw) { toast('Bitte noch auswählen: Geld jetzt erhalten oder kommt später?'); $('#geldBox').scrollIntoView({ block: 'center' }); return; }
-    if (gw === 'jetzt' && bestPos(b).some(p => p.priv) && !bestPos(b).some((p, i) => p.priv && ($('#pvEur_' + i) || {}).value)) { toast('Bitte beim Saft eintragen, wie viel ihr bekommen habt – oder „Nichts / Tausch“ wählen.'); return; }
-    if (gw === 'jetzt' && !nurPriv(b) && !(S.name || '').trim()) return toast('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.');
-    const now = new Date().toISOString();
-    const vEur = i => { const e = $('#pvEur_' + i); return gw === 'jetzt' && e && e.value !== '' ? num(e.value) : ''; }, vTxt = i => { const e = $('#pvTxt_' + i); return gw === 'nichts' && e ? e.value.trim() : ''; };
-    const vZa = i => { const e = $('#pvZa_' + i); return e ? e.value : 'bar'; };
-    const { pv, fl } = uebBuchungen(b, today(), i => ({ eur: vEur(i), txt: vTxt(i), za: vEur(i) ? vZa(i) : '' }));
+    const jetzt = !!($('#geldJetzt') && $('#geldJetzt').checked), g = jetzt ? geldLesen(b, 'g') : null;
+    if (g && g.err) { toast(g.err); return; }
+    if (jetzt && !g.nichts && !(S.name || '').trim()) return toast('Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen – damit klar ist, wer das Geld hat.');
+    const { pv, fl } = uebBuchungen(b, today(), i => g ? { eur: g.nichts ? '' : (g.anteil[i] || 0) || '', txt: g.nichts ? g.txt : '', za: g.nichts ? '' : g.za } : {});
     const lk = $('#lkEur') && $('#lkEur').value !== '' ? num($('#lkEur').value) : null, lkK = $('#lkKunde') && $('#lkKunde').value === 'ja' && lk ? 'ja' : '';
-    const patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '', Uebergeben_um: new Date().toISOString() };
-    if (gw === 'spaeter') patch.Zahlung_spaeter = ($('#gErw') || {}).value || 'bar';
-    if (gw === 'jetzt' && !nurPriv(b)) Object.assign(patch, { Bezahlt_am: today(), Bezahlt_um: new Date().toISOString(), Zahlart: ($('#gZa') || {}).value || 'bar', Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' });
+    const jetztIso = new Date().toISOString(), patch = { Abgeholt_am: today(), Uebergeben_von: S.name || '', Uebergeben_um: jetztIso };
+    if (g) Object.assign(patch, { Bezahlt_am: today(), Bezahlt_um: jetztIso, Zahlart: g.nichts ? '' : g.za, Bezahlt_an: g.nichts ? '' : S.name.trim(), Zahlung_spaeter: '' }, nurPriv(b) ? {} : { Kasse_am: '', Kasse_von: '' });
+    else if (!b.Bezahlt_am) patch.Zahlung_spaeter = 'offen';
     if (lk) { patch.Lieferkosten = lk; patch.Lieferkosten_Kunde = lkK; if (lkK) patch.Summe = +((num(b.Summe) || 0) + lk).toFixed(2); }
     const extra = pv.length ? { flaschen: fl, privat: pv } : { flaschen: fl };
     const vpNeu = vpLesen(); if (vpNeu) { const ops = vpDelta(vpNeu, jparse(b.Verpackung, {}) || {}); if (ops) extra.material = ops; patch.Verpackung = Object.keys(vpNeu).length ? JSON.stringify(vpNeu) : ''; }
-    bestUpd(id, patch, extra, ueb(b)[3] + (pv.length && !fl.length ? ' – Saft steht in der Privat-Liste' : ' – Flaschen ausgebucht') + (extra.material ? ' · Verpackung ausgebucht' : '') + (gw === 'spaeter' ? ' · Geld noch offen' : ''));
+    bestUpd(id, patch, extra, ueb(b)[3] + (extra.material ? ' · Verpackung ausgebucht' : '') + (g ? ' · Geld erhalten' : b.Bezahlt_am ? '' : ' · Geld noch offen'));
   }
   // Flaschen-Ausbuchungen und Privat-Einträge einer Bestellung (bei Übergabe und beim Ändern einer übergebenen Bestellung)
   function uebBuchungen(b, datum, gegeben){
@@ -4792,27 +4958,23 @@ const App = (() => {
   function bestMine(on){ S.ui.bestMine = on; save(); render(); }
   function bestBezahlt(id){
     const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (!b) return;
-    openSheet(`<h2>💶 Geld erhalten</h2><p class="lead">${esc(b.Kunde || '')}${num(b.Summe) ? ' · <b>' + fmtEur(b.Summe) + '</b>' : ''}</p>
+    const saftOhneEintrag = bestPos(b).some(p => p.priv) && !b.Abgeholt_am;
+    openSheet(`<h2>💶 Geld erhalten</h2><p class="lead">${esc(b.Kunde || '')}${num(b.Summe) ? ' · Wein <b>' + fmtEur(b.Summe) + '</b>' : ''}</p>
       <form id="frm" onsubmit="event.preventDefault();App.bestBezahltSave('${esc(id)}')"><p id="frmErr" class="note warn" hidden></p>
-        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:4px 2px 6px">Wie bezahlt?</label>
-        <div class="chips" style="margin-bottom:14px">${ZAHLARTEN.map(z => `<label class="chipradio"><input type="radio" name="Zahlart" value="${z}" ${z === (b.Zahlung_spaeter || 'bar') ? 'checked' : ''}><span>${z === 'bar' ? '💶 bar' : z === 'PayPal' ? '📱 PayPal' : '🏦 Überweisung'}</span></label>`).join('')}</div>
-        ${bestPos(b).map((p, i) => p.priv && b.Abgeholt_am && !num((privList().find(x => x.Privat_ID === id + '-p' + i) || {}).Gegeben_EUR) ? field('🧃 ' + p.n + ' × ' + esc(p.name) + ' – wie viel?', `<input name="pv_${i}" type="number" inputmode="decimal" step="any" placeholder="€">`) : '').join('')}
-        ${nurPriv(b) && bestPos(b).every((p, i) => num((privList().find(x => x.Privat_ID === id + '-p' + i) || {}).Gegeben_EUR)) ? `<p class="note">Betrag steht schon drin: <b>${fmtEur(privList().filter(x => String(x.Privat_ID).startsWith(id + '-p')).reduce((t, x) => t + (num(x.Gegeben_EUR) || 0), 0))}</b></p>` : ''}
-        <p class="note">${S.name ? 'Wird als „erhalten von ' + esc(S.name) + '“ gespeichert.' : '<b>Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen.</b>'}
-          ${kasseName() ? (istKasse() ? ' Danach bestätigst du noch, dass es in der Kasse bzw. auf dem Konto ist.' : ' Danach bestätigt ' + esc(kasseName()) + ', dass es in der Kasse bzw. auf dem Konto angekommen ist.') : ' Noch ist nicht festgelegt, wer die Kasse führt – das geht in den Einstellungen.'}</p>
+        ${saftOhneEintrag ? geldFelder(Object.assign({}, b, { Positionen: JSON.stringify(bestPos(b).filter(p => !p.priv)) }), 'f', b.Zahlart) + '<p class="note">🧃 Was ihr für den Saft bekommt, tragt ihr bei der Übergabe ein.</p>' : geldFelder(b, 'f', b.Bezahlt_am ? (b.Zahlart || (nurPriv(b) ? 'nichts' : 'bar')) : '')}
+        <p class="note">${S.name ? 'Wird als „erhalten von ' + esc(S.name) + '“ gespeichert.' : '<b>Bitte zuerst in den Einstellungen (⚙️) deinen Namen eintragen.</b>'}${kasseName() && !istKasse() ? ' ' + esc(kasseName()) + ' bestätigt danach nur noch, dass es in der Kasse bzw. auf dem Konto ist.' : ''}</p>
         <button class="btn" type="submit">Speichern</button><button class="btn sec" type="button" onclick="App.openBest('${esc(id)}')">Abbrechen</button></form>`);
+    geldWahl();
   }
   function bestBezahltSave(id){
-    if (!(S.name || '').trim()) return formError('Bitte zuerst in den Einstellungen deinen Namen eintragen – damit klar ist, wer das Geld hat.');
-    const fd = new FormData($('#frm')), z = fd.get('Zahlart') || 'bar', b = S.snap.bestellungen.find(x => x.Bestellung_ID === id) || {};
-    const pv = bestPos(b).map((p, i) => { const v = fd.get('pv_' + i); if (!p.priv || v == null || v === '') return null; const old = privList().find(x => x.Privat_ID === id + '-p' + i); if (!old) return null;
-      const u = Object.assign({}, old, { Gegeben_EUR: num(v), Gegeben_Text: '', Bezahlt_an: S.name.trim(), Zahlart: z, Kasse_am: '', Kasse_von: '' }); delete u._pending; return u; }).filter(Boolean);
-    const schonDa = privList().filter(x => String(x.Privat_ID).startsWith(id + '-p') && num(x.Gegeben_EUR));
-    const pvFelder = [...$('#frm').querySelectorAll('[name^="pv_"]')];
-    if (!pv.length && (pvFelder.length || (nurPriv(b) && !schonDa.length))) return formError('Bitte eintragen, wie viel ihr für den Saft bekommen habt (0 = nichts).');
-    schonDa.filter(x => !pv.some(y => y.Privat_ID === x.Privat_ID) && !x.Kasse_am).forEach(x => { const u = Object.assign({}, x, { Zahlart: z, Bezahlt_an: S.name.trim() }); delete u._pending; pv.push(u); });
+    const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id) || {}, g = geldLesen(b, 'f');
+    if (g.err && b.Abgeholt_am) return formError(g.err);
+    if (!g.nichts && !(S.name || '').trim()) return formError('Bitte zuerst in den Einstellungen deinen Namen eintragen – damit klar ist, wer das Geld hat.');
+    const pv = bestPos(b).map((p, i) => { const old = p.priv && privList().find(x => x.Privat_ID === id + '-p' + i); if (!old) return null;
+      const u = Object.assign({}, old, g.nichts ? { Gegeben_EUR: '', Gegeben_Text: g.txt, Bezahlt_an: '', Zahlart: '' } : { Gegeben_EUR: g.anteil[i] || 0, Gegeben_Text: '', Bezahlt_an: S.name.trim(), Zahlart: g.za }, { Kasse_am: '', Kasse_von: '' }); delete u._pending; return u; }).filter(Boolean);
     const jetzt = new Date().toISOString();
-    bestUpd(id, nurPriv(b) ? { Bezahlt_am: today(), Bezahlt_um: jetzt, Zahlart: z, Bezahlt_an: S.name.trim() } : { Bezahlt_am: today(), Bezahlt_um: jetzt, Zahlart: z, Bezahlt_an: S.name.trim(), Kasse_am: '', Kasse_von: '' }, pv.length ? { privat: pv } : null, 'Geld erhalten – wartet auf Bestätigung');
+    bestUpd(id, Object.assign({ Bezahlt_am: today(), Bezahlt_um: jetzt, Zahlart: g.nichts ? '' : g.za, Bezahlt_an: g.nichts ? '' : S.name.trim(), Zahlung_spaeter: '' }, nurPriv(b) ? {} : { Kasse_am: '', Kasse_von: '' }), pv.length ? { privat: pv } : null,
+      g.nichts ? 'Gespeichert – nichts / Tausch' : 'Geld erhalten' + (kasseName() && !istKasse() ? ' – ' + kasseName() + ' bestätigt noch die Kasse' : ''));
   }
   function bestUnbezahlt(id, btn){
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich zurücknehmen?'; btn.classList.add('danger'); return; }
@@ -4826,7 +4988,7 @@ const App = (() => {
       return `<div class="kassrow"><div class="kr-top"><a href="#" onclick="event.preventDefault();${open}">${esc(x.kunde || '–')}</a><b>${fmtEur(x.eur)}</b></div>
         <div class="kr-sub">${x.fv ? x.fv[1] + ' ' + x.fv[0] + (x.erw ? ' verkauft' : '') : x.priv ? '🧃 ' + esc(x.produkt || 'Saft') + ' · privat' : '🍷 Bestellung'} · ${fmtDate(x.datum)}${ich ? '' : ' · ' + (x.art ? ZA_ICO[x.art] + ' ' + x.art : 'Zahlart offen')}</div>
         ${ich && x.fv ? `<div class="kr-act kr-betrag"><label>${x.erw ? 'Auf dem Konto' : 'Angekommen'}<input id="kerh_${k}" type="number" inputmode="decimal" step="0.01" value="${x.eur.toFixed(2)}" aria-label="Betrag angekommen"></label>${x.erw ? `<input type="hidden" id="kza_${k}" value="Überweisung">` : zaSel(`id="kza_${k}" aria-label="Zahlart"`, x.art)}<button class="btn small" onclick="App.kasseOk(['${k}'], document.getElementById('kza_${k}').value, document.getElementById('kerh_${k}').value)">✅ Ist angekommen</button></div><div class="kr-sub" style="margin-top:4px">Weniger angekommen (Provision, Gebühren)? Einfach den echten Betrag eintragen.</div>`
-          : ich ? `<div class="kr-act">${zaSel(`id="kza_${k}" aria-label="Zahlart"`, x.art)}<button class="btn small" onclick="App.kasseOk(['${k}'], document.getElementById('kza_${k}').value)">✅ Ist angekommen</button></div>` : ''}</div>`; };
+          : ich ? `<div class="kr-act">${zaSel(`id="kza_${k}" aria-label="Zahlart"`, x.art)}<button class="btn small" onclick="App.kasseOk('${k}'.split(','), document.getElementById('kza_${k}').value)">✅ Ist angekommen</button></div>` : ''}</div>`; };
     return `<div class="section-title"><h2>💶 Noch nicht in der Kasse</h2><small>${fmtEur(sum(l))}</small></div>
       ${ich ? '<p class="note" style="margin:-4px 2px 10px">Einzeln bestätigen – oder alles, was dir jemand gesammelt gegeben hat, auf einmal. Vorher kurz nachzählen.</p>' : ''}
       ${Object.keys(g).sort().map((k, gi) => `<div class="kr-head"><span>${k === S.name ? 'Bei dir' : k.startsWith('🏦') ? k : 'Bei ' + esc(k)}</span><span>${g[k].length} × · ${fmtEur(sum(g[k]))}</span></div><div class="card" style="margin-bottom:${ich && g[k].length > 1 && !k.startsWith('🏦') ? 6 : 14}px">${g[k].map(row).join('')}</div>
@@ -4838,7 +5000,7 @@ const App = (() => {
     const l = geldOffen(), g = {}; l.forEach(x => { (g[x.wer] = g[x.wer] || []).push(x); }); const k = Object.keys(g).sort()[gi]; if (!k || k.startsWith('🏦')) return;
     const sum = g[k].reduce((t, x) => t + x.eur, 0);
     if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = `Wirklich ${fmtEur(sum)} von ${k === S.name ? 'dir' : k} bestätigen? Nochmal tippen`; btn.classList.add('danger'); return; }
-    kasseOk(g[k].map(x => x.id));
+    kasseOk(g[k].flatMap(x => String(x.id).split(',')));
   }
   function kasseHinweis(){ // Startseite: Kassenführung sieht, was zu bestätigen ist; alle anderen, welches Geld sie noch abgeben müssen
     const l = geldOffen(); if (!l.length) return '';
@@ -5391,6 +5553,10 @@ const App = (() => {
     if (art === 'danke') return `${hallo}\n\nvielen Dank für deine Bestellung – wir hoffen, der Wein schmeckt dir! 🍷${gruss}`;
     return hallo + gruss;
   }
+  function teamText(b, neu){ const u = ueb(b);
+    return [`${neu ? '🆕 Neue Bestellung' : '📦 Bestellung'}: ${b.Kunde || 'ohne Name'}`, ...bestPos(b).map(p => `• ${p.n}× ${p.name || artName(p.a)}`),
+      `${u[1]} ${u[2]}${b.Zustaendig ? ' · 👤 ' + b.Zustaendig : ''}${b.Abholung_geplant ? ' · 📅 ' + fmtDate(b.Abholung_geplant) : ''}`, b.Notiz ? '📝 ' + b.Notiz : '', S.name ? `– eingetragen von ${S.name}` : ''].filter(Boolean).join('\n'); }
+  function teamTeilen(id){ const b = S.snap.bestellungen.find(x => x.Bestellung_ID === id); if (b) window.open('https://wa.me/?text=' + encodeURIComponent(teamText(b)), '_blank'); }
   function bestWa(b, inline){
     const k = kunde(b.Kunde_ID) || {}; if (!k.Telefon) return inline ? '' : `<p class="note">💬 Für WhatsApp-Nachrichten beim Kunden eine Telefonnummer eintragen.</p>`;
     const pos = bestPos(b).map(p => `${p.n}× ${p.name || artName(p.a)}`).join('\n'), x = { kunde: b.Kunde, eur: nurPriv(b) ? 0 : num(b.Summe), pos, txt: 'Flaschenwein', ueb: b.Abgeholt_am || b.Datum };
@@ -6104,7 +6270,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v111';
+  const APP_V = 'keller-v114';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -7080,7 +7246,7 @@ const App = (() => {
   }
 
   return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung, karteBild, karteDaten, themaDaten, REZEPTE, STORIES, KARTEN }), kasseAlle, neuLaden, anhPlus, planMove, planDrag, _heuteAuf: v => { S.ui.heuteAuf = v; save(); }, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
-    wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, kVorschau, kartenOk, kartenNein, vbSet, vbSammel, vbSammelSave, vbEinst, vbEinstSave, standSave, jgTab, jgOpen, fassPlanSave, vhJahr, vhKontingent, vhForm, vhStilWahl, vhCalc, vhSave, vhDel, vhOpen, vhTick, vhLesetag, vhBisHeute, vhFertig, vhWein, vhRueckblick, vhStep, vhStepSave, vhStepDel, vhKb, vhNaechstes, vhAlleUebernehmen, vhDruck, vrSuche, vrBer, vrSet, vrGekauft, vrForm, vrSave, vrTeilen, vrDruck, vrEtiketten, sucheOpen, sucheTipp, messForm, messSave, messDel, messChip, reifeJahr, reifeWert, schadenTap, schadenChip, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
+    wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, mpAdd, mpTick, mpSetzen, mpDrag, mpDrop, mpOpen, mpSave, mpDel, teamTeilen, kVorschau, kartenOk, kartenNein, vbSet, vbSammel, vbSammelSave, vbEinst, vbEinstSave, standSave, jgTab, jgOpen, fassPlanSave, vhJahr, vhKontingent, vhForm, vhStilWahl, vhCalc, vhSave, vhDel, vhOpen, vhTick, vhLesetag, vhBisHeute, vhFertig, vhWein, vhRueckblick, vhStep, vhStepSave, vhStepDel, vhKb, vhNaechstes, vhAlleUebernehmen, vhDruck, vrSuche, vrBer, vrSet, vrGekauft, vrForm, vrSave, vrTeilen, vrDruck, vrEtiketten, sucheOpen, sucheTipp, messForm, messSave, messDel, messChip, reifeJahr, reifeWert, schadenTap, schadenChip, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
 </script>
