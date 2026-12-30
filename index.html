@@ -455,6 +455,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px
 .wbmap{height:62vh;border-radius:16px;overflow:hidden;background:#DDD3C3;position:relative;z-index:0;isolation:isolate}
 .wbtip{background:rgba(42,26,30,.78);color:#fff;border:0;box-shadow:none;font-weight:600;font-size:12px;padding:2px 6px}.wbtip:before{display:none}
 .leaflet-popup-content{font-size:14px;line-height:1.4}
+.wpr{display:flex;gap:10px;padding:9px 0 9px 10px;border-bottom:1px solid var(--line);margin-left:-2px}.wpr:last-of-type{border-bottom:0}.wpr .main{flex:1;min-width:0;cursor:pointer}.wpr .title{font-weight:700;font-size:15px}.wpr .sub{font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -5567,7 +5568,7 @@ const App = (() => {
   }
 
   /* ---------- Maschinen & Wartung ---------- */
-  const WART_ARTEN = ['Ölwechsel Motor', 'Ölfilter', 'Getriebeöl', 'Hydrauliköl', 'Luftfilter', 'Kraftstofffilter', 'Abschmieren', 'Kühlflüssigkeit', 'Reifen', 'Keilriemen', 'TÜV / HU', 'Spritzen-TÜV (Gerätekontrolle)', 'Reparatur', 'Sonstiges'];
+  const WART_ARTEN = ['Ölwechsel Motor', 'Ölfilter', 'Getriebeöl', 'Hydrauliköl', 'Luftfilter', 'Kraftstofffilter', 'Abschmieren', 'Kühlflüssigkeit', 'Reifen', 'Bremsen', 'Batterie', 'Keilriemen', 'Messer / Hämmer', 'Lager', 'Gelenkwelle', 'Kette', 'Hydraulikschläuche', 'Düsen & Filter', 'Pumpe / Membranen', 'Reinigen / Einwintern', 'TÜV / HU', 'Spritzen-TÜV (Gerätekontrolle)', 'Reparatur', 'Sonstiges'];
   const wartList = () => S.snap.wartung || (S.snap.wartung = []);
   const MST = { bereit: ['✅', 'einsatzbereit', 'st-erledigt', '#2F7D5B'], achtung: ['🟡', 'läuft – bald was tun', 'st-kasse', '#D4A017'], bedingt: ['🔵', 'bedingt einsatzbereit', 'st-bedingt', '#3F6FA8'], defekt: ['🔴', 'defekt', 'st-storniert', '#B4452A'], ersatzteil: ['📦', 'Ersatzteil bestellt', 'st-storniert', '#B4452A'], werkstatt: ['🔧', 'in der Werkstatt', 'st-storniert', '#B4452A'] };
   const mst = g => MST[g.Status] ? g.Status : 'bereit';
@@ -5595,6 +5596,106 @@ const App = (() => {
       <div class="btnrow"><button class="btn small" onclick="App.geraetForm('', 'Traktor')">+ Traktor</button><button class="btn sec small" onclick="App.geraetForm('', 'Anbaugeraet')">+ Anbaugerät</button><button class="btn sec small" onclick="App.geraetForm('', 'Spritze')">+ Spritzgerät</button></div>
       <button class="btn sec" style="margin-top:10px" onclick="App.go('fristen')">⏰ Fristen</button>`;
   }
+  /* ---------- Wartungsplan je Gerät: feste Punkte mit Intervall (prüfen / wechseln / machen) ---------- */
+  const W_AKT = [['geprueft', '✓', 'geprüft – alles ok'], ['nachgefuellt', '🛢️', 'geprüft & nachgefüllt'], ['gewechselt', '🔄', 'gewechselt / erneuert'], ['abgeschmiert', '🛠️', 'abgeschmiert'], ['gereinigt', '🧽', 'gereinigt'], ['nachgestellt', '🔩', 'nachgestellt / gespannt'], ['repariert', '🔧', 'repariert'], ['gemacht', '✔️', 'erledigt']];
+  const wAkt = k => W_AKT.find(a => a[0] === k);
+  const P_AKT = [['pruefen', 'prüfen'], ['wechseln', 'wechseln / erneuern'], ['machen', 'machen (abschmieren, reinigen …)']];
+  // Welche erledigte Arbeit zählt für welchen Planpunkt? Wechseln zählt auch als Prüfen.
+  const zaehlt = (pa, wa) => pa === 'wechseln' ? (!wa || wa === 'gewechselt' || wa === 'gemacht') : true;
+  const W_INT = [[1, 'jeden Monat'], [3, 'alle 3 Monate'], [6, 'alle 6 Monate'], [12, 'jedes Jahr'], [24, 'alle 2 Jahre'], [36, 'alle 3 Jahre'], [48, 'alle 4 Jahre'], [60, 'alle 5 Jahre']];
+  const intTxt = m => (W_INT.find(x => x[0] === +m) || [, 'alle ' + m + ' Monate'])[1];
+  const WP_VORLAGE = {
+    Traktor: [['Ölwechsel Motor', 'wechseln', 12, 250, 'Öl nach Anleitung'], ['Ölfilter', 'wechseln', 12, 250], ['Luftfilter', 'pruefen', 12], ['Luftfilter', 'wechseln', 24], ['Getriebeöl', 'pruefen', 12], ['Getriebeöl', 'wechseln', 24], ['Hydrauliköl', 'pruefen', 12], ['Kühlflüssigkeit', 'pruefen', 12], ['Kraftstofffilter', 'wechseln', 24], ['Abschmieren', 'machen', 3], ['Batterie', 'pruefen', 12], ['Reifen', 'pruefen', 12]],
+    Anbaugeraet: [['Getriebeöl', 'pruefen', 12], ['Getriebeöl', 'wechseln', 24], ['Messer / Hämmer', 'pruefen', 12], ['Keilriemen', 'pruefen', 12], ['Lager', 'machen', 12, 0, 'abschmieren'], ['Gelenkwelle', 'machen', 12, 0, 'abschmieren, Schutz prüfen'], ['Reinigen / Einwintern', 'machen', 12]],
+    Spritze: [['Düsen & Filter', 'pruefen', 12], ['Pumpe / Membranen', 'pruefen', 12], ['Gelenkwelle', 'machen', 12, 0, 'abschmieren'], ['Reinigen / Einwintern', 'machen', 12]],
+    Herbizid: [['Düsen & Filter', 'pruefen', 12], ['Reinigen / Einwintern', 'machen', 12]],
+    Sonstiges: [['Reinigen / Einwintern', 'machen', 12]]
+  };
+  const wpList = g => (jparse(g && g.Wartungsplan, []) || []).filter(p => p && p.art);
+  const plusMon = (d, n) => { const x = new Date(String(d).slice(0, 10) + 'T00:00:00'), t = x.getDate(); x.setMonth(x.getMonth() + +n); if (x.getDate() < t) x.setDate(0); return isoDate(x); };
+  function wpStand(g, p){ // letzte passende Arbeit, nächster Termin, Ampel
+    const l = wartList().filter(w => w.Geraet_ID === g.Geraet_ID && w.Art === p.art && !w.Status_Log && zaehlt(p.aktion, w.Aktion)).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
+    const z = l[0], naechst = z && num(p.mon) ? plusMon(z.Datum, p.mon) : null, tage = naechst ? tageBis(new Date(naechst + 'T00:00:00')) : null;
+    const hNaechst = z && num(p.h) && num(z.Stunden) ? num(z.Stunden) + num(p.h) : null, hJetzt = num(g.Stunden_aktuell), hRest = hNaechst && hJetzt ? hNaechst - hJetzt : null;
+    const st = !z ? 'nie' : (tage != null && tage < 0) || (hRest != null && hRest <= 0) ? 'rot' : (tage != null && tage <= 30) || (hRest != null && hRest <= 20) ? 'gelb' : 'gruen';
+    return { z, naechst, tage, hNaechst, hRest, st, n: l.length };
+  }
+  const WP_ST = { gruen: ['#2F7D5B', 'ok'], gelb: ['#D4A017', 'bald'], rot: ['#B4452A', 'fällig'], nie: ['#9A8F88', 'noch nie eingetragen'] };
+  const wpName = p => p.art + ' ' + (P_AKT.find(a => a[0] === p.aktion) || P_AKT[2])[1].split(' ')[0];
+  function wpBlock(g){
+    const id = esc(g.Geraet_ID), l = wpList(g).map(p => [p, wpStand(g, p)]).sort((a, b) => ({ rot: 0, gelb: 1, nie: 2, gruen: 3 })[a[1].st] - ({ rot: 0, gelb: 1, nie: 2, gruen: 3 })[b[1].st] || String(a[1].naechst || '9').localeCompare(String(b[1].naechst || '9')));
+    const vl = WP_VORLAGE[g.Art || 'Spritze'] || WP_VORLAGE.Sonstiges;
+    return `<div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="log-day" style="margin:0 0 6px;display:flex;justify-content:space-between"><span>📅 Wartungsplan${l.length ? ' · ' + l.length : ''}</span>${l.length ? `<a href="#" onclick="event.preventDefault();App.wpForm('${id}')" style="font-weight:600">+ Punkt</a>` : ''}</div>
+      ${l.map(([p, s]) => `<div class="wpr" style="border-left:4px solid ${WP_ST[s.st][0]}"><div class="main" onclick="App.wpOpen('${id}','${esc(p.id)}')"><div class="title">${esc(wpName(p))}</div>
+          <div class="sub">${[num(p.mon) ? intTxt(p.mon) : '', num(p.h) ? 'alle ' + fmtNum(num(p.h), 0) + ' h' : '', p.info ? esc(p.info) : ''].filter(Boolean).join(' · ')}</div>
+          <div class="sub">${s.z ? `zuletzt ${fmtDate(s.z.Datum)}${s.z.Aktion && wAkt(s.z.Aktion) ? ' (' + wAkt(s.z.Aktion)[2].split(' ')[0] + ')' : ''}` : '<i>noch nie eingetragen</i>'}${s.naechst ? ` · <b style="color:${WP_ST[s.st][0]}">${s.tage < 0 ? 'überfällig seit ' + fmtDate(s.naechst) : 'nächstes Mal ' + fmtDate(s.naechst)}</b>` : ''}${s.hNaechst ? ` · bei ${fmtNum(s.hNaechst, 0)} h${s.hRest != null ? ' (' + (s.hRest <= 0 ? 'fällig' : 'noch ' + fmtNum(s.hRest, 0) + ' h') + ')' : ''}` : ''}</div></div>
+        <button type="button" class="btn sec small" style="width:auto;margin:0;align-self:center" onclick="App.wartForm('', '${id}', ${esc(JSON.stringify(p.art))}, '${p.aktion === 'wechseln' ? 'gewechselt' : p.aktion === 'pruefen' ? 'geprueft' : ''}')">✓ gemacht</button></div>`).join('')}
+      ${l.length ? '' : `<p class="note" style="margin:0 0 8px">Feste Punkte wie „Getriebeöl jedes Jahr prüfen, alle 2 Jahre wechseln“. Die App erinnert rechtzeitig und zeigt, wann was zuletzt gemacht wurde.</p>
+        <div class="btnrow"><button type="button" class="btn small" onclick="App.wpVorlage('${id}')">📋 Vorschläge für ${esc(gart(g)[2])} (${vl.length})</button><button type="button" class="btn sec small" onclick="App.wpForm('${id}')">+ Eigener Punkt</button></div>`}</div>`;
+  }
+  function wpSet(gid, l, msg, weiter){ const g = S.snap.geraete.find(x => x.Geraet_ID === gid); if (!g) return; const u = Object.assign({}, g, { Wartungsplan: JSON.stringify(l) }); delete u._pending; queueOp({ geraet: u }, msg); (weiter || (() => geraetOpen(gid)))(); }
+  function wpVorlage(gid){
+    const g = S.snap.geraete.find(x => x.Geraet_ID === gid); if (!g) return; const vl = WP_VORLAGE[g.Art || 'Spritze'] || WP_VORLAGE.Sonstiges, hz = g.Art === 'Traktor' && g.Stundenzaehler !== 'nein';
+    openSheet(`<h2>📋 Wartungsplan-Vorschläge</h2><p class="lead">${esc(g.Name)} · ${esc(gart(g)[2])}</p>
+      <p class="note">Übliche Punkte – Häkchen setzen, was für dein Gerät passt. Die Abstände sind grobe Richtwerte: bitte mit der Betriebsanleitung abgleichen und danach bei jedem Punkt anpassen.</p>
+      <form id="frm" onsubmit="event.preventDefault();App.wpVorlageSave('${esc(gid)}')"><div class="card" style="padding:4px 12px;margin-bottom:12px">${vl.map((v, i) => `<label class="chk" style="display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><input type="checkbox" name="v${i}" checked style="width:22px;height:22px;flex:none;margin:0"><span><b>${esc(v[0])}</b> ${esc((P_AKT.find(a => a[0] === v[1]) || [])[1].split(' ')[0])}<br><small style="color:var(--muted)">${intTxt(v[2])}${hz && v[3] ? ' oder alle ' + v[3] + ' h' : ''}${v[4] ? ' · ' + esc(v[4]) : ''}</small></span></label>`).join('')}</div>
+        <button class="btn" type="submit">Übernehmen</button><button class="btn sec" type="button" onclick="App.geraetOpen('${esc(gid)}')">Abbrechen</button></form>`);
+  }
+  function wpVorlageSave(gid){
+    const g = S.snap.geraete.find(x => x.Geraet_ID === gid); if (!g) return; const fd = Object.fromEntries(new FormData($('#frm')).entries()), vl = WP_VORLAGE[g.Art || 'Spritze'] || WP_VORLAGE.Sonstiges, hz = g.Art === 'Traktor' && g.Stundenzaehler !== 'nein';
+    const neu = vl.filter((v, i) => fd['v' + i]).map(v => ({ id: uid().slice(0, 6), art: v[0], aktion: v[1], mon: v[2], h: hz ? (v[3] || '') : '', info: v[4] || '' }));
+    if (!neu.length) return toast('Nichts ausgewählt');
+    wpSet(gid, wpList(g).concat(neu), neu.length + ' Punkte im Wartungsplan');
+  }
+  function wpArtSel(name, v){ const l = WART_ARTEN.filter(a => !/TÜV|Reparatur/.test(a)), eig = v && !l.includes(v);
+    return `<select name="${name}" onchange="this.parentNode.parentNode.querySelector('.wEig').hidden = this.value !== '_'">${l.map(a => `<option ${a === v ? 'selected' : ''}>${esc(a)}</option>`).join('')}<option value="_" ${eig ? 'selected' : ''}>✏️ Eigene Bezeichnung …</option></select>
+      <input class="wEig" name="${name}_eig" ${eig ? '' : 'hidden'} value="${eig ? esc(v) : ''}" placeholder="z. B. Schlegelwelle" style="margin-top:6px">`; }
+  const artAus = (fd, n) => fd[n] === '_' ? (fd[n + '_eig'] || '').trim() : fd[n];
+  function wpForm(gid, pid){
+    const g = S.snap.geraete.find(x => x.Geraet_ID === gid); if (!g) return; const p = wpList(g).find(x => x.id === pid) || { aktion: 'pruefen', mon: 12 }, hz = g.Art === 'Traktor' && g.Stundenzaehler !== 'nein';
+    openSheet(`<h2>${pid ? '✏️ Planpunkt' : '+ Planpunkt'}</h2><p class="lead">${esc(g.Name)}</p>
+      <form id="frm" onsubmit="event.preventDefault();App.wpSave('${esc(gid)}','${esc(pid || '')}')"><p id="frmErr" class="note warn" hidden></p>
+        <div class="two">${field('Was?', wpArtSel('art', p.art || (g.Art === 'Anbaugeraet' ? 'Getriebeöl' : 'Ölwechsel Motor')))}${field('Was tun?', `<select name="aktion">${P_AKT.map(([k, t]) => `<option value="${k}" ${k === p.aktion ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}</div>
+        <div class="two">${field('Wie oft?', `<select name="mon"><option value="">– nur nach Stunden –</option>${W_INT.map(([m, t]) => `<option value="${m}" ${+p.mon === m ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}${hz ? field('oder alle … Stunden', inNum('h', num(p.h), 'z. B. 250')) : ''}</div>
+        ${field('Öl / Teil / Hinweis', inTxt('info', p.info, 'z. B. SAE 90, ca. 2,5 L · Ablassschraube 17er'), 'erscheint beim Punkt und beim Eintragen')}
+        <button class="btn" type="submit">Speichern</button>
+        ${pid ? `<button class="btn sec" type="button" onclick="App.wpDel('${esc(gid)}','${esc(pid)}', this)">🗑 Punkt entfernen</button>` : ''}
+        <button class="btn sec" type="button" onclick="App.${pid ? `wpOpen('${esc(gid)}','${esc(pid)}')` : `geraetOpen('${esc(gid)}')`}">Abbrechen</button></form>
+      ${pid ? '<p class="note">Entfernen löscht nur den Planpunkt – der Verlauf bleibt.</p>' : ''}`);
+  }
+  function wpSave(gid, pid){
+    const g = S.snap.geraete.find(x => x.Geraet_ID === gid); if (!g) return; const fd = Object.fromEntries(new FormData($('#frm')).entries()), art = artAus(fd, 'art');
+    if (!art) return formError('Bitte eintragen, was gewartet wird.'); if (!num(fd.mon) && !num(fd.h)) return formError('Bitte angeben, wie oft.');
+    const p = { id: pid || uid().slice(0, 6), art, aktion: fd.aktion, mon: num(fd.mon) || '', h: num(fd.h) || '', info: (fd.info || '').trim() };
+    const l = wpList(g); wpSet(gid, pid ? l.map(x => x.id === pid ? p : x) : l.concat([p]), 'Planpunkt gespeichert', () => wpOpen(gid, p.id));
+  }
+  function wpDel(gid, pid, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Wirklich entfernen? Nochmal tippen'; btn.classList.add('danger'); return; }
+    const g = S.snap.geraete.find(x => x.Geraet_ID === gid); wpSet(gid, wpList(g).filter(x => x.id !== pid), 'Planpunkt entfernt'); }
+  function wpOpen(gid, pid){ // ein Punkt mit seinem ganzen Verlauf
+    const g = S.snap.geraete.find(x => x.Geraet_ID === gid), p = g && wpList(g).find(x => x.id === pid); if (!p) return geraetOpen(gid);
+    const s = wpStand(g, p), h = wartList().filter(w => w.Geraet_ID === gid && w.Art === p.art).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
+    openSheet(`<h2>${esc(wpName(p))}</h2><p class="lead">${esc(g.Name)} · ${[num(p.mon) ? intTxt(p.mon) : '', num(p.h) ? 'alle ' + fmtNum(num(p.h), 0) + ' h' : ''].filter(Boolean).join(' oder ')}</p>
+      ${p.info ? `<p class="note">📋 ${esc(p.info)}</p>` : ''}
+      <div class="mstat" style="border-color:${WP_ST[s.st][0]}"><div class="mstat-t" style="color:${WP_ST[s.st][0]}">${s.st === 'nie' ? 'Noch nie eingetragen' : s.tage != null ? (s.tage < 0 ? 'Überfällig seit ' + fmtDate(s.naechst) : 'Nächstes Mal ' + fmtDate(s.naechst) + ' (' + tageTxt(s.tage) + ')') : 'bei ' + fmtNum(s.hNaechst, 0) + ' h'}</div>${s.z ? `<div class="sub">zuletzt ${fmtDate(s.z.Datum)}</div>` : ''}</div>
+      <button class="btn" onclick="App.wartForm('', '${esc(gid)}', ${esc(JSON.stringify(p.art))}, '${p.aktion === 'wechseln' ? 'gewechselt' : p.aktion === 'pruefen' ? 'geprueft' : ''}')">✓ Jetzt gemacht – eintragen</button>
+      <div class="log-day" style="margin-top:14px">Verlauf · ${esc(p.art)}</div>
+      <div class="card">${h.map(wVerlaufRow).join('') || '<div class="empty" style="padding:14px">Noch nichts eingetragen.</div>'}</div>
+      <div class="btnrow" style="margin-top:12px"><button class="btn sec small" onclick="App.wpForm('${esc(gid)}','${esc(pid)}')">✏️ Punkt ändern</button><button class="btn sec small" onclick="App.geraetOpen('${esc(gid)}')">‹ Zurück zum Gerät</button></div>`);
+  }
+  function wVerlaufRow(x){
+    const a = wAkt(x.Aktion), det = [x.Produkt ? '🛢️ ' + esc(x.Produkt) + (x.Menge ? ', ' + esc(x.Menge) : '') : x.Menge ? esc(x.Menge) : '', x.Teile ? '🔩 ' + esc(x.Teile) : '', num(x.Stunden) ? fmtNum(num(x.Stunden), 0) + ' h' : '', num(x.Kosten) ? fmtEur(x.Kosten) + (x.Bezug ? ' bei ' + esc(x.Bezug) : '') : x.Bezug ? 'von ' + esc(x.Bezug) : ''].filter(Boolean);
+    return `<button class="row" onclick="App.wartForm('${esc(x.Wartung_ID)}')"><div class="main"><div class="title">${x.Status_Log ? (MST[x.Status_Log] || MST.bereit)[0] + ' ' : a ? a[1] + ' ' : ''}${esc(x.Art)}${a ? ` <small style="font-weight:500;color:var(--muted)">${esc(a[2])}</small>` : ''}</div>
+      ${det.length ? `<div class="sub">${det.join(' · ')}</div>` : ''}${x.Notiz ? `<div class="sub" style="white-space:pre-line;color:var(--ink,#2B1D18)">📝 ${esc(x.Notiz)}</div>` : ''}<div class="sub">${fmtDate(x.Datum)}${x.Erfasst_von ? ' · ' + esc(x.Erfasst_von) : ''}${x.Naechste_am ? ' · ⏰ ' + fmtDate(x.Naechste_am) : ''}</div></div></button>`;
+  }
+  function wVerlauf(g){ // Verlauf nach Jahren, filterbar nach Art
+    const id = g.Geraet_ID, alle = wartList().filter(x => x.Geraet_ID === id).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)) || String(b.Erfasst_am).localeCompare(String(a.Erfasst_am)));
+    const arten = [...new Set(alle.map(x => x.Status_Log ? 'Status & Reparatur' : x.Art))], f = (S.ui.wFilt || {})[id] || '', l = f ? alle.filter(x => (x.Status_Log ? 'Status & Reparatur' : x.Art) === f) : alle;
+    const jahre = [...new Set(l.map(x => String(x.Datum).slice(0, 4)))], kosten = j => l.filter(x => String(x.Datum).startsWith(j)).reduce((t, x) => t + (num(x.Kosten) || 0), 0);
+    return `<div class="log-day" style="margin-top:14px">🕓 Verlauf${alle.length ? ' · ' + alle.length : ''}</div>
+      ${arten.length > 1 ? `<div class="chips wrap" style="margin:0 0 8px"><button type="button" class="${f ? '' : 'on'}" onclick="App.wFilter('${esc(id)}','')">Alle</button>${arten.map(a => `<button type="button" class="${a === f ? 'on' : ''}" onclick="App.wFilter('${esc(id)}', ${esc(JSON.stringify(a))})">${esc(a)}</button>`).join('')}</div>` : ''}
+      ${jahre.map(j => `<div class="kr-head"><span>${j}</span><span>${l.filter(x => String(x.Datum).startsWith(j)).length}${kosten(j) ? ' · ' + fmtEur(kosten(j)) : ''}</span></div><div class="card" style="margin-bottom:10px">${l.filter(x => String(x.Datum).startsWith(j)).map(wVerlaufRow).join('')}</div>`).join('') || '<div class="card"><div class="empty" style="padding:14px">Noch nichts eingetragen.</div></div>'}`;
+  }
+  function wFilter(id, a){ (S.ui.wFilt = S.ui.wFilt || {})[id] = a; save(); geraetOpen(id); }
   function geraetOpen(id){
     const g = S.snap.geraete.find(x => x.Geraet_ID === id); if (!g) return closeSheet();
     const w = wartList().filter(x => x.Geraet_ID === id).sort((a, b) => String(b.Datum).localeCompare(String(a.Datum)));
@@ -5606,10 +5707,10 @@ const App = (() => {
         <div class="mstat-b">${Object.keys(MST).filter(k => k !== mst(g)).map(k => `<button class="btn ${k === 'bereit' ? '' : 'sec'} small" onclick="App.mStatus('${esc(id)}','${k}')">${MST[k][0]} ${k === 'bereit' ? (kaputt(g) || mst(g) === 'bedingt' ? 'wieder voll einsatzbereit' : 'alles gut') : k === 'achtung' ? 'bald was tun' : k === 'bedingt' ? 'nur bedingt nutzbar' : k === 'defekt' ? 'defekt melden' : MST[k][1]}</button>`).join('')}</div></div>`)(Object.assign(MST[mst(g)].slice(), { 3: AMPEL[ampel(g)][2] }))}
       ${g.Infos ? `<div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="log-day" style="margin:0 0 4px">📋 Teile & Betriebsstoffe</div><div style="white-space:pre-line;font-size:14px">${esc(g.Infos)}</div></div>` : ''}
       ${g.Pruefung_faellig ? `<div class="card" style="padding:12px 14px;margin-bottom:12px"><dl class="kv"><dt>${esc(g.Pruefung_Art || 'Prüfung')}</dt><dd><b>fällig ${fmtDate(g.Pruefung_faellig)}</b> (${tageTxt(tageBis(new Date(String(g.Pruefung_faellig).slice(0, 10) + 'T00:00:00')))})</dd></dl></div>` : ''}
+      <button class="btn" onclick="App.wartForm('', '${esc(id)}')">🔧 Wartung / Reparatur eintragen</button>
+      ${wpBlock(g)}
       ${mNotizBlock(g)}
-      <button class="btn" onclick="App.wartForm('', '${esc(id)}')">🔧 Wartung / Prüfung eintragen</button>
-      <div class="log-day" style="margin-top:14px">Wartung & Prüfungen</div>
-      <div class="card">${w.map(x => `<button class="row" onclick="App.wartForm('${esc(x.Wartung_ID)}')"><div class="main"><div class="title">${x.Status_Log ? (MST[x.Status_Log] || MST.bereit)[0] + ' ' : ''}${esc(x.Art)}</div><div class="sub">${[fmtDate(x.Datum), num(x.Stunden) ? fmtNum(num(x.Stunden), 0) + ' h' : '', num(x.Kosten) ? fmtEur(x.Kosten) : '', x.Teile ? '🔩 ' + esc(x.Teile) : '', x.Naechste_am ? 'nächstes Mal ' + fmtDate(x.Naechste_am) : '', num(x.Naechste_Stunden) ? 'bei ' + fmtNum(num(x.Naechste_Stunden), 0) + ' h' : '', x.Notiz ? esc(x.Notiz) : ''].filter(Boolean).join(' · ')}</div></div></button>`).join('') || '<div class="empty" style="padding:14px">Noch nichts eingetragen.</div>'}</div>
+      ${wVerlauf(g)}
       ${ein.length ? `<div class="log-day" style="margin-top:14px">Einsätze im Weinberg · ${j}: ${einsaetze(id, j).length}</div><p class="note">${Object.entries(proArbeit).map(([a, n]) => esc(a) + ' ' + n + '×').join(' · ') || 'dieses Jahr noch keine'}</p>
         <div class="card">${ein.slice(0, 8).map(a => `<div class="row"><div class="main"><div class="title">${esc(a.Arbeit)} · ${esc(a.Weinberg || '')}</div><div class="sub">${fmtDate(a.Datum)}${num(a.Stunden) ? ' · ' + fmtNum(num(a.Stunden), 1) + ' h' : ''}${a.Person ? ' · ' + esc(a.Person) : ''}</div></div></div>`).join('')}</div>` : ''}
       <button class="btn sec" style="margin-top:12px" onclick="App.geraetForm('${esc(id)}')">✏️ Gerät bearbeiten</button>`);
@@ -5631,43 +5732,62 @@ const App = (() => {
   function mNotizDel(gid, nid, btn){ if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Löschen?'; btn.classList.add('danger'); return; }
     const g = S.snap.geraete.find(x => x.Geraet_ID === gid); mNotizSet(gid, mNotizen(g).filter(n => n.id !== nid), 'Notiz gelöscht'); }
   function mNotizAlle(gid){ S.ui['mn_' + gid] = 1; geraetOpen(gid); }
-  function wartForm(id, gid, art){
+  function wartForm(id, gid, art, akt){
     const x = (id && wartList().find(w => w.Wartung_ID === id)) || (art ? { Art: art } : {}), g = S.snap.geraete.find(y => y.Geraet_ID === (x.Geraet_ID || gid)) || {};
-    const a0 = x.Art || (istSpritze(g) ? 'Spritzen-TÜV (Gerätekontrolle)' : 'Ölwechsel Motor');
-    const er0 = id ? (x.Naechste_am ? 'd' : '') : String(WART_JAHRE[a0] || '');
-    const stunden = g.Art === 'Traktor' && g.Stundenzaehler !== 'nein';
-    openSheet(`<h2>🔧 ${id ? 'Wartung' : 'Wartung / Prüfung'}</h2><p class="lead">${esc(g.Name || '')}</p>
+    const a0 = x.Art || (istSpritze(g) ? 'Spritzen-TÜV (Gerätekontrolle)' : g.Art === 'Traktor' ? 'Ölwechsel Motor' : (wpList(g)[0] || {}).art || 'Getriebeöl');
+    const ak0 = id ? (x.Aktion || '') : (akt || (/TÜV/.test(a0) ? 'gemacht' : /Abschmieren|Lager|Gelenkwelle/.test(a0) ? 'abgeschmiert' : 'gewechselt'));
+    const imPlan = wpList(g).some(p => p.art === a0), er0 = id ? (x.Naechste_am ? 'd' : '') : imPlan ? '' : String(WART_JAHRE[a0] || '');
+    const stunden = g.Art === 'Traktor' && g.Stundenzaehler !== 'nein', liste = WART_ARTEN.includes(a0) ? WART_ARTEN : [a0].concat(WART_ARTEN);
+    const andere = id ? [] : wpList(g).filter(p => p.art !== a0).filter((p, i, l) => l.findIndex(q => q.art === p.art) === i);
+    openSheet(`<h2>🔧 ${id ? 'Eintrag bearbeiten' : 'Was wurde gemacht?'}</h2><p class="lead">${gart(g)[1]} ${esc(g.Name || '')}</p>
       <form id="frm" onsubmit="event.preventDefault();App.wartSave('${esc(id || '')}','${esc(g.Geraet_ID || '')}')"><p id="frmErr" class="note warn" hidden></p>
-        <div class="two">${field('Was?', `<select name="Art" onchange="App.wartArt()">${opts(WART_ARTEN.includes(a0) ? WART_ARTEN : [a0].concat(WART_ARTEN), a0)}</select>`)}${field('Datum', `<input name="Datum" type="date" value="${esc(String(x.Datum || today()).slice(0, 10))}">`)}</div>
-        <div class="two">${stunden ? field('Traktorstunden', inNum('Stunden', num(x.Stunden), 'Stand am Zähler')) : ''}${field('Kosten', inNum('Kosten', num(x.Kosten), '€, optional'))}</div>
-        <div class="two">${field('⏰ Erinnern', `<select name="erinnern" onchange="App.wartArt(true)">${[['', 'nicht erinnern'], ['1', 'in 1 Jahr'], ['2', 'in 2 Jahren'], ['3', 'in 3 Jahren'], ['d', 'an einem Tag …']].map(([k, t]) => `<option value="${k}" ${k === er0 ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
+        <div class="two">${field('Was?', `<select name="Art" onchange="App.wartArt()">${liste.map(a => `<option ${a === a0 ? 'selected' : ''}>${esc(a)}</option>`).join('')}<option value="_">✏️ Eigene Bezeichnung …</option></select><input class="wEig" name="Art_eig" hidden placeholder="z. B. Schlegelwelle" style="margin-top:6px">`)}${field('Datum', `<input name="Datum" type="date" value="${esc(String(x.Datum || today()).slice(0, 10))}">`)}</div>
+        <label style="display:block;font-size:13px;font-weight:600;color:#5E4B42;margin:2px 2px 6px">Was genau?</label>
+        <div class="chips wrap" style="margin-bottom:10px">${W_AKT.map(([k, i, t]) => `<label class="chipradio"><input type="radio" name="Aktion" value="${k}" ${k === ak0 ? 'checked' : ''}><span>${i} ${t}</span></label>`).join('')}</div>
+        <div id="wPlanInfo" class="note" hidden></div>
+        <div class="kgrp"><b>🛢️ Öl / Material / Teile</b>
+          <div class="two">${field('Produkt', inTxt('Produkt', x.Produkt, 'z. B. Getriebeöl SAE 90'))}${field('Menge', inTxt('Menge', x.Menge, 'z. B. 2,5 L'))}</div>
+          ${field('Teile / Teilenummern', `<textarea name="Teile" rows="2" placeholder="z. B. Ölfilter Mann W 940/25 · 24 Y-Messer · Dichtring">${esc(x.Teile || '')}</textarea>`)}
+          <div class="two">${field('Gekauft bei / Werkstatt', inTxt('Bezug', x.Bezug, 'z. B. Raiffeisen'))}${field('Kosten', inNum('Kosten', num(x.Kosten), '€, optional'))}</div>
+          <div id="wLetzt" class="note" style="margin:4px 0 0"></div></div>
+        ${stunden ? field('Traktorstunden', inNum('Stunden', num(x.Stunden), 'Stand am Zähler')) : ''}
+        ${field('📝 Notiz', `<textarea name="Notiz" rows="3" placeholder="z. B. Öl war sehr dunkel, Ablassschraube neue Dichtung, links leicht undicht – beobachten">${esc(x.Notiz || '')}</textarea>`)}
+        <div id="wErin"><div class="two">${field('⏰ Erinnern', `<select name="erinnern" onchange="App.wartArt(true)">${[['', 'nicht erinnern'], ['1', 'in 1 Jahr'], ['2', 'in 2 Jahren'], ['3', 'in 3 Jahren'], ['d', 'an einem Tag …']].map(([k, t]) => `<option value="${k}" ${k === er0 ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
           <div id="wNa" ${er0 === 'd' ? '' : 'style="display:none"'}>${field('am', `<input name="Naechste_am" type="date" value="${esc(String(x.Naechste_am || '').slice(0, 10))}">`)}</div></div>
-        ${stunden ? `<details class="more"><summary>oder nach Traktorstunden erinnern</summary>${field('bei', inNum('Naechste_Stunden', num(x.Naechste_Stunden), 'Stunden'))}</details>` : ''}
-        <p class="note" id="wHint">${/TÜV/.test(a0) ? 'Der nächste Termin wird beim Gerät und bei den Fristen eingetragen.' : 'Die Erinnerung erscheint bei den Fristen – dort kannst du sie auch um ein Jahr verschieben.'}</p>
-        ${field('🔩 Verwendete Teile', `<textarea name="Teile" rows="2" placeholder="z. B. Motoröl 15W-40 8 L · Ölfilter Mann W 940/25">${esc(x.Teile || '')}</textarea>`)}
-        <div id="wLetzt" class="note"></div>
-        ${field('Notiz', inTxt('Notiz', x.Notiz, 'z. B. Werkstatt Müller'))}
+          ${stunden ? `<details class="more"><summary>oder nach Traktorstunden erinnern</summary>${field('bei', inNum('Naechste_Stunden', num(x.Naechste_Stunden), 'Stunden'))}</details>` : ''}
+          ${id ? '' : `<label class="chk" id="wInPlan" style="display:flex;gap:8px;align-items:center;margin:2px 0 10px"><input type="checkbox" name="inplan" style="width:22px;height:22px;flex:none;margin:0"><span>📅 Regelmäßig – als festen Punkt in den Wartungsplan<br><small style="color:var(--muted)">dann erinnert die App immer wieder im gewählten Abstand</small></span></label>`}
+          <p class="note" id="wHint"></p></div>
+        ${andere.length ? `<div class="kgrp"><b>Gleich mit erledigt?</b><p class="note" style="margin:2px 0 6px">Häkchen = wird mit gleichem Datum eingetragen.</p>${andere.map((p, i) => `<label class="chk" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" name="mit_${i}" value="${esc(p.art)}" style="width:22px;height:22px;flex:none;margin:0"><span>${esc(p.art)} <small style="color:var(--muted)">${p.aktion === 'wechseln' ? 'gewechselt' : p.aktion === 'pruefen' ? 'geprüft' : 'erledigt'}</small></span></label>`).join('')}</div>` : ''}
         <button class="btn" type="submit">Speichern</button>
         ${id ? `<button class="btn sec" type="button" onclick="App.wartDel('${esc(id)}', this)">🗑 Löschen</button>` : ''}
         <button class="btn sec" type="button" onclick="App.geraetOpen('${esc(g.Geraet_ID || '')}')">Abbrechen</button></form>`);
-    wartLetzt(id);
+    wartArt(true); wartLetzt(id);
   }
-  function wartLetzt(id){ // zeigt, welche Teile beim letzten Mal verwendet wurden
+  function wartLetzt(id){ // zeigt, was beim letzten Mal verwendet wurde
     const fr = $('#frm'), el = $('#wLetzt'); if (!fr || !el) return;
     const a = fr.querySelector('[name=Art]').value, gid = (fr.getAttribute('onsubmit').match(/'([^']*)'\)$/) || [])[1];
-    const l = wartList().filter(w => w.Geraet_ID === gid && w.Art === a && w.Wartung_ID !== id && w.Teile).sort((x, y) => String(y.Datum).localeCompare(String(x.Datum)))[0];
-    el.innerHTML = l ? `📎 Letztes Mal (${fmtDate(l.Datum)}): <b>${esc(l.Teile)}</b> <a href="#" onclick="event.preventDefault();document.querySelector('#frm [name=Teile]').value=${esc(JSON.stringify(l.Teile))}">übernehmen</a>` : '';
+    const l = wartList().filter(w => w.Geraet_ID === gid && w.Art === a && w.Wartung_ID !== id && (w.Teile || w.Produkt || w.Menge)).sort((x, y) => String(y.Datum).localeCompare(String(x.Datum)))[0];
+    S.ui._wLetzt = l || null;
+    el.hidden = !l; el.innerHTML = l ? `📎 Letztes Mal (${fmtDate(l.Datum)}): <b>${esc([l.Produkt, l.Menge, l.Teile].filter(Boolean).join(' · '))}</b> <a href="#" onclick="event.preventDefault();App.wartUebernehmen()">übernehmen</a>` : '';
   }
+  function wartUebernehmen(){ const l = S.ui._wLetzt, fr = $('#frm'); if (!l || !fr) return; ['Produkt', 'Menge', 'Teile', 'Bezug'].forEach(k => { const e = fr.querySelector(`[name=${k}]`); if (e && l[k]) e.value = l[k]; }); toast('Übernommen'); }
   function wartSave(id, gid){
     const fd = Object.fromEntries(new FormData($('#frm')).entries()), old = (id && wartList().find(w => w.Wartung_ID === id)) || {}, g = S.snap.geraete.find(y => y.Geraet_ID === gid) || {};
-    const x = Object.assign({}, old, { Wartung_ID: id || 'WA-' + uid().slice(0, 8), Geraet_ID: gid, Geraet: g.Name || '', Datum: fd.Datum || today(), Art: fd.Art, Stunden: num(fd.Stunden) || '', Kosten: num(fd.Kosten) || '',
-      Teile: (fd.Teile || '').trim(), Naechste_am: fd.erinnern === 'd' ? (fd.Naechste_am || '') : num(fd.erinnern) ? plusJahre(fd.Datum || today(), num(fd.erinnern)) : '', Naechste_Stunden: num(fd.Naechste_Stunden) || '', Notiz: fd.Notiz || '', Erfasst_am: old.Erfasst_am || new Date().toISOString(), Erfasst_von: old.Erfasst_von || S.name || '' }); delete x._pending;
-    const op = { wartung: x };
-    const gp = {};
+    const art = fd.Art === '_' ? (fd.Art_eig || '').trim() : fd.Art; if (!art) return formError('Bitte eintragen, was gemacht wurde.');
+    const imPlan = wpList(g).some(p => p.art === art);
+    const x = Object.assign({}, old, { Wartung_ID: id || 'WA-' + uid().slice(0, 8), Geraet_ID: gid, Geraet: g.Name || '', Datum: fd.Datum || today(), Art: art, Aktion: fd.Aktion || '', Stunden: num(fd.Stunden) || '', Kosten: num(fd.Kosten) || '',
+      Produkt: (fd.Produkt || '').trim(), Menge: (fd.Menge || '').trim(), Bezug: (fd.Bezug || '').trim(), Teile: (fd.Teile || '').trim(),
+      Naechste_am: imPlan && !id ? '' : fd.erinnern === 'd' ? (fd.Naechste_am || '') : num(fd.erinnern) ? plusJahre(fd.Datum || today(), num(fd.erinnern)) : '', Naechste_Stunden: imPlan && !id ? '' : num(fd.Naechste_Stunden) || '', Notiz: (fd.Notiz || '').trim(), Erfasst_am: old.Erfasst_am || new Date().toISOString(), Erfasst_von: old.Erfasst_von || S.name || '' }); delete x._pending;
+    const ops = [{ wartung: x }], gp = {};
+    Object.keys(fd).filter(k => k.startsWith('mit_')).forEach(k => { const p = wpList(g).find(q => q.art === fd[k]);
+      ops.push({ wartung: { Wartung_ID: 'WA-' + uid().slice(0, 8), Geraet_ID: gid, Geraet: g.Name || '', Datum: x.Datum, Art: fd[k], Aktion: p && p.aktion === 'wechseln' ? 'gewechselt' : p && p.aktion === 'pruefen' ? 'geprueft' : 'gemacht', Stunden: x.Stunden, Notiz: 'zusammen mit ' + art, Erfasst_am: x.Erfasst_am, Erfasst_von: x.Erfasst_von } }); });
     if (num(fd.Stunden) && num(fd.Stunden) > (num(g.Stunden_aktuell) || 0)) gp.Stunden_aktuell = num(fd.Stunden);
-    if (/TÜV/.test(fd.Art) && x.Naechste_am) { gp.Pruefung_faellig = x.Naechste_am; gp.Pruefung_Art = fd.Art; }
-    if (Object.keys(gp).length) { op.geraet = Object.assign({}, g, gp); delete op.geraet._pending; }
-    queueOp(op, 'Gespeichert'); geraetOpen(gid);
+    if (/TÜV/.test(art) && x.Naechste_am) { gp.Pruefung_faellig = x.Naechste_am; gp.Pruefung_Art = art; }
+    if (fd.inplan && !imPlan && !/TÜV|Reparatur/.test(art)) { const mon = fd.erinnern === 'd' && fd.Naechste_am ? Math.max(1, Math.round((new Date(fd.Naechste_am) - new Date(x.Datum)) / (30.44 * 864e5))) : (num(fd.erinnern) || 1) * 12;
+      gp.Wartungsplan = JSON.stringify(wpList(g).concat([{ id: uid().slice(0, 6), art, aktion: x.Aktion === 'gewechselt' ? 'wechseln' : x.Aktion === 'geprueft' || x.Aktion === 'nachgefuellt' ? 'pruefen' : 'machen', mon, h: num(fd.Naechste_Stunden) && num(fd.Stunden) ? num(fd.Naechste_Stunden) - num(fd.Stunden) : '', info: [x.Produkt, x.Menge].filter(Boolean).join(', ') }]));
+      x.Naechste_am = ''; x.Naechste_Stunden = ''; }
+    if (Object.keys(gp).length) { const gg = Object.assign({}, g, gp); delete gg._pending; ops[0].geraet = gg; }
+    queueOps(ops, ops.length > 1 ? ops.length + ' Arbeiten gespeichert' : 'Gespeichert'); geraetOpen(gid);
   }
   function mStatus(id, st){
     const g = S.snap.geraete.find(x => x.Geraet_ID === id); if (!g) return;
@@ -5689,10 +5809,16 @@ const App = (() => {
     geraetOpen(id);
   }
   function wartArt(nurEr){
-    const fr = $('#frm'); if (!fr) return; const a = fr.querySelector('[name=Art]').value, er = fr.querySelector('[name=erinnern]');
+    const fr = $('#frm'); if (!fr) return; const sel = fr.querySelector('[name=Art]'), a = sel.value, er = fr.querySelector('[name=erinnern]'), gid = (fr.getAttribute('onsubmit').match(/'([^']*)'\)$/) || [])[1], g = S.snap.geraete.find(y => y.Geraet_ID === gid) || {};
+    const eig = fr.querySelector('[name=Art_eig]'); if (eig) eig.hidden = a !== '_';
+    const pl = wpList(g).filter(p => p.art === a), pi = $('#wPlanInfo'), ew = $('#wErin');
+    if (pi) { pi.hidden = !pl.length; pi.innerHTML = pl.length ? '📅 Im Wartungsplan: ' + pl.map(p => esc(wpName(p)) + ' ' + [num(p.mon) ? intTxt(p.mon) : '', num(p.h) ? 'alle ' + fmtNum(num(p.h), 0) + ' h' : ''].filter(Boolean).join(' / ')).join(' · ') + ' – die nächste Erinnerung setzt sich von selbst.' + (pl.find(p => p.info) ? '<br><small>📋 ' + esc(pl.find(p => p.info).info) + '</small>' : '') : ''; }
+    const neuEintrag = !fr.querySelector('[onclick*="wartDel"]');
+    if (ew) ew.style.display = pl.length && neuEintrag ? 'none' : '';
     if (!nurEr && er) er.value = String(WART_JAHRE[a] || ''); if (!nurEr) wartLetzt();
-    $('#wNa').style.display = er && er.value === 'd' ? '' : 'none';
-    $('#wHint').textContent = /TÜV/.test(a) ? 'Der nächste Termin wird beim Gerät und bei den Fristen eingetragen.' : 'Die Erinnerung erscheint bei den Fristen – dort kannst du sie auch um ein Jahr verschieben.';
+    const ip = $('#wInPlan'); if (ip) ip.style.display = /TÜV|Reparatur/.test(a) ? 'none' : '';
+    const na = $('#wNa'); if (na) na.style.display = er && er.value === 'd' ? '' : 'none';
+    const h = $('#wHint'); if (h) h.textContent = /TÜV/.test(a) ? 'Der nächste Termin wird beim Gerät und bei den Fristen eingetragen.' : 'Die Erinnerung erscheint bei den Fristen.';
   }
   function wartSchieben(id){ const w = wartList().find(x => x.Wartung_ID === id); if (!w) return;
     const u = Object.assign({}, w, { Naechste_am: plusJahre(w.Naechste_am || today(), 1), Notiz: [w.Notiz, 'um 1 Jahr verschoben (' + fmtDate(today()) + ')'].filter(Boolean).join(' · ') }); delete u._pending;
@@ -5717,12 +5843,15 @@ const App = (() => {
     S.snap.geraete.filter(g => g.Pruefung_faellig).forEach(g => out.push({ gid: g.Geraet_ID, art: g.Pruefung_Art || 'TÜV / HU', titel: (istSpritze(g) ? '💧 ' : '🚜 ') + (g.Pruefung_Art || 'Prüfung') + ' · ' + g.Name, d: new Date(String(g.Pruefung_faellig).slice(0, 10) + 'T00:00:00'), vor: 45, typ: 'geraet' }));
     // Wartung: nur die jeweils letzte je Gerät und Art
     const letzte = {}; wartList().forEach(w => { const k = w.Geraet_ID + '|' + w.Art; if (!letzte[k] || String(w.Datum) > String(letzte[k].Datum)) letzte[k] = w; });
-    Object.values(letzte).forEach(w => { const g = S.snap.geraete.find(x => x.Geraet_ID === w.Geraet_ID); if (!g || /TÜV/.test(w.Art)) return;
+    S.snap.geraete.forEach(g => wpList(g).forEach(p => { const st = wpStand(g, p); if (st.st === 'nie') return;
+      const hf = st.hRest != null && st.hRest <= 20, d = st.naechst ? new Date(st.naechst + 'T00:00:00') : hf ? t : null; if (!d) return;
+      out.push({ gid: g.Geraet_ID, art: p.art, akt: p.aktion === 'wechseln' ? 'gewechselt' : p.aktion === 'pruefen' ? 'geprueft' : '', titel: '🔧 ' + wpName(p) + ' · ' + g.Name, d: hf && (!st.naechst || t < d) ? t : d, vor: 30, typ: 'plan', info: 'zuletzt ' + fmtDate(st.z.Datum) + (st.hNaechst ? ' · fällig bei ' + fmtNum(st.hNaechst, 0) + ' h' : '') }); }));
+    Object.values(letzte).forEach(w => { const g = S.snap.geraete.find(x => x.Geraet_ID === w.Geraet_ID); if (!g || /TÜV/.test(w.Art) || wpList(g).some(p => p.art === w.Art)) return;
       if (w.Naechste_am) out.push({ gid: g.Geraet_ID, wid: w.Wartung_ID, art: w.Art, titel: '🔧 ' + w.Art + ' · ' + g.Name, d: new Date(String(w.Naechste_am).slice(0, 10) + 'T00:00:00'), vor: 21, typ: 'wartung', info: 'zuletzt ' + fmtDate(w.Datum) + (num(w.Stunden) ? ' bei ' + fmtNum(num(w.Stunden), 0) + ' h' : '') });
       else if (num(w.Naechste_Stunden) && num(g.Stunden_aktuell) && num(g.Stunden_aktuell) >= num(w.Naechste_Stunden) - 20) out.push({ gid: g.Geraet_ID, wid: w.Wartung_ID, art: w.Art, titel: '🔧 ' + w.Art + ' · ' + g.Name, d: t, vor: 0, typ: 'wartung', info: `fällig bei ${fmtNum(num(w.Naechste_Stunden), 0)} h – Stand ${fmtNum(num(g.Stunden_aktuell), 0)} h` }); });
     return out.map(x => Object.assign(x, { tage: tageBis(x.d) })).sort((a, b) => a.d - b.d);
   }
-  const fristSichtbar = x => (x.typ === 'geraet' || x.typ === 'wartung') ? bAn('werkstatt') : x.typ === 'fest' ? (bAn('keller') || bAn('weinberg')) : (bAn('keller') || bAn('weinberg') || bAn('werkstatt'));
+  const fristSichtbar = x => (x.typ === 'geraet' || x.typ === 'wartung' || x.typ === 'plan') ? bAn('werkstatt') : x.typ === 'fest' ? (bAn('keller') || bAn('weinberg')) : (bAn('keller') || bAn('weinberg') || bAn('werkstatt'));
   const fristenFaellig = () => fristenAlle().filter(x => x.tage <= x.vor && fristSichtbar(x));
   function fristHinweis(){ const f = fristenFaellig(); if (!f.length) return '';
     return `<button class="running" style="width:100%;text-align:left;background:#EEF3FA;border-color:#C9D7EA;color:#22406A" onclick="App.go('fristen')">⏰ <div><b>${f.slice(0, 3).map(x => esc(x.titel.replace(/^\S+\s/, '')) + ' ' + (x.tage < 0 ? 'überfällig' : tageTxt(x.tage))).join('<br>')}</b>${f.length > 3 ? `<br><small>+ ${f.length - 3} weitere</small>` : ''}<br><small>Fristen – hier tippen</small></div></button>`; }
@@ -5732,7 +5861,7 @@ const App = (() => {
       return `<div class="row"><div class="main" onclick="${x.typ === 'fest' ? '' : act}"><div class="title">${esc(x.titel)}</div><div class="sub">${x.info ? esc(x.info) : ''}${x.wied ? ' · ' + (WIED.find(w => w[0] === String(x.wied)) || ['', ''])[1] : ''}</div>
         <span class="chip ${c}">${fmtDate(isoDate(x.d))} · ${x.tage < 0 ? 'überfällig' : tageTxt(x.tage)}</span></div>
         ${x.typ === 'fest' ? `<button class="btn sec small" style="width:auto;margin:0" onclick="${act}">✓ erledigt</button>` : x.typ === 'eigen' ? `<button class="btn sec small" style="width:auto;margin:0" onclick="App.fristErledigt('${esc(x.id)}')">✓ erledigt</button>`
-          : `<div style="display:flex;flex-direction:column;gap:6px"><button class="btn sec small" style="width:auto;margin:0" onclick="App.wartForm('', '${esc(x.gid)}', '${esc(x.art || '')}')">✓ gemacht</button>${x.typ === 'wartung' && x.wid ? `<button class="btn sec small" style="width:auto;margin:0" onclick="App.wartSchieben('${esc(x.wid)}')">⏭ +1 Jahr</button>` : ''}</div>`}</div>`; };
+          : `<div style="display:flex;flex-direction:column;gap:6px"><button class="btn sec small" style="width:auto;margin:0" onclick="App.wartForm('', '${esc(x.gid)}', ${esc(JSON.stringify(x.art || ''))}, '${x.akt || ''}')">✓ gemacht</button>${x.typ === 'wartung' && x.wid ? `<button class="btn sec small" style="width:auto;margin:0" onclick="App.wartSchieben('${esc(x.wid)}')">⏭ +1 Jahr</button>` : ''}</div>`}</div>`; };
     return `<div class="section-title"><h2>⏰ Fristen</h2><small>${l.filter(x => x.tage <= x.vor).length} bald fällig</small></div>
       <p class="note" style="margin:-4px 2px 10px">Meldungen, TÜV, Wartung und eigene Termine. Auf der Startseite erscheint rechtzeitig ein Hinweis.</p>
       <div class="card">${l.map(row).join('')}</div>
@@ -6301,7 +6430,7 @@ const App = (() => {
     karteEdit(id, key, jz);
   }
   let kFonts = null;
-  const APP_V = 'keller-v115';
+  const APP_V = 'keller-v116';
   const kontakt = () => { const k = Object.assign({ wa: '0176 24988180 / 0173 2695293', ig: 'sipwithkraft' }, jparse(einstW('kontakt'), {}) || {}); if (String(k.wa).trim() === '0176 24988180') k.wa = '0176 24988180 / 0173 2695293'; return k; };
   const igName = () => String(kontakt().ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   const igLink = () => igName() ? 'https://www.instagram.com/' + igName() + '/' : '';
@@ -7276,7 +7405,7 @@ const App = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) neuCheck(); }); setInterval(neuCheck, 10 * 60 * 1000); setTimeout(neuCheck, 5000);
   }
 
-  return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung, karteBild, karteDaten, themaDaten, REZEPTE, STORIES, KARTEN }), kasseAlle, neuLaden, anhPlus, planMove, planDrag, _heuteAuf: v => { S.ui.heuteAuf = v; save(); }, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
+  return { _t: () => ({ bestStatus, bestandFl, geldOffen, kasseOffen, privList, nurAenderung, karteBild, karteDaten, themaDaten, REZEPTE, STORIES, KARTEN }), kasseAlle, neuLaden, anhPlus, planMove, planDrag, _heuteAuf: v => { S.ui.heuteAuf = v; save(); }, dashSet, dashEdit, dashP, init, go, arbView, bestArt, psAlle, geldWahl, bestSpaeter, kontaktForm, kontaktSave, dankeSammel, sammelDruck, startWeiter, sichernJetzt, wbMapMe, wbMapFit, wbMapOpen, wbDel, kEcken, kCutStart, kCutPick, restNeu, wbTab, wbAufgForm, wbAufgGps, wbAufgSave, wbAufgDone, fassView, planTap, planSide, planStart, planCancel, planDoor, planSave, pdfShare, openArtikel, artikelForm, artikelSave, artikelAus, flBuchen, flSave, bestForm, bestKunde, bestCalc, bestSave, openBest, bestAbgeholt, bestMine, wsNew, wbGeraetFilter, mStatus, mStatusSave, wartLetzt, geraetArt, geraetOpen, wartForm, wartSave, wartDel, wartArt, wartSchieben, wartUebernehmen, wpVorlage, wpVorlageSave, wpForm, wpSave, wpDel, wpOpen, wFilter, fristFest, fristForm, fristSave, fristErledigt, fristDel, privKorr, privKorrCalc, privKorrSave, inventur, inventurCalc, inventurSave, probeForm, probeSave, probeDel, probeVerkauf, geldJahr, geldExport, geldDruck, fvForm, fvCalc, fvSave, fvOpen, fvUpd, dokPick, dokWeg, dokLoeschen, fvZurueck, fassPflegeSet, abfCalc, nkToggle, nkErledigt, mNotizAdd, mNotizDel, mNotizAlle, wbOpenCard, dankeForm, dankeDruck, karteEdit, karteSave, bearbSet, themaEdit, themaSave, karteReserve, karteReserveSave, anhForm, anhDruck, matForm, matSave, matOpen, matPlus, matDel, ertragJahr, ertragAusbeute, fvBez, fvUnbez, fvKasseUndo, fvDel, fvJahrSet, bestUndoUeb, bestDel, kasseUndo, kundeDel, bestBezahlt, bestBezahltSave, bestUnbezahlt, kasseOk, kassePinCheck, kasseSetup, kasseSetupSave, bestStorno,
     wbQuick, wbWeiterOpen, wbArbPick, wbSortePick, mpAdd, mpTick, mpSetzen, mpDrag, mpDrop, mpOpen, mpSave, mpDel, teamTeilen, kVorschau, kartenOk, kartenNein, vbSet, vbSammel, vbSammelSave, vbEinst, vbEinstSave, standSave, jgTab, jgOpen, fassPlanSave, vhJahr, vhKontingent, vhForm, vhStilWahl, vhCalc, vhSave, vhDel, vhOpen, vhTick, vhLesetag, vhBisHeute, vhFertig, vhWein, vhRueckblick, vhStep, vhStepSave, vhStepDel, vhKb, vhNaechstes, vhAlleUebernehmen, vhDruck, vrSuche, vrBer, vrSet, vrGekauft, vrForm, vrSave, vrTeilen, vrDruck, vrEtiketten, sucheOpen, sucheTipp, messForm, messSave, messDel, messChip, reifeJahr, reifeWert, schadenTap, schadenChip, setSaisonTab, behWahl, newsOpen, newsAlle, rechner, rcOpen, rcRun, rcFass, rcInline, rcApply, privForm, privSave, privDel, privFilter, privPers, privOpen, karteToggle, karteAn, printKarten, wbPlanTap, stoffListe, stoffForm, stoffSave, fotoPick, fassEdit, fassEditSave, fassDel, feedAlle, openKunde, kundeForm, kundeSave, kSuche, verkaufNew, schnellVerkauf, leseForm, leseCheck, leseSave, printMenu, printRun, printLager: () => printLager(), printBest, printKunde, aufgForm, aufgSave, aufgDone, aufgEintragen, saisonPick, setSaison, wbSorte, handPick, jobManual, trkPause, jobWirk, jobForm, jobStart, jobFinish, jobEnd, jobCancel, bookFilter, psReviewNext, _gps: onPos, setMode, fab, wbNewEntry, openWeinberg, wbArbeit, wbUndo, wbAll, wbSave, wbView, wbEraseToggle, wbDelArbeit, wbEdit, wbEditSave, openKarte, kStep, kUndo, kGps, kAdj, kSave, kNew, kSearch, kPick, kDel, kMode, kQ, psForm, psCalc, psStart, psSave, psCancel, mittelForm, mittelSave, psMittelPick, wbViewArbeit, wbStandView, planForm, planArbeit, planTap, planSave, planDel, mittelDLR, mittelDLRSave, geraetForm, geraetSave, geraetDel, psGeraet: () => psGeraet(false), psFaktor, psWasserSet, datSaisonHint: el => { const h = $('#datHint'); if (!h) return; const off = el.value && !inSaison(el.value, selSaison()); h.hidden = !off; if (off) h.textContent = `Achtung: Das Datum gehört zur ${saisonLabel(el.value)} – der Eintrag erscheint dann nur dort (oben über „Saison“ auswählen).`; }, wbDrawNow: () => wbDraw(), openFass, openWein, form, submit, newEntry, closeSheet, openSettings, saveSettings, disconnect, syncNow, exportJSON, toggleNeu, fillMenge, showSetupQR, copySetup, _S: () => S };
 })();
 App.init();
